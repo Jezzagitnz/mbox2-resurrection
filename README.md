@@ -66,9 +66,12 @@ A build or local experiment is not automatically safe to install. Signing, notar
 - [Implementation foundation — 21 November 2026](docs/implementation-foundation-2026-11-21.md) — session handover, established USB results, architecture decision and next device-initialisation milestone.
 - [25 November session record](docs/session-record-2026-11-25.md) — successful IOUSBLib interface-6 opening, implementation structure, build/test result and local commit boundary.
 - [25 November reverse-engineering continuation](docs/session-record-2026-11-25-initHardware-analysis.md) — corrected RayDevice vtable address-point calculation and complete initHardware call mapping.
+- [26 November session record](docs/session-record-2026-11-26.md) — read-only IOUSBLib pipe-inspection work, successful build, UI review and pause point; source changes remain a separate implementation concern.
 - [Historical DriverKit scaffold status](docs/driverkit-scaffold-status.md) — retained as project history; DriverKit is not an active implementation or fallback path.
 
 ### Research notes
+
+- [26 November reverse-engineering progress](research/reverse-engineering-progress-2026-11-26.md) — recovered legacy stream-interface tables, alternate-setting logic, engine initialisation and creation of the four audio interface services.
 
 - [Mavericks driver research](research/mavericks-driver.md) — known-working driver components, symbols and disassembly findings.
 - [Driver architecture](research/driver-architecture.md) — an initial map of the original driver's components and unanswered relationships.
