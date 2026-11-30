@@ -201,3 +201,14 @@ See [Implementation foundation — 21 November 2026](implementation-foundation-2
 - **Not attempted:** No vendor-specific or state-changing USB request, endpoint transfer, configuration/alternate-setting change, firmware initialisation or LED test was performed.
 - **Immediate milestone:** First justified and explicitly approved bidirectional USB communication sufficient to initialise the Mbox 2 and illuminate its expected LEDs.
 - **Following milestone:** Working Core Audio playback and capture, followed by LUNA validation.
+
+
+## 30 November 2026 — first successful firmware handshake response
+
+- Confirmed on hardware: request 0xC0/0x85, value 1, index 1, length 1 returned status 0 and response byte 0x01.
+- This is a successful handshake response, not completed device initialisation.
+- One manually triggered request was sent. No polling, reset, seize or alternate-setting change occurred.
+- Review the original driver's 300 ms polling interval, retry limit and exit conditions before implementing a bounded polling diagnostic.
+- Keep the distinct Linux 18-byte boot-status request separate.
+- The application bundle is named mBox 2 Control.app, not Mbox2Control.app.
+- See docs/session-record-2026-11-30.md.

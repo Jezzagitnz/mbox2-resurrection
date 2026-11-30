@@ -67,6 +67,7 @@ A build or local experiment is not automatically safe to install. Signing, notar
 - [25 November session record](docs/session-record-2026-11-25.md) — successful IOUSBLib interface-6 opening, implementation structure, build/test result and local commit boundary.
 - [25 November reverse-engineering continuation](docs/session-record-2026-11-25-initHardware-analysis.md) — corrected RayDevice vtable address-point calculation and complete initHardware call mapping.
 - [26 November session record](docs/session-record-2026-11-26.md) — read-only IOUSBLib pipe-inspection work, successful build, UI review and pause point; source changes remain a separate implementation concern.
+- [30 November session record](docs/session-record-2026-11-30.md) — first successful firmware handshake response and next steps.
 - [Historical DriverKit scaffold status](docs/driverkit-scaffold-status.md) — retained as project history; DriverKit is not an active implementation or fallback path.
 
 ### Research notes
