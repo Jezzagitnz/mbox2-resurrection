@@ -131,9 +131,7 @@ The relationship between these two handshake mechanisms, and the exact meaning o
 
 ## Important unanswered questions
 
-- What are the concrete method identities behind the provider vtable offsets used above?
-- Which startup branches call `UsbSetConfiguration`, `UsbRematchInterface`, reset or re-enumeration?
-- What does the one-byte response value `1` represent in the Mavericks routine?
+- What broader firmware state does response byte `1` represent beyond being the explicit retry condition?
 - How does the Mavericks request relate to the Linux 18-byte boot-status protocol?
 - What USB operations occur in each of the five `DigiHandshake::Do` stages?
 - At what point is the device ready for audio-engine creation and streaming?
@@ -162,4 +160,10 @@ The `RayDevice` vtable dump and symbol table establish the concrete targets of t
 
 The Itanium ABI address point is 16 bytes after the vtable symbol. `RayDevice`'s vtable symbol is `0x272e0`, address point `0x272f0`; the two slots are therefore at `0x27d28` and `0x27d10`, respectively. The base class has a stub `CreateAudioEngines()` at `0x547a`, but the derived `RayDevice` overrides it at `0xc9ca`.
 
-This confirms that `initHardware()` attempts to rematch USB interface numbers 0 and 6 through the same virtual method, performs `FirmwareHandshake(false)` on the relevant path, and calls the concrete audio-engine creation override after successful setup. The earlier `+0xa30` virtual operation remains unidentified. Static disassembly does not yet prove the runtime outcome of either rematch.
+This confirms that `initHardware()` attempts to rematch USB interface numbers 0 and 6 through the same virtual method, performs `FirmwareHandshake(false)` on the relevant path, and calls the concrete audio-engine creation override after successful setup. The `+0xa30` operation and the relevant provider/interface vtable targets are resolved in the 7 December update above. The limited modern-macOS test results are recorded separately; they do not prove the original kernel driver's full initialization succeeded.
+
+## 7 December 2026 update — Milestone 1 startup and runtime trace
+
+The `+0xa30` device-object call is `UsbSetConfiguration(1, false)`. The version-matched Mavericks `IOUSBFamily` vtables resolve the rematcher's provider `+0x898` to `IOUSBDevice::FindNextInterface`, candidate `+0x8b0` to `IOUSBInterface::GetInterfaceNumber`, and candidate `+0x5b0` to `IOService::registerService(2)` (`kIOServiceSynchronous`). This last operation is service matching, not an alternate-setting change. The order is configuration, AudioControl-interface discovery and `bcdDevice`, rematch 0, rematch 6, handshake, then audio-engine creation on the successful branch.
+
+On modern macOS, the device was already on configuration 1 and interface 6 was registered/matched, so the runtime check did not resend `SET_CONFIGURATION` or manually call the kernel-only registration method. Build 2's single `0xc0/0x85` request returned status 0, one byte `0x01`. Build 3's original-style poll stopped on attempt 3 with `kIOReturnNoDevice` (`0xe00002c0`); macOS still showed the device and interface 6 registered/matched, but the USB `sessionID` had changed. No reset/re-enumeration request was sent. Details and limitations are recorded in [the Milestone 1 runtime note](milestone-1-usb-startup-2026-12-07.md).

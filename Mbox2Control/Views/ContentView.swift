@@ -34,6 +34,8 @@ struct ContentView: View {
                     }
 
                     diagnosticsPanel
+                    audioInterfaceDiagnosticsPanel
+                    pipeDiagnosticsPanel
                 }
                 .padding(24)
             }
@@ -108,7 +110,7 @@ struct ContentView: View {
                 Button {
                     device.checkUSBConnection()
                 } label: {
-                    Label("Check USB Connection", systemImage: "cable.connector")
+                    Text("Check USB Connection")
                 }
 
                 Spacer()
@@ -230,9 +232,280 @@ struct ContentView: View {
                 "Firmware",
                 value: device.firmwareVersion ?? device.firmwareState.rawValue
             )
+            Button {
+                device.testDeviceInterfaceOpen()
+            } label: {
+                Label("Test Device Open / Close", systemImage: "usb")
+            }
+            .buttonStyle(.bordered)
+
+            Text(device.deviceInterfaceMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                device.testFirmwareHandshakePolling()
+            } label: {
+                Label("Poll Firmware Handshake (Up to 31 Requests)", systemImage: "waveform.path")
+            }
+            .buttonStyle(.bordered)
+
+            Text(device.firmwareProbeMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                copyAllDiagnostics()
+            } label: {
+                Label("Copy All Diagnostics", systemImage: "doc.on.doc")
+            }
+            .buttonStyle(.bordered)
         }
         .padding(18)
         .background(panelBackground)
+    }
+
+    // MARK: - Audio Interface Diagnostics
+
+    private var audioInterfaceDiagnosticsPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionHeading(
+                "Audio Interface Diagnostics",
+                subtitle: "Read-only interface discovery and opening"
+            )
+
+            HStack {
+                Button {
+                    device.initialiseAudioInterfaces()
+                } label: {
+                    Text("Open Audio Interfaces")
+                }
+                .disabled(
+                    device.usbState != .interfaceInitialised &&
+                    device.usbState != .communicating
+                )
+
+                Spacer()
+
+                Text("\(device.audioInterfaceResults.filter { $0.isOpen }.count)/3 open")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Text(device.audioInterfaceMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ForEach(device.audioInterfaceResults) { result in
+                Divider()
+
+                HStack(alignment: .top, spacing: 10) {
+                    Circle()
+                        .fill(result.isOpen ? Color.green : Color.orange)
+                        .frame(width: 8, height: 8)
+                        .padding(.top, 4)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Interface \(result.interfaceNumber)")
+                            .font(.subheadline.weight(.medium))
+
+                        Text(result.message)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+
+                    Spacer()
+
+                    Text(result.isOpen ? "Open" : "Unavailable")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(result.isOpen ? .green : .orange)
+                }
+                .padding(.vertical, 3)
+            }
+
+            Text("This stage opens interfaces 2, 4 and 5 only. No USB data transfers or alternate-setting changes are performed.")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(18)
+        .background(panelBackground)
+    }
+
+    // MARK: - Copy All Diagnostics
+
+    private func copyAllDiagnostics() {
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+
+        let pipeReport: String
+        if device.interface6Pipes.isEmpty {
+            pipeReport = "No pipe records available."
+        } else {
+            pipeReport = device.interface6Pipes.map { pipe in
+                """
+                Pipe reference: \(pipe.pipeReference)
+                Endpoint address: \(pipe.endpointAddressDescription)
+                Direction: \(pipe.directionDescription) (raw value \(pipe.direction))
+                Transfer type: \(pipe.transferTypeDescription) (raw value \(pipe.transferType))
+                Endpoint number: \(pipe.endpointNumber)
+                Maximum packet size: \(pipe.maxPacketSize) bytes
+                Interval: \(pipe.interval)
+                """
+            }.joined(separator: "\n\n")
+        }
+
+        let audioInterfaceReport: String
+        if device.audioInterfaceResults.isEmpty {
+            audioInterfaceReport = "No audio interface results available."
+        } else {
+            audioInterfaceReport = device.audioInterfaceResults.map { result in
+                """
+                Interface: \(result.interfaceNumber)
+                Status: \(result.isOpen ? "Open" : "Unavailable")
+                Result: \(result.message)
+                """
+            }.joined(separator: "\n\n")
+        }
+
+        let report = [
+            "MBOX 2 CONTROL — COMPLETE DIAGNOSTIC REPORT",
+            "Generated: \(timestamp)",
+            "",
+            "DEVICE",
+            "Name: \(device.identity.name)",
+            String(format: "USB Vendor ID: 0x%04X", device.identity.usbVendorID),
+            String(format: "USB Product ID: 0x%04X", device.identity.usbProductID),
+            "",
+            "CONNECTION AND USB",
+            "Connection state: \(device.connectionState.rawValue)",
+            "USB state: \(device.usbState.rawValue)",
+            "USB check result: \(device.usbCheckMessage)",
+            "Pipe inspection result: \(device.pipeInspectionMessage)",
+            "",
+            "AUDIO INTERFACE DISCOVERY",
+            "Result: \(device.audioInterfaceMessage)",
+            audioInterfaceReport,
+            "",
+            "DRIVER AND FIRMWARE",
+            "Driver state: \(device.driverState.rawValue)",
+            "Firmware state: \(device.firmwareState.rawValue)",
+            "Firmware version: \(device.firmwareVersion ?? "Unknown")",
+            "",
+            "AUDIO CONFIGURATION (CURRENT UI SELECTIONS)",
+            "Sample rate: \(device.selectedSampleRate.rawValue)",
+            "Bit depth: \(device.selectedBitDepth.rawValue)",
+            "Clock source: \(device.selectedClockSource.rawValue)",
+            "S/PDIF state: \(device.spdifState.rawValue)",
+            "",
+            "INTERFACE 6 PIPE DETAILS",
+            "Pipe count: \(device.interface6Pipes.count)",
+            pipeReport,
+            "",
+            "END OF REPORT"
+        ].joined(separator: "\n")
+
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(report, forType: .string)
+    }
+
+    // MARK: - Interface 6 Pipe Diagnostics
+
+    private var pipeDiagnosticsPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionHeading(
+                "Interface 6 Pipe Diagnostics",
+                subtitle: "Read-only USB endpoint inspection"
+            )
+
+            HStack {
+                Button {
+                    device.inspectInterface6Pipes()
+                } label: {
+                    Text("Inspect USB Pipes")
+                }
+                .disabled(
+                    device.usbState != .interfaceInitialised &&
+                    device.usbState != .communicating
+                )
+
+                Spacer()
+
+                Text("\(device.interface6Pipes.count) pipes")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Text(device.pipeInspectionMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                Button {
+                    device.readInterface6BulkInOnce()
+                } label: {
+                    Text("Read 16 Bytes Once")
+                }
+                .disabled(
+                    device.usbState != .interfaceInitialised &&
+                    device.usbState != .communicating
+                )
+                Spacer()
+            }
+            Text(device.bulkReadMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(device.interface6Pipes) { pipe in
+                Divider()
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Pipe \(pipe.pipeReference)  ·  \(pipe.endpointAddressDescription)")
+                        .font(.subheadline.weight(.medium))
+
+                    HStack {
+                        pipeDetail("Direction", pipe.directionDescription)
+                        Spacer()
+                        pipeDetail("Transfer", pipe.transferTypeDescription)
+                    }
+
+                    HStack {
+                        pipeDetail("Max packet", "\(pipe.maxPacketSize) bytes")
+                        Spacer()
+                        pipeDetail("Interval", "\(pipe.interval)")
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Text("Interval is the raw USB descriptor value. Inspection reads pipe properties only; no USB data is transferred.")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(18)
+        .background(panelBackground)
+    }
+
+    private func pipeDetail(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Text(value)
+                .font(.system(.caption, design: .monospaced))
+        }
     }
 
     // MARK: - Status Colours
@@ -341,10 +614,14 @@ struct ContentView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        HStack {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "0.1"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+
+        return HStack {
             Spacer()
 
-            Text("Development Build · 0.1")
+            Text("Development Build · \(version) · Build \(build)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

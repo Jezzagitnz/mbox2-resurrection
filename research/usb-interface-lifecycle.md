@@ -2,7 +2,7 @@
 
 **Date:** 5 November 2026  
 **Reference binary:** Mavericks `DigidesignMbox2.kext`, x86_64  
-**Status:** Static disassembly and symbol/relocation analysis; runtime behaviour not yet validated.
+**Status:** Static disassembly and version-matched vtable analysis, plus the limited Build 2/Build 3 control-transfer observations in [the Milestone 1 runtime note](milestone-1-usb-startup-2026-12-07.md). Full `initHardware` reproduction is not established.
 
 ## Scope
 
@@ -42,7 +42,7 @@ The method `UsbRematchInterface()` is at `0x51b2`. It obtains a provider pointer
 
 Observed return paths include `0xe00002c2` when the provider is absent and `0xe00002f0` when no matching interface is found. A match returns zero.
 
-The likely role of slot `0x8b0` is interface-number retrieval, but this has not been proven by relocation mapping. The meaning of slot `0x5b0` with argument `2` is unresolved. Neither should be assigned a method name yet.
+The Mavericks 10.9.5 `IOUSBFamily` vtables resolve these calls: provider slot `+0x898` is `IOUSBDevice::FindNextInterface`; candidate slot `+0x8b0` is `IOUSBInterface::GetInterfaceNumber`; candidate slot `+0x5b0` is `IOService::registerService(unsigned int)`. The argument `2` is `kIOServiceSynchronous`, which runs matching/notification synchronously. This is service registration, not an alternate-setting change or direct USB control request.
 
 ## IOUSBInterface vtable mapping
 
@@ -54,8 +54,10 @@ Relocation entries inspected so far confirm:
 |---|---|
 | `0x20` | `OSObject::retain()` |
 | `0x28` | `OSObject::release()` |
+| `0x5b0` | `IOService::registerService(unsigned int)` |
+| `0x8b0` | `IOUSBInterface::GetInterfaceNumber()` |
 
-The remaining slots used by the Mbox wrapper/rematching code have not yet been resolved. Their corresponding addresses relative to the vtable address point are:
+The rematcher's provider-side `+0x898` slot resolves to `IOUSBDevice::FindNextInterface(IOUSBInterface *, IOUSBFindInterfaceRequest *)`. The corresponding interface-vtable addresses are:
 
 | Slot offset | Vtable address |
 |---|---:|
@@ -65,7 +67,7 @@ The remaining slots used by the Mbox wrapper/rematching code have not yet been r
 | `0x890` | `0x39040` |
 | `0x8b0` | `0x39060` |
 
-The relocation dump previously examined ended at `0x38c00`, before these relevant entries. The next static-analysis step is to inspect the vtable relocation range through at least `0x39070`, then compare the resolved targets with the corresponding IOUSBInterface implementations and any relevant provider/subclass vtables.
+The `SetAlternateInterface()` helper described above is separate from this matching loop. The device startup sequence also calls `UsbSetConfiguration(1, false)` before the rematches; see [Milestone 1 USB startup and runtime trace](milestone-1-usb-startup-2026-12-07.md).
 
 ## Evidence and limitations
 
@@ -77,12 +79,10 @@ The relocation dump previously examined ended at `0x38c00`, before these relevan
 - The rematching loop uses provider slot `0x898`, candidate slots `0x8b0` and `0x5b0`, and releases candidates.
 
 **Still unresolved:**
-- Exact names and signatures for the virtual slots at `0x5b0`, `0x5d0`, `0x5d8`, `0x890`, `0x898` and `0x8b0`.
-- Whether the provider and candidate objects use the base `IOUSBInterface` vtable or a subclass/other interface.
-- The precise runtime meaning of the rematch operation and its argument `2`.
-- The complete relationship between interface rematching, firmware handshake, and audio-engine creation.
+- Exact names and signatures for the separate `SetAlternateInterface()` helper's slots at `0x5d0`, `0x5d8` and `0x890`.
+- The complete relationship between interface rematching, firmware handshake, and audio-engine creation across hardware revisions.
 
-These are static-analysis findings only. They do not establish that the same sequence succeeds on modern macOS or that audio streaming has started.
+These findings do not establish that the original kernel driver's full initialization succeeds on modern macOS or that audio streaming has started.
 
 
 ## 6 November 2026 update — concrete device vtable resolution

@@ -96,14 +96,14 @@ Further disassembly of the x86_64 binary identified the following methods in `Ma
 | `UsbResetDevice` | `0x526e` |
 | `UsbReEnumerateDevice` | `0x5290` |
 
-The `initHardware` disassembly shows model identification (standard, Academic, Mini and Micro paths), USB-provider acquisition, retrieval of a USB-related object, reading of its `bcdDevice` property, and calls into further virtual methods and `FirmwareHandshake(false)`. The virtual method identities and all startup branch semantics are not yet resolved.
+The `initHardware` disassembly shows model identification, `UsbSetConfiguration(1, false)`, discovery of the AudioControl interface (class 1, subclass 1, protocol 0, wildcard alternate setting), and retrieval of its `bcdDevice` property. It then calls `UsbRematchInterface(0)` and `UsbRematchInterface(6)`. The rematcher uses `FindNextInterface`, reads `GetInterfaceNumber`, and calls `IOService::registerService(2)` on a match. On the successful rematch path it calls `FirmwareHandshake(false)` and then the concrete `RayDevice::CreateAudioEngines()` implementation. See [Milestone 1 USB startup and runtime trace](milestone-1-usb-startup-2026-12-07.md) for the version-matched vtable evidence and runtime limits.
 
 The Mavericks `FirmwareHandshake(bool)` routine issues a vendor control request with `bmRequestType=0xC0`, `bRequest=0x85`, `wValue=argument+1`, `wIndex=1`, and `wLength=1`. It retries when a successful response contains byte value `1`, sleeping 300 ms between attempts, for up to 30 retries after the initial request.
 
-The class also contains USB configuration, interface-rematching, reset and re-enumeration helper methods. Their provider virtual calls have been mapped, but the exact IOKit method identities and their callers remain under investigation.
+The class also contains separate USB reset and re-enumeration helpers. They are not called by the successful `initHardware` path traced for this milestone.
 
-See [Firmware handshake investigation](firmware-handshake.md) for the fuller instruction-level record, the comparison with the distinct Linux 18-byte boot-status request, and the unresolved vtable questions.
+See [Firmware handshake investigation](firmware-handshake.md) for the fuller instruction-level record, the comparison with the distinct Linux 18-byte boot-status request, and remaining handshake questions.
 
 ### Evidence status
 
-These findings come from disassembly and symbol inspection of the Mavericks x86_64 kernel extension. They describe code structure and request fields; they do not yet prove the exact runtime sequence for every hardware revision. The device-class vtable dump is still unresolved and must not be used to assign method names until its relocation/layout is understood.
+These findings come from disassembly and symbol inspection of the Mavericks x86_64 kernel extension. They describe code structure and request fields; they do not prove the exact runtime sequence for every hardware revision.

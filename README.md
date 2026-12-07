@@ -65,6 +65,7 @@ A build or local experiment is not automatically safe to install. Signing, notar
 - [Development roadmap](docs/development-roadmap.md) — confirmed progress and the selected user-space implementation sequence.
 - [Implementation foundation — 21 November 2026](docs/implementation-foundation-2026-11-21.md) — session handover, established USB results, architecture decision and next device-initialisation milestone.
 - [25 November session record](docs/session-record-2026-11-25.md) — successful IOUSBLib interface-6 opening, implementation structure, build/test result, local commit boundary and next protocol-reconciliation task.
+- [30 November session record](docs/session-record-2026-11-30.md) — first successful firmware handshake response and next steps.
 - [Historical DriverKit scaffold status](docs/driverkit-scaffold-status.md) — retained as project history; DriverKit is not an active implementation or fallback path.
 
 ### Research notes

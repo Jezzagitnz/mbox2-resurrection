@@ -60,17 +60,23 @@ enum Mbox2ClockSource: String, CaseIterable {
 final class Mbox2Device {
 
     let identity = Mbox2Identity()
+
     private let usbService = Mbox2USBService()
 
     var connectionState: Mbox2ConnectionState = .notDetected
-
     var usbState: Mbox2USBState = .unknown
     var usbCheckMessage = "USB check has not been run."
+    var deviceInterfaceMessage = "Device-level open test has not been run."
+
+    var interface6Pipes: [Mbox2USBPipeInfo] = []
+    var pipeInspectionMessage = "Pipe inspection has not been run."
+    var bulkReadMessage = "Bulk IN test has not been run."
+
+    var audioInterfaceResults: [Mbox2AudioInterfaceResult] = []
+    var audioInterfaceMessage = "Audio interface inspection has not been run."
 
     var driverState: Mbox2DriverState = .notInstalled
-
     var spdifState: Mbox2SPDIFState = .unknown
-
     var firmwareState: Mbox2FirmwareState = .notQueried
     var firmwareVersion: String?
 
@@ -83,6 +89,13 @@ final class Mbox2Device {
     func checkUSBConnection() {
         connectionState = .unavailable
         usbState = .unknown
+
+        interface6Pipes = []
+        pipeInspectionMessage = "Run pipe inspection after initialising interface 6."
+
+        audioInterfaceResults = []
+        audioInterfaceMessage = "Initialise interface 6 before opening audio interfaces."
+
         usbCheckMessage = "Checking for Mbox 2 interface 6..."
 
         do {
@@ -91,10 +104,174 @@ final class Mbox2Device {
             connectionState = .detected
             usbState = .interfaceInitialised
             usbCheckMessage = "Mbox 2 interface 6 was successfully initialised."
+
         } catch {
             connectionState = .unavailable
             usbState = .notCommunicating
             usbCheckMessage = error.localizedDescription
+        }
+    }
+
+    var firmwareProbeMessage = "Firmware handshake probe has not been run."
+    var firmwareProbeInProgress = false
+
+    // Manual test only: follows the original driver's bounded retry loop.
+    func testFirmwareHandshakePolling() {
+        guard !firmwareProbeInProgress else { return }
+
+        firmwareProbeInProgress = true
+        firmwareProbeMessage = "Polling the original firmware handshake sequence..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<Mbox2FirmwareHandshakeResult, Error>
+
+            do {
+                result = .success(
+                    try service.performFirmwareHandshakePolling()
+                )
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+
+                self.firmwareProbeInProgress = false
+
+                switch result {
+                case .success(let result):
+                    let status = String(
+                        format: "0x%08X",
+                        UInt32(bitPattern: result.status)
+                    )
+                    let byte = String(format: "0x%02X", result.response)
+
+                    let outcome: String
+                    if result.retryLimitReached {
+                        outcome = "Retry limit reached; initialisation remains unconfirmed."
+                    } else if result.status != kIOReturnSuccess {
+                        outcome = "USB request failed; initialisation remains unconfirmed."
+                    } else if result.transferred != 1 {
+                        outcome = "Incomplete reply; initialisation remains unconfirmed."
+                    } else if result.response == 1 {
+                        outcome = "Polling stopped; initialisation remains unconfirmed."
+                    } else {
+                        outcome = "Polling stopped; initialisation remains unconfirmed."
+                    }
+
+                    self.firmwareProbeMessage =
+                        "Attempts: \(result.attempts); return: \(result.status) (\(status)); " +
+                        "transferred: \(result.transferred); response: \(byte). " +
+                        outcome
+
+                case .failure(let error):
+                    self.firmwareProbeMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    // Manual test only: ordinary device open followed immediately by close.
+    func testDeviceInterfaceOpen() {
+        deviceInterfaceMessage = "Testing ordinary USB device open..."
+        do {
+            try usbService.openDeviceInterface182()
+            defer { usbService.closeDeviceInterface182() }
+            deviceInterfaceMessage =
+                "USBDeviceOpen succeeded. USBDeviceClose was issued."
+        } catch {
+            deviceInterfaceMessage = error.localizedDescription
+        }
+    }
+
+    func inspectInterface6Pipes() {
+        guard usbState == .interfaceInitialised ||
+              usbState == .communicating else {
+
+            interface6Pipes = []
+            pipeInspectionMessage = "Initialise interface 6 before inspecting its pipes."
+            return
+        }
+
+        interface6Pipes = []
+        pipeInspectionMessage = "Reading interface 6 pipe properties..."
+
+        do {
+            let pipes = try usbService.inspectInterface6Pipes()
+
+            interface6Pipes = pipes
+            pipeInspectionMessage =
+                "Successfully read properties for \(pipes.count) pipe(s)."
+
+        } catch {
+            pipeInspectionMessage = error.localizedDescription
+        }
+    }
+
+    func readInterface6BulkInOnce() {
+        guard usbState == .interfaceInitialised ||
+              usbState == .communicating else {
+            bulkReadMessage = "Interface 6 must be initialised before reading."
+            return
+        }
+
+        guard let pipe = interface6Pipes.first(where: {
+            $0.endpointAddress == 0x82 &&
+            $0.direction == 1 &&
+            ($0.transferType & 0x03) == 2
+        }) else {
+            bulkReadMessage = "Verified bulk IN endpoint 0x82 was not found. Inspect USB pipes first."
+            return
+        }
+
+        bulkReadMessage = "Performing one read from endpoint 0x82..."
+
+        do {
+            let data = try usbService.readBulkData(
+                from: pipe,
+                maximumBytes: 16,
+                timeoutMilliseconds: 250
+            )
+            let hexBytes = data.map {
+                String(format: "%02X", Int($0))
+            }.joined(separator: " ")
+
+            if data.isEmpty {
+                bulkReadMessage = "Read succeeded: 0 bytes received."
+            } else {
+                bulkReadMessage = "Read succeeded: \(data.count) byte(s). Data: \(hexBytes)"
+            }
+        } catch {
+            bulkReadMessage = "Read failed: \(error.localizedDescription)"
+        }
+    }
+
+    func initialiseAudioInterfaces() {
+        guard usbState == .interfaceInitialised ||
+              usbState == .communicating else {
+
+            audioInterfaceResults = []
+            audioInterfaceMessage = "Initialise interface 6 before opening audio interfaces."
+            return
+        }
+
+        audioInterfaceResults = []
+        audioInterfaceMessage = "Opening audio interfaces 2, 4 and 5..."
+
+        do {
+            let results = try usbService.initialiseAudioInterfaces()
+
+            audioInterfaceResults = results
+
+            let openedCount = results.filter { $0.isOpen }.count
+
+            audioInterfaceMessage =
+                "Opened \(openedCount) of \(results.count) audio interfaces."
+
+        } catch {
+            audioInterfaceMessage = error.localizedDescription
         }
     }
 }
