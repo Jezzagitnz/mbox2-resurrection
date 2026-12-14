@@ -48,7 +48,7 @@ Deliver a working Mbox 2 user-space USB engine and Core Audio HAL integration on
 
 ### M3 — Shared-memory audio transport and Core Audio HAL
 
-- Adapt Matt's shared-memory ring design to the verified Mbox channel topology. The hardware has four input sources and two outputs, but the Linux quirk exposes a two-channel capture stream; establish whether four inputs are simultaneously transported before fixing the ring layout.
+- Adapt Matt's shared-memory ring design to the verified Mbox channel topology. Hardware capture capability is four channels: two analogue inputs (each supporting Mic XLR, TS instrument or TRS line) plus two S/PDIF channels over one coaxial RCA connector. The Linux quirk exposes a two-channel capture stream, so establish whether the USB stream selects the analogue pair or S/PDIF pair, or whether another mode exists, before fixing the HAL's advertised capture layout. Treat S/PDIF as a secondary input feature.
 - Preserve time-addressed playback.
 - Implement safe ring lifecycle outside real-time callbacks.
 - Adapt AudioServerPlugIn device, stream, property and timing model.
