@@ -48,13 +48,13 @@ Deliver a working Mbox 2 user-space USB engine and Core Audio HAL integration on
 
 ### M3 — Shared-memory audio transport and Core Audio HAL
 
-- Adapt Matt's shared-memory ring design to 4 input / 2 output channels.
+- Adapt Matt's shared-memory ring design to the verified Mbox channel topology. The hardware has four input sources and two outputs, but the Linux quirk exposes a two-channel capture stream; establish whether four inputs are simultaneously transported before fixing the ring layout.
 - Preserve time-addressed playback.
 - Implement safe ring lifecycle outside real-time callbacks.
 - Adapt AudioServerPlugIn device, stream, property and timing model.
 - Publish real Mbox channels and supported sample rates.
 
-**Completion:** Mbox appears in Core Audio with genuine channels and stable two-way audio.
+**Completion:** Mbox appears in Core Audio with the verified channel layout and stable two-way audio.
 
 ### M4 — Existing UI integration
 
