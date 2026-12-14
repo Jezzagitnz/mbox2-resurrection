@@ -25,7 +25,7 @@ The engine owns USB and device protocol. The HAL plugin publishes the Core Audio
 |---|---|---|
 | `ElevenRackBridge/erengine.c` | Engine lifecycle, USB discovery structure, transfer coordination | Rewrite device identity, protocol, interface selection, rate control and all hardware-specific logic |
 | `ElevenRackBridge/erstream.c` | Focused asynchronous isochronous transfer example | Use as study/reference only; remove seize and Eleven Rack assumptions |
-| `ElevenRackBridge/ERAudioRing.h` | Shared-memory ring layout and lock-free transport concepts | Mbox-specific namespace, 4 capture channels, 2 playback channels |
+| `ElevenRackBridge/ERAudioRing.h` | Shared-memory ring layout and lock-free transport concepts | Mbox-specific namespace; begin with the verified transport topology (Linux quirk: 2 capture / 2 playback); expand only if original-driver evidence proves additional simultaneous channels |
 | `ElevenRackAudioPlugin/ElevenRackAudioPlugin.cpp` | AudioServerPlugIn object/property/stream model | Adapt channel layout, rates, timing and ring connection |
 | `ElevenRackApp/EngineController.swift` | Engine process supervision and control | Integrate into existing Mbox application |
 | `ElevenRackApp/RingReader.swift` | Ring reader and status observation | Adapt to Mbox-specific ring |
