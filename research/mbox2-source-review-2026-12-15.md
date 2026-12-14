@@ -65,9 +65,9 @@ Matt's PR description explicitly says it has not yet been built on macOS or test
 
 ## 3. Channel-count correction
 
-The Mbox has four physical input sources (two analogue and two S/PDIF), but the Linux Mbox 2 quirk exposes a two-channel capture stream and a two-channel playback stream. The current evidence does not establish simultaneous four-channel capture over USB.
+The Mbox hardware has four capture channels: two analogue inputs (each accepting Mic XLR, TS instrument or TRS line) plus two S/PDIF channels carried over one coaxial RCA connector. S/PDIF is a secondary input feature; the main capture path is the two analogue inputs.
 
-Therefore the first ring/HAL design must not assume four capture channels. Start from the independently documented stereo transport only after confirming the Mbox descriptor and original-driver evidence; retain the possibility that input-source selection/routing exposes other physical sources through those two channels.
+The Linux quirk exposes a two-channel capture stream. This does not contradict the four-channel hardware capability; it leaves open whether the stereo USB capture stream selects the analogue pair or S/PDIF pair, or whether a separate mode exists. Keep physical channel capability distinct from the active USB transport mode.
 
 ## 4. Next engineering sequence
 
