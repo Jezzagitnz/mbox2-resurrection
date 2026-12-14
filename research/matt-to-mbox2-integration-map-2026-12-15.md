@@ -25,7 +25,7 @@ The engine owns USB and device protocol. The HAL plugin publishes the Core Audio
 |---|---|---|
 | `ElevenRackBridge/erengine.c` | Engine lifecycle, USB discovery structure, transfer coordination | Rewrite device identity, protocol, interface selection, rate control and all hardware-specific logic |
 | `ElevenRackBridge/erstream.c` | Focused asynchronous isochronous transfer example | Use as study/reference only; remove seize and Eleven Rack assumptions |
-| `ElevenRackBridge/ERAudioRing.h` | Shared-memory ring layout and lock-free transport concepts | Mbox-specific namespace; begin with the verified transport topology (Linux quirk: 2 capture / 2 playback); expand only if original-driver evidence proves additional simultaneous channels |
+| `ElevenRackBridge/ERAudioRing.h` | Shared-memory ring layout and lock-free transport concepts | Mbox-specific namespace; hardware has 4 capture channels (2 analogue + 2 S/PDIF) and 2 playback channels; Linux quirk exposes stereo capture, so determine source selection/routing before defining the USB-facing capture layout |
 | `ElevenRackAudioPlugin/ElevenRackAudioPlugin.cpp` | AudioServerPlugIn object/property/stream model | Adapt channel layout, rates, timing and ring connection |
 | `ElevenRackApp/EngineController.swift` | Engine process supervision and control | Integrate into existing Mbox application |
 | `ElevenRackApp/RingReader.swift` | Ring reader and status observation | Adapt to Mbox-specific ring |
@@ -43,7 +43,7 @@ The Eleven Rack hardware implementation must be replaced, not renamed.
 | Audio playback interface | 2, endpoint `0x03`, alt 2 (pending descriptor reconciliation) |
 | Audio capture interface | 4, endpoint `0x85`, alt 2 (pending descriptor reconciliation) |
 | MIDI | Interface 6; keep separate from audio engine |
-| Physical I/O capability | 4 input sources / 2 outputs; simultaneous USB capture exposure not yet established |
+| Physical I/O capability | 4 capture channels (2 analogue + 2 S/PDIF over one RCA) / 2 outputs; USB exposure/routing still to be established |
 | Initial sample-rate target | 48 kHz |
 | Additional sample rate | 44.1 kHz requires reconciliation |
 | USB speed | Full-speed, 1 ms frame scheduling |
@@ -69,11 +69,11 @@ PR #3 in Matt's repository is a reference for error recovery only. It is not kno
 
 ## 5. Shared-memory and HAL design
 
-Use float32 audio across the engine/HAL boundary, converting to/from the Mbox's packed 24-bit wire format at the USB boundary. Do not hard-code a four-channel capture ring until the original-driver routing and Mbox descriptor evidence establish whether all four physical input sources are simultaneously transported; Linux's device-specific quirk describes a two-channel capture stream.
+Use float32 audio across the engine/HAL boundary, converting to/from the Mbox's packed 24-bit wire format at the USB boundary. Hardware capture capability is four channels: two analogue inputs (each supports Mic XLR, TS instrument or TRS line) plus two S/PDIF channels on one coaxial RCA connector. Treat analogue capture as the primary input path and S/PDIF as a secondary/optional source path, consistent with its limited role in the product. Do not assume the Linux stereo capture stream transports all four hardware channels simultaneously: establish whether the two-channel stream selects analogue or S/PDIF, or whether another mode exists.
 
 | Direction | Producer | Consumer | Initial confirmed channel count |
 |---|---|---|---:|
-| Capture | Mbox USB engine | HAL/Core Audio | 2 in Linux quirk; four-source Mbox routing requires verification |
+| Capture | Mbox USB engine | HAL/Core Audio | 4 physical channels; Linux quirk exposes 2 at a time/unknown source routing |
 | Playback | HAL/Core Audio | Mbox USB engine | 2 |
 
 Preserve the time-addressed playback approach from Matt's work. Do not regress to a simple FIFO-only playback model without a demonstrated reason; Matt's playback dropout analysis identifies multi-client timing problems associated with FIFO assumptions.
