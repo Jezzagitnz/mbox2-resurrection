@@ -43,7 +43,7 @@ The Eleven Rack hardware implementation must be replaced, not renamed.
 | Audio playback interface | 2, endpoint `0x03`, alt 2 (pending descriptor reconciliation) |
 | Audio capture interface | 4, endpoint `0x85`, alt 2 (pending descriptor reconciliation) |
 | MIDI | Interface 6; keep separate from audio engine |
-| Audio channels | 4 input / 2 output |
+| Physical I/O capability | 4 input sources / 2 outputs; simultaneous USB capture exposure not yet established |
 | Initial sample-rate target | 48 kHz |
 | Additional sample rate | 44.1 kHz requires reconciliation |
 | USB speed | Full-speed, 1 ms frame scheduling |
@@ -69,11 +69,11 @@ PR #3 in Matt's repository is a reference for error recovery only. It is not kno
 
 ## 5. Shared-memory and HAL design
 
-Use float32 audio across the engine/HAL boundary, converting to/from the Mbox's packed 24-bit wire format at the USB boundary.
+Use float32 audio across the engine/HAL boundary, converting to/from the Mbox's packed 24-bit wire format at the USB boundary. Do not hard-code a four-channel capture ring until the original-driver routing and Mbox descriptor evidence establish whether all four physical input sources are simultaneously transported; Linux's device-specific quirk describes a two-channel capture stream.
 
-| Direction | Producer | Consumer | Channels |
+| Direction | Producer | Consumer | Initial confirmed channel count |
 |---|---|---|---:|
-| Capture | Mbox USB engine | HAL/Core Audio | 4 |
+| Capture | Mbox USB engine | HAL/Core Audio | 2 in Linux quirk; four-source Mbox routing requires verification |
 | Playback | HAL/Core Audio | Mbox USB engine | 2 |
 
 Preserve the time-addressed playback approach from Matt's work. Do not regress to a simple FIFO-only playback model without a demonstrated reason; Matt's playback dropout analysis identifies multi-client timing problems associated with FIFO assumptions.
