@@ -16,7 +16,7 @@ This document consolidates project observations, original-driver reverse enginee
 | Revision | `0x0138` (312) | Confirmed |
 | USB speed | Full-speed, 12 Mbps | Confirmed |
 | USB configuration | 1 observed | Confirmed observation |
-| Audio topology | 4 inputs / 2 outputs | Confirmed project hardware knowledge |
+| Physical I/O capability | 4 input sources (2 analogue + 2 S/PDIF) / 2 outputs | Project hardware specification; simultaneous USB exposure still to verify |
 | Digital inputs | Inputs 3 and 4 are S/PDIF | Confirmed project hardware knowledge |
 | S/PDIF output | Mirrors analogue outputs | Confirmed project hardware knowledge |
 | Audio sample rates | 48 kHz in Linux quirk; 44.1/48 kHz in original-driver analysis | Conflict / reconcile |
@@ -36,7 +36,7 @@ The Linux kernel contains a device-specific quirk for VID/PID `0x0dba:0x3000`. I
 | 5 | Not used by Linux Mbox 2 audio quirk | — | Strong for Linux driver only |
 | 6 | USB-MIDI | OUT `0x02`, IN `0x81` | Strong; consistent with project descriptor observation |
 
-The Linux quirk describes stereo, packed 24-bit, 48 kHz streams. It labels playback asynchronous and capture synchronous. See the [Linux USB audio quirk table](https://github.com/torvalds/linux/blob/master/sound/usb/quirks-table.h) and [USB audio quirk implementation](https://github.com/torvalds/linux/blob/master/sound/usb/quirks.c).
+The Linux quirk describes **two channels per direction** (stereo), packed 24-bit, 48 kHz streams. It labels playback asynchronous and capture synchronous. This is an important distinction from the Mbox 2's physical 4-input / 2-output capability: the Linux quirk does not establish that all four input sources are simultaneously exposed over its USB capture stream. The original driver and hardware routing need to establish whether the two S/PDIF inputs are selectable, alternate, or simultaneously available. See the [Linux USB audio quirk table](https://github.com/torvalds/linux/blob/master/sound/usb/quirks-table.h) and [USB audio quirk implementation](https://github.com/torvalds/linux/blob/master/sound/usb/quirks.c).
 
 **Implementation consequence:** the new audio engine should be designed around interfaces 2 and 4, not the earlier experimental `[2,4,5]` list or topology assigning audio to interfaces 2/3 and 4/5. Interface 6 should be treated as MIDI and kept separate from the audio engine unless later evidence demonstrates a distinct requirement.
 
@@ -49,7 +49,7 @@ This Linux mapping is independent evidence, not proof that every macOS/original-
 | Playback endpoint | `0x03` OUT | Strong independent evidence |
 | Capture endpoint | `0x85` IN | Strong independent evidence |
 | Audio alternate setting | 2 | Strong independent evidence |
-| Channels per stream | Stereo | Strong independent evidence |
+| Channels per Linux stream | 2 (stereo) | Strong independent evidence; does not settle simultaneous 4-input hardware routing |
 | Sample width | 24-bit | Strong independent evidence |
 | Linux PCM format | `S24_3BE` | Linux driver declaration |
 | Actual wire byte order | Not yet confirmed against project captures/original driver | Open |
@@ -71,7 +71,7 @@ The Linux kernel's Mbox 2-specific code documents the following broad sequence:
 5. Reconfigure the USB device.
 6. Perform sample-rate setup, with the quirk configuring 48 kHz.
 
-The Linux code's boot-status transaction is not identical to the transaction recovered from the original Mavericks driver. The Linux implementation uses an 18-byte response and distinguishes boot-loading and boot-ready status values. The Linux sample-rate setup also contains three control transfers.
+The Linux code's boot-status transaction is not identical to the transaction recovered from the original Mavericks driver. The Linux implementation uses an 18-byte response and distinguishes boot-loading value `0x01` and boot-ready value `0x02`. Its sample-rate setup prepares the three-byte 48 kHz value `80 BB 00` and sends three class/interface control transfers involving indices `0x0085`, `0x0086` and `0x0003`.
 
 See [Linux quirks.c](https://github.com/torvalds/linux/blob/master/sound/usb/quirks.c).
 
@@ -126,6 +126,7 @@ If ordinary access is denied, stop and reassess. No seize fallback, forced captu
 | Question | Current answer | Next evidence needed |
 |---|---|---|
 | Audio interfaces | 2 playback, 4 capture | Compare full descriptor captures and original driver |
+| Simultaneous capture channels | Linux quirk exposes 2; device physical input capability is 4 | Establish routing and whether S/PDIF is selectable or simultaneous |
 | MIDI interface | 6 | Confirm endpoint/alternate descriptors against existing capture |
 | Audio alternate setting | 2 | Confirm all relevant descriptor fields |
 | Wire sample byte order | Linux declares S24_3BE | Verify with original driver or captured traffic |
