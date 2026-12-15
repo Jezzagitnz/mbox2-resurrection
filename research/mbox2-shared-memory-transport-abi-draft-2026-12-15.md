@@ -104,3 +104,10 @@ The separate engine/HAL lifecycle and control contract is documented in `mbox2-e
 The playback slot sequence marker is now fail-closed near unsigned 64-bit wrap. A writer refuses to begin a publication when the next odd/even sequence pair would overflow, returning `MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED` without modifying the slot. This prevents a theoretical sequence ABA caused by integer wrap.
 
 Recovery is deliberately not automatic: stop both participants, quiesce the transport, reinitialise the affected slot/ring under a new lifecycle generation, then resume. The deterministic playback test seeds a slot at `UINT64_MAX - 1` and verifies that the write is rejected and the sequence remains unchanged. This is an edge-case correctness test, not a performance or target-platform validation.
+
+
+## Capture counter exhaustion guard — 2026-12-15
+
+Capture producer/consumer counters now fail closed at the terminal `UINT64_MAX` value rather than incrementing through unsigned wrap. The push and pop operations return `MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED` without touching a slot when the relevant counter cannot advance. This is a practically unreachable lifetime limit, but it makes the documented monotonic-counter rule explicit in code.
+
+Recovery requires both participants to quiesce and the transport generation/ring counters to be reinitialised together; neither side may reset its counter independently. Deterministic tests cover producer exhaustion and the terminal consumer position. No live transport or hardware state is modified by this guard.
