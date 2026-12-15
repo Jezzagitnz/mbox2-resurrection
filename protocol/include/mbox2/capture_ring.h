@@ -48,6 +48,9 @@ Mbox2CaptureRingPush(Mbox2TransportRegion* region,
 
     const uint64_t write = __atomic_load_n(&region->capture_write_frame, __ATOMIC_RELAXED);
     const uint64_t read = Mbox2AtomicLoadAcquire(&region->capture_read_frame);
+    if (write < read) {
+        return MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED;
+    }
     const uint64_t used = write - read;
 
     if (used > region->capture_capacity_frames) {
@@ -82,6 +85,9 @@ Mbox2CaptureRingPop(Mbox2TransportRegion* region,
 
     const uint64_t read = __atomic_load_n(&region->capture_read_frame, __ATOMIC_RELAXED);
     const uint64_t write = Mbox2AtomicLoadAcquire(&region->capture_write_frame);
+    if (write < read) {
+        return MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED;
+    }
     const uint64_t available = write - read;
 
     if (available > region->capture_capacity_frames) {
