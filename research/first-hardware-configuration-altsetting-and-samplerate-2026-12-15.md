@@ -193,3 +193,8 @@ The alt-0 records use InterfaceType 4 for interfaces 2/3 and type 3 for interfac
 The actual endpoint address is not hard-coded in this table. After selecting the alternate, the subclass obtains the pipe object from the `IOUSBInterface`; the sample-rate setter later reads the endpoint descriptor's `bEndpointAddress` and uses it as `wIndex` in the endpoint `SET_CUR` request. Thus the precise endpoint address for alt 3 still requires a descriptor capture for that alternate.
 
 This confirms the hardware configuration order: alt 0 on all four stream interfaces; selected alt 3 on enabled interfaces 2, 4 and 5; pipe acquisition; endpoint sample-rate `SET_CUR`; stream format/buffer finalisation. It still does not identify the LED trigger.
+
+
+## Addendum — descriptor confirms default alt-3 endpoints
+
+The complete 646-byte configuration descriptor was already captured and parsed in the 19 November record (`research/usb-control-transfer-session-2026-11-19.md`). For the standard default alt-3 path, the active endpoints are interface 2 OUT `0x03` (296-byte isochronous playback), interface 2 IN `0x83` (3-byte isochronous feedback), interface 4 IN `0x85` (296-byte isochronous capture), and interface 5 IN `0x86` (296-byte isochronous capture). Interface 3 remains disabled by the default mask. The exact sample-rate SET_CUR target set still needs confirmation; the feedback endpoint `0x83` must not be assumed to receive a sample-rate request.
