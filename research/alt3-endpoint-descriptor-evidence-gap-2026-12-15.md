@@ -1,39 +1,31 @@
-# Alt-3 endpoint descriptor evidence gap — 15 December 2026
+# Alt-3 endpoint descriptor evidence — resolved, 15 December 2026
 
-## Finding
+<badge>Supersedes the earlier evidence-gap conclusion</badge>
 
-The original driver's default standard-Mbox-2 configuration is alt 3 on enabled interfaces 2, 4 and 5. The original binary does **not** hard-code the endpoint address used by the sample-rate request in the `kAltInfo` table. After the selected alternate is applied, the interface subclass obtains the active `IOUSBPipe` object from `IOUSBInterface`; the sample-rate setter then reads the pipe's endpoint descriptor and uses its `bEndpointAddress` as `wIndex`.
+The earlier version of this note incorrectly concluded that the complete descriptor was unavailable. A full 646-byte configuration descriptor had already been captured and parsed in the 19 November session. The parsed interface/alternate/endpoint table is preserved in `research/usb-control-transfer-session-2026-11-19.md`.
 
-Therefore, the exact endpoint address for the original driver's default alt-3 path cannot be derived safely from the static `kAltInfo` table alone.
+See the corrected, focused result:
+- `research/standard-mbox2-default-alt3-endpoint-map-2026-12-15.md`
 
-## What is known
+## Confirmed default alt-3 endpoint map
 
-- The 9-byte configuration-descriptor header captured in the earlier session reports `wTotalLength=646` (`0x0286`).
-- The full 646-byte raw descriptor is not present in the current GitHub project tree. The repository contains the descriptor parser and synthetic tests, but no complete captured descriptor blob.
-- The private Library material retrieved for this review contains the 9-byte header and references to earlier descriptor analysis, but not the complete raw 646-byte data.
-- The Linux quirk source for VID/PID `0x0dba:0x3000` hard-codes:
-  - interface 2, alt 2, endpoint `0x03` OUT;
-  - interface 4, alt 2, endpoint `0x85` IN;
-  - interface 5 ignored by that quirk;
-  - interface 6 handled as MIDI.
-- Those Linux endpoint facts are for alt 2. They must not be copied into the original driver's default alt-3 path without descriptor evidence.
+The original driver selects alt 3 for the standard Mbox 2 default (Internal clock, AC3 off). Its default enabled interfaces are 2, 4 and 5:
 
-Linux source reference:
-https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/%2B/b09891598557a0ef408d9a7605e72ed3c67c8c15/sound/usb/quirks-table.h
+| Interface | Alternate | Endpoint | Direction | Transfer | Max packet | Role |
+|---:|---:|---:|---|---|---:|---|
+| 2 | 3 | `0x03` | OUT | Isochronous | 296 bytes | Playback data |
+| 2 | 3 | `0x83` | IN | Isochronous | 3 bytes | Feedback |
+| 4 | 3 | `0x85` | IN | Isochronous | 296 bytes | Capture |
+| 5 | 3 | `0x86` | IN | Isochronous | 296 bytes | Capture |
 
-## Why the descriptor is required
+Interface 3 alt 3 has endpoints `0x04` OUT (296 bytes) and `0x84` IN (3 bytes), but interface 3 is disabled by the default preference mask. Interface 3 alt 6 has endpoint `0x04` OUT (192 bytes), no IN endpoint; the legacy code's AC3 alt-6 selection remains inconsistent with the 12-record `kAltInfo` table and requires separate reconciliation.
 
-The original wrapper obtains the pipe after applying the selected alternate. The endpoint address is then read from the actual pipe descriptor and inserted into the endpoint sample-rate `SET_CUR` request's `wIndex`.
+## Linux distinction
 
-The `kAltInfo` records describe the driver-side interface profile (alternate, interface type/endian, sample rate and associated metadata); they do not provide a reliable literal endpoint address for alt 3. The endpoint address is a property of the device's selected alternate descriptor.
+Linux's quirk selects alt 2 and uses interface 2 endpoint `0x03` OUT plus interface 4 endpoint `0x85` IN, while ignoring interface 5. The parsed descriptor shows overlapping endpoint addresses across alt 2 and alt 3, but this does not make the alternate settings interchangeable. The original driver default is alt 3 and uses interface 5 as an additional capture path.
 
-## Next safe step
+## Remaining question
 
-When the earlier USB session-identity issue is understood and the user separately approves a specific read-only capture, obtain the complete configuration descriptor from the already-enumerated device (or from a saved IORegistry/descriptor capture if available), then run the existing `tools/mbox2_descriptor_audit.py` against it. The capture must include every interface and alternate setting, not just the 9-byte configuration header.
+The endpoint addresses are now known. The remaining static task is to trace the engine's sample-rate routine and confirm which of the active data endpoints receive endpoint `SET_CUR` requests. Do not assume the separate feedback endpoint `0x83` receives a sample-rate request.
 
-Until that evidence exists:
-- do not assume alt-2 endpoint addresses apply to alt 3;
-- do not send an endpoint `SET_CUR` using guessed `wIndex`;
-- do not change alternate settings, reset/re-enumerate, stop `usbaudiod`, seize interfaces, or alter SIP/security.
-
-This is an evidence gap, not a reason to guess.
+No new USB request or hardware operation was performed for this correction.
