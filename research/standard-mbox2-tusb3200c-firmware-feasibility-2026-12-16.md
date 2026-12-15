@@ -82,6 +82,26 @@ This makes a 24-bit/48 kHz implementation look possible at the raw endpoint-buff
 
 At 96 kHz, the same three-stream 24-bit design would require 3 × (576 × 2) = **3,456 bytes** of double-buffered endpoint data, exceeding the documented 1,832-byte pool. A different design, fewer simultaneous streams, lower sample width, or a different buffering strategy would be needed. This is a memory-capacity observation, not a claim about the maximum sample rate of the converters or controller in every possible configuration.
 
+
+### 4.2 Cross-check against the standard Mbox 2's actual default descriptors
+
+The original standard Mbox 2 descriptor audit, already preserved in the primary driver branch, identifies the default alternate-setting-3 isochronous endpoints:
+
+| Interface | Endpoint | Direction | Descriptor maximum packet |
+|---:|---:|---|---:|
+| 2 | `0x03` | Playback data OUT | 296 bytes |
+| 2 | `0x83` | Playback feedback IN | 3 bytes |
+| 4 | `0x85` | Capture data IN | 296 bytes |
+| 5 | `0x86` | Capture data IN | 296 bytes |
+
+This lets us replace the earlier idealised 288-byte packet estimate with the actual advertised endpoint capacities. If the three audio endpoints each reserve X/Y buffers at their full 296-byte maximum, that is 3 × 296 × 2 = **1,776 bytes**. If the 3-byte feedback endpoint also has X/Y buffers, that adds 6 bytes, for **1,782 bytes** total. Against the documented 1,832-byte endpoint-data-buffer pool, that leaves just **50 bytes** for any other endpoint data buffers.
+
+This is a notably tight but internally consistent fit between the standard device's existing four-endpoint alt-3 topology and the controller's documented memory. It is not yet proof of the original firmware's allocation: the controller may allocate smaller buffers, reserve areas, or treat the feedback endpoint differently. Endpoint zero's data-buffer needs and any MIDI/status endpoints must also be included. The separate 8-byte setup packet buffer is not part of the 1,832-byte endpoint-data-buffer figure.
+
+The actual descriptor's 296-byte maximum is a capacity limit, not proof that every 1 ms audio packet contains 296 bytes. The nominal 24-bit stereo payload at 48 samples/ms remains 288 bytes. The extra descriptor headroom must be understood from the original firmware's packet/cadence logic before cloning it.
+
+The 96 kHz capacity conclusion remains: three 24-bit stereo endpoints at 576 bytes per frame each cannot be double-buffered in the 1,832-byte pool. The original alt-3 descriptor values strengthen the case that 48 kHz was the intended operating point for this topology.
+
 The TI manual also states that four DMA channels support isochronous streaming between USB endpoints and the codec port, and that the endpoint's data-count field represents **audio samples**, not bytes. Firmware must therefore program bytes-per-sample and time-slot routing consistently; a packet-size calculation alone is insufficient.
 
 ## 5. CS8427 significance
