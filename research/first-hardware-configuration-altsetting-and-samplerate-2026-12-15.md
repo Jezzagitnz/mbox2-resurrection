@@ -163,3 +163,8 @@ No hardware request, alternate-setting change, SET_CONFIGURATION, reset, re-enum
 
 - Apple `IOUSBInterface` class documentation, including `DeviceRequest(IOUSBDevRequest *, IOUSBCompletion *)` and `SetAlternateInterface`: https://developer.apple.com/documentation/kernel/iousbinterface
 - The private static audit artifacts are retained in the private archive repository for three days; the original binary and full disassembly remain private.
+
+
+## Addendum — standard Mbox 2 default path resolved
+
+The default preference bytes are zeroed by `RayPrefData::init()`: clock source 0 = Internal and AC3 output disabled. `GetAlternateSetting()` therefore returns alt 3 for the standard Mbox 2 default. Clock source value 1 (S/PDIF) selects alt 2. The default enabled-interface mask `0x34` selects interfaces 2, 4 and 5; interface 3 is disabled. `GetInitialFormat()` derives two output channels and four input channels for standard device type 0. The Linux quirk's alt-2 choice is therefore not the original driver's default Internal-clock setting. Full details: `research/standard-mbox2-default-altsetting-and-interface-selection-2026-12-15.md`.
