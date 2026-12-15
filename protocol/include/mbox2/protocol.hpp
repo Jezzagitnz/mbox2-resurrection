@@ -28,9 +28,36 @@ constexpr UsbControlRequest makeLinuxBootStatusRequest() noexcept {
     return {0xC0, 0x85, 0x0001, 0x0000, 0x0012};
 }
 
+enum class MavericksHandshakeResult : std::uint8_t {
+    transferFailed,
+    malformedResponse,
+    rejectedResponse,
+    accepted,
+};
+
+// Classify a completed one-byte Mavericks handshake without performing I/O.
+// The caller must pass the actual byte count returned by its USB API; a
+// successful transfer with zero or multiple bytes is not an accepted reply.
+constexpr MavericksHandshakeResult classifyMavericksFirmwareHandshake(
+    bool transferSucceeded,
+    std::size_t actualLength,
+    std::uint8_t responseByte) noexcept {
+    if (!transferSucceeded) {
+        return MavericksHandshakeResult::transferFailed;
+    }
+    if (actualLength != 1) {
+        return MavericksHandshakeResult::malformedResponse;
+    }
+    return responseByte == 0x01
+        ? MavericksHandshakeResult::accepted
+        : MavericksHandshakeResult::rejectedResponse;
+}
+
 constexpr bool isMavericksFirmwareHandshakeAccepted(
     bool transferSucceeded, std::uint8_t responseByte) noexcept {
-    return transferSucceeded && responseByte == 0x01;
+    return classifyMavericksFirmwareHandshake(
+        transferSucceeded, 1, responseByte) ==
+        MavericksHandshakeResult::accepted;
 }
 
 constexpr std::uint32_t kMavericksHandshakeRetryDelayMilliseconds = 300;
