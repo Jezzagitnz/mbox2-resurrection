@@ -23,6 +23,9 @@ int main() {
     const auto ac3Alternate = selectAlternateSetting(ac3);
     assert(ac3Alternate.value == 6);
     assert(!ac3Alternate.knownInDecodedAltInfo);
+    assert(hasAlternateSettingInDriverTable(3, 3));
+    assert(hasAlternateSettingInDriverTable(4, 2));
+    assert(!hasAlternateSettingInDriverTable(3, 6));
 
     // Standard Mbox 2 default topology: output interface 2, input interfaces
     // 4 and 5. Interface 3 is the alternate output path and is disabled.
