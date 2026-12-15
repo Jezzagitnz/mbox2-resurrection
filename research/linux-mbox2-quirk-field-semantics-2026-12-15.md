@@ -56,9 +56,17 @@ The records are `QUIRK_AUDIO_FIXED_ENDPOINT` audio records, i.e. fixed isochrono
 
 `SNDRV_PCM_FMTBIT_S24_3BE` means signed 24-bit PCM in three-byte big-endian samples as presented to ALSA. It is strong evidence for the Linux driver's chosen PCM representation, but is not by itself a byte-for-byte capture of the proprietary macOS driver's wire handling. The Mbox conversion layer should remain parameterised until the original binary or captured audio confirms the wire representation.
 
-## 6. Linux setup side effect — do not blindly transplant
+## 6. Linux setup side effect and asymmetric sample-rate control
 
 After creating the fixed stream record, the helper calls `usb_set_interface(chip->dev, fp->iface, 0)`, then initialises pitch and sample rate (using the quirk's `rate_max`, 48 kHz here). This is Linux ALSA's own setup sequence. It is useful evidence of what that driver does, but it is not proof that the original Mavericks driver uses the same order or that this sequence is safe to replay through the macOS implementation.
+
+The subsequent UAC1 sample-rate helper in `sound/usb/clock.c` adds an important directional distinction:
+
+- It returns immediately when `fmt->attributes` does not contain `UAC_EP_CS_ATTR_SAMPLE_RATE`. Therefore the Mbox playback record (`attributes = 0`) does not receive this endpoint sample-rate request through this helper.
+- The capture record does contain that bit. For capture, Linux sends a class-specific endpoint `SET_CUR` request with a three-byte little-endian sample-rate value, `wValue = UAC_EP_CS_ATTR_SAMPLE_RATE << 8`, and `wIndex = fmt->endpoint` (the endpoint address, `0x85`).
+- Unless a quirk suppresses readback, Linux then sends `GET_CUR` to the same endpoint and compares the returned three-byte value with the requested rate. A failed GET is treated as a non-fatal readback limitation after the SET succeeds.
+
+This is a standard UAC endpoint sampling-frequency control path, not the separate proprietary `C0/85` firmware handshake. It also does not explain or replace the previously recorded Linux device-start/firmware transactions involving indices `0x0085`, `0x0086` and `0x0003`; those must remain a separate protocol stage until their own call sites are traced.
 
 ## 7. Implementation implications
 
@@ -73,6 +81,7 @@ After creating the fixed stream record, the helper calls `usb_set_interface(chip
 
 - Exact Mbox quirk values were read from upstream `quirks-table.h`.
 - The `altset_idx`, endpoint-index, descriptor-derived interval/packet-size behaviour, and Linux setup order were traced in `create_fixed_stream_quirk()` in `quirks.c`.
+- The asymmetric playback/capture sample-rate control path was traced in `set_sample_rate_v1()` in `clock.c`; only capture carries the endpoint sample-rate-control attribute in the Mbox quirk.
 - This source analysis does not validate the proprietary Mavericks implementation.
 - No Mbox hardware was accessed and no USB request was sent.
 - No Mbox implementation code was changed by this note.
