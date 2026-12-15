@@ -112,3 +112,8 @@ The previous modern-macOS polling attempt ended with `kIOReturnNoDevice` and a c
 ## Completion gate
 
 The boot investigation is ready to move from static analysis to implementation planning only when the configuration/rematch call graph, lifecycle/error paths, firmware polling semantics, and concrete engine-creation entry conditions are documented without conflating the `LatencyProfiler` property mechanism with USB startup.
+
+
+## Status update — investigation targets superseded
+
+The provider calls inside `UsbRematchInterface()` were already resolved by the 7 December Mavericks vtable analysis: `FindNextInterface`, `GetInterfaceNumber`, and synchronous `registerService(2)`. The `RayEngine::initHardware()` `+0xcf0` target is now proven by vtable bytes to be `CreateAudioInterfaceServices()`. The first device-changing engine stage is now mapped through alternate-setting selection and endpoint sample-rate `SET_CUR`; see `research/first-hardware-configuration-altsetting-and-samplerate-2026-12-15.md`. The current default standard-Mbox-2 alternate is 3 (Internal clock), not Linux alt 2. The next work is full alternate-info/endpoint mapping and identifying any LED-related operation. `DigiHandshake::Do` remains a separate `LatencyProfiler` property path, not a confirmed boot stage.
