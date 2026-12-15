@@ -31,13 +31,14 @@ constexpr UsbControlRequest makeLinuxBootStatusRequest() noexcept {
 enum class MavericksHandshakeResult : std::uint8_t {
     transferFailed,
     malformedResponse,
-    rejectedResponse,
-    accepted,
+    retryRequested,
+    pollingLoopTerminated,
 };
 
-// Classify a completed one-byte Mavericks handshake without performing I/O.
-// The caller must pass the actual byte count returned by its USB API; a
-// successful transfer with zero or multiple bytes is not an accepted reply.
+// Classify the observed Mavericks loop condition without performing I/O.
+// A successful one-byte response of 0x01 requests another attempt after
+// 300 ms. Any other one-byte value terminates the loop; it is NOT evidence
+// that firmware was accepted or that the device is initialised.
 constexpr MavericksHandshakeResult classifyMavericksFirmwareHandshake(
     bool transferSucceeded,
     std::size_t actualLength,
@@ -49,15 +50,17 @@ constexpr MavericksHandshakeResult classifyMavericksFirmwareHandshake(
         return MavericksHandshakeResult::malformedResponse;
     }
     return responseByte == 0x01
-        ? MavericksHandshakeResult::accepted
-        : MavericksHandshakeResult::rejectedResponse;
+        ? MavericksHandshakeResult::retryRequested
+        : MavericksHandshakeResult::pollingLoopTerminated;
 }
 
-constexpr bool isMavericksFirmwareHandshakeAccepted(
-    bool transferSucceeded, std::uint8_t responseByte) noexcept {
+constexpr bool shouldRetryMavericksFirmwareHandshake(
+    bool transferSucceeded,
+    std::size_t actualLength,
+    std::uint8_t responseByte) noexcept {
     return classifyMavericksFirmwareHandshake(
-        transferSucceeded, 1, responseByte) ==
-        MavericksHandshakeResult::accepted;
+        transferSucceeded, actualLength, responseByte) ==
+        MavericksHandshakeResult::retryRequested;
 }
 
 constexpr std::uint32_t kMavericksHandshakeRetryDelayMilliseconds = 300;
