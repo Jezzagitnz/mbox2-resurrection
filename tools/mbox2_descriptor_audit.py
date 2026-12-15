@@ -63,6 +63,7 @@ class AlternateSetting:
     interface_class: int
     interface_subclass: int
     interface_protocol: int
+    declared_endpoint_count: int
     endpoints: List[Endpoint]
 
 
@@ -112,6 +113,7 @@ def parse_configuration(data: bytes) -> List[AlternateSetting]:
                 interface_class=data[offset + 5],
                 interface_subclass=data[offset + 6],
                 interface_protocol=data[offset + 7],
+                declared_endpoint_count=data[offset + 4],
                 endpoints=[],
             )
             key = (current.interface_number, current.alternate_setting)
@@ -143,23 +145,11 @@ def parse_configuration(data: bytes) -> List[AlternateSetting]:
         )
 
     for alt in settings:
-        # bNumEndpoints is byte 4 of the interface descriptor. Locate the
-        # descriptor by its interface/alternate-setting identity.
-        matching = [
-            data[pos + 4]
-            for pos in range(0, limit)
-            if pos + 9 <= limit
-            and data[pos + 1] == USB_DT_INTERFACE
-            and data[pos + 2] == alt.interface_number
-            and data[pos + 3] == alt.alternate_setting
-        ]
-        if not matching:
-            raise DescriptorError("internal error: interface descriptor disappeared")
-        if len(alt.endpoints) != matching[0]:
+        if len(alt.endpoints) != alt.declared_endpoint_count:
             raise DescriptorError(
                 "interface %d alt %d declares %d endpoints but contains %d" %
                 (alt.interface_number, alt.alternate_setting,
-                 matching[0], len(alt.endpoints))
+                 alt.declared_endpoint_count, len(alt.endpoints))
             )
         addresses = [ep.address for ep in alt.endpoints]
         if len(addresses) != len(set(addresses)):
