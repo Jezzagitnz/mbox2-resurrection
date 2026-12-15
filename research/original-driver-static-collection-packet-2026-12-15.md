@@ -132,3 +132,16 @@ Return a compact evidence report containing:
 7. unresolved discrepancies and confidence labels.
 
 Do not send the whole output directory. The raw artifacts stay private; only the evidence report and minimal necessary excerpts are brought back.
+
+
+## 16 December addendum — device lifecycle methods
+
+The collector now includes the device lifecycle symbols and address windows in its targeted index. It writes a private `07-device-lifecycle-targets.txt` file with instruction windows around:
+
+- `start` (`0x4d18`) and `initHardware` (`0x4da4`);
+- `FirmwareHandshake` (`0x4fc6`);
+- `performPowerStateChange` (`0x505c`) and `performStop` (`0x506e`);
+- `UsbSetConfiguration` (`0x5118`) and `UsbRematchInterface` (`0x51b2`);
+- `UsbResetDevice` (`0x526e`) and `UsbReEnumerateDevice` (`0x5290`).
+
+The purpose is to make the remaining lifecycle audit quick and repeatable when the original Mavericks binary is next available. The output is intentionally private because it contains raw disassembly. The current archived evidence confirms the method addresses but does not include their instruction bodies, so no claim is made yet about whether power-management or stop paths call reset/re-enumeration. No Mac access is required to prepare this collection, and the script itself does not execute the binary or communicate with USB hardware.
