@@ -37,16 +37,23 @@ The four-input/two-output frame capacity is a conservative storage ceiling based
 
 ## Tests and next work
 
-`transport_abi_tests.cpp` checks the fixed layout, offsets, frame payload sizes, counter access and basic region sizing; `transport_abi_c_compatibility_test.c` compiles the header as C11. `capture_ring.h` now provides bounded SPSC capture push/pop primitives with acquire/release publication, monotonic counters, power-of-two capacity validation, drop-newest-on-full behaviour and generation checks. `capture_ring_tests.cpp` exercises empty/full, ordered drain, repeated slot wraparound and stale-generation rejection. These are deterministic single-threaded contract tests, not yet a concurrent stress test or a measured real-time guarantee.
+`transport_abi_tests.cpp` checks the fixed layout, offsets, frame payload sizes, counter access and basic region sizing; `transport_abi_c_compatibility_test.c` compiles the header as C11. `capture_ring.h` now provides bounded SPSC capture push/pop primitives with acquire/release publication, monotonic counters, power-of-two capacity validation, drop-newest-on-full behaviour and generation checks. `capture_ring_tests.cpp` exercises empty/full, ordered drain, repeated slot wraparound and stale-generation rejection. `playback_ring.h` adds absolute-sample-time slot storage; each slot uses atomic sequence, timestamp and sample-bit fields so a concurrent reader cannot race non-atomic payload memory. The writer must be serialized; the reader accepts a frame only when the sequence is stable and the stored timestamp exactly matches the requested sample time. Missing/gap/stale slots are reported to the caller, which must output silence. The playback slot snapshot currently uses sequentially consistent atomics for the first correctness-focused implementation; the target must pass a lock-free atomic check before real-time use.
 
 Next engineering steps, in order:
 
 1. Validate this ABI's layout on the MacBook's Apple Silicon toolchain and add a C compiler compatibility test.
 2. Add multithreaded capture SPSC stress tests and explicit overrun/underrun counters; the current ring reports full/empty to its caller but does not yet publish telemetry counters.
-3. Implement time-addressed playback storage with per-slot publication safe against reader/writer races, explicit writer serialization, and tests for overlapping/nonsequential sample-time writes, gaps and stale generations.
+3. Add concurrent playback reader/writer stress tests, verify lock-free atomic support on Apple Silicon, and decide whether the sequentially consistent slot protocol meets callback timing.
 4. Add engine/HAL lifecycle and status counters, still independent of USB requests.
 5. Only after original-driver analysis, add the Mbox-specific isochronous transport profile and hardware startup path.
 
 The capture ring requires a quiesced stop/restart before changing generation or resetting counters. The single-producer/single-consumer ownership rule is mandatory; additional writers/readers are not supported by this first implementation. The ring contains no locks, allocation, logging or waits, but Apple Silicon lock-free atomic behaviour and callback timing still need measurement on the MacBook.
 
 No device commands are issued by this ABI or its tests.
+
+
+## Initial playback implementation
+
+`protocol/include/mbox2/playback_ring.h` and `protocol/tests/playback_ring_tests.cpp` implement the first time-addressed playback slot model. The ring is indexed by absolute sample time modulo a power-of-two capacity; each slot also stores the full timestamp so an overwritten or missing time is never mistaken for valid audio. Slot sequence, timestamp and sample-bit fields are all atomic, avoiding a C++ data race during concurrent replacement/read. The initial implementation uses sequentially consistent operations for a straightforward correctness baseline. The writer must be externally serialized; multi-writer submission is not supported. A missing sample is an explicit result, not an implicit zero: the engine must supply silence.
+
+This remains a first implementation. It has deterministic semantic tests, not a multithreaded race stress test, not a performance result, and not a verified cross-process mapping on macOS. The lock-free check is a gate, not a substitute for Apple Silicon validation.
