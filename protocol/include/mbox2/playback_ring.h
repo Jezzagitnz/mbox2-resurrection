@@ -27,7 +27,8 @@ typedef enum Mbox2PlaybackRingResult {
     MBOX2_PLAYBACK_RING_OK = 0,
     MBOX2_PLAYBACK_RING_MISSING = 1,
     MBOX2_PLAYBACK_RING_STALE_GENERATION = 2,
-    MBOX2_PLAYBACK_RING_INVALID = 3
+    MBOX2_PLAYBACK_RING_INVALID = 3,
+    MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED = 4
 } Mbox2PlaybackRingResult;
 
 static inline bool Mbox2PlaybackRingAtomicsAreLockFree(void) {
@@ -60,6 +61,10 @@ Mbox2PlaybackRingWrite(Mbox2TransportRegion* region,
     const uint64_t sequence = __atomic_load_n(&slot->sequence, __ATOMIC_SEQ_CST);
     if (sequence & 1) {
         return MBOX2_PLAYBACK_RING_INVALID;
+    }
+    /* Never wrap the slot sequence: wrapping could create an ABA snapshot. */
+    if (sequence > UINT64_MAX - UINT64_C(2)) {
+        return MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED;
     }
 
     __atomic_store_n(&slot->sequence, sequence + 1, __ATOMIC_SEQ_CST);
