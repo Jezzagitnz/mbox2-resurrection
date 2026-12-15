@@ -83,6 +83,11 @@ int main() {
     assert(Mbox2AtomicLoadAcquire(&region.playback_stale_generation_events) == 1);
     assert(Mbox2PlaybackRingWrite(&region, slots, &a, 3) ==
            MBOX2_PLAYBACK_RING_STALE_GENERATION);
+    // A new generation is reset only while both sides are quiesced.
+    // Clear slot publication markers as part of that coordinated reset.
+    for (auto& slot : slots) {
+        slot = {};
+    }
     assert(Mbox2PlaybackRingWrite(&region, slots, &a, 4) == MBOX2_PLAYBACK_RING_OK);
     assert(Mbox2PlaybackRingRead(&region, slots, 100, 4, &out) ==
            MBOX2_PLAYBACK_RING_OK);
