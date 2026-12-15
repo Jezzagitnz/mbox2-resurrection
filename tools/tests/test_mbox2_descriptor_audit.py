@@ -53,6 +53,26 @@ class DescriptorAuditTests(unittest.TestCase):
         with self.assertRaises(DescriptorError):
             parse_configuration(malformed)
 
+    def test_rejects_declared_endpoint_count_mismatch(self):
+        malformed = bytearray(descriptor_blob())
+        malformed[13] = 2  # interface 2 declares two endpoints, but has one
+        with self.assertRaises(DescriptorError):
+            parse_configuration(bytes(malformed))
+
+    def test_rejects_declared_interface_count_mismatch(self):
+        malformed = bytearray(descriptor_blob())
+        malformed[4] = 3  # only two distinct interface numbers are present
+        with self.assertRaises(DescriptorError):
+            parse_configuration(bytes(malformed))
+
+    def test_rejects_duplicate_interface_alternate_pair(self):
+        blob = descriptor_blob()
+        duplicate = bytes([9, 4, 2, 2, 0, 1, 2, 0, 0])
+        malformed = bytearray(blob + duplicate)
+        malformed[2:4] = len(malformed).to_bytes(2, "little")
+        with self.assertRaises(DescriptorError):
+            parse_configuration(bytes(malformed))
+
 
 if __name__ == "__main__":
     unittest.main()
