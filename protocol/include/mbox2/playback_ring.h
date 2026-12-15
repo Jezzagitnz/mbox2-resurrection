@@ -98,6 +98,11 @@ Mbox2PlaybackRingRead(Mbox2TransportRegion* region,
     const Mbox2PlaybackSlot* slot =
         &slots[requested_sample_time & (region->playback_capacity_frames - 1)];
     const uint64_t before = __atomic_load_n(&slot->sequence, __ATOMIC_SEQ_CST);
+    /* Sequence zero is the never-published state after ring initialisation. */
+    if (before == 0) {
+        __atomic_fetch_add(&region->playback_missing_events, UINT64_C(1), __ATOMIC_RELAXED);
+        return MBOX2_PLAYBACK_RING_MISSING;
+    }
     if (before & 1) {
         __atomic_fetch_add(&region->playback_missing_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_PLAYBACK_RING_MISSING;
