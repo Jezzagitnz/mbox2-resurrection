@@ -57,3 +57,12 @@ No device commands are issued by this ABI or its tests.
 `protocol/include/mbox2/playback_ring.h` and `protocol/tests/playback_ring_tests.cpp` implement the first time-addressed playback slot model. The ring is indexed by absolute sample time modulo a power-of-two capacity; each slot also stores the full timestamp so an overwritten or missing time is never mistaken for valid audio. Slot sequence, timestamp and sample-bit fields are all atomic, avoiding a C++ data race during concurrent replacement/read. The initial implementation uses sequentially consistent operations for a straightforward correctness baseline. The writer must be externally serialized; multi-writer submission is not supported. A missing sample is an explicit result, not an implicit zero: the engine must supply silence.
 
 This remains a first implementation. It has deterministic semantic tests, not a multithreaded race stress test, not a performance result, and not a verified cross-process mapping on macOS. The lock-free check is a gate, not a substitute for Apple Silicon validation.
+
+## Concurrent stress-test additions
+
+Two host-side stress tests now exercise the first ring implementations with separate producer/consumer threads:
+
+- `capture_ring_stress_tests.cpp`: transfers 250,000 ordered frames through a 64-slot SPSC ring while the producer retries a full ring and the consumer verifies every sequence value and payload.
+- `playback_ring_stress_tests.cpp`: concurrently writes and reads 250,000 absolute sample times through a 64-slot time-addressed ring. A read may legitimately report missing when the writer has already overwritten that slot; every successful read must have a matching timestamp and internally consistent stereo payload.
+
+These tests are ordinary host-side correctness tests, not real-time performance benchmarks and not proof of cross-process shared-memory behaviour. They do not replace Apple Silicon lock-free checks or ThreadSanitizer runs on the MacBook.
