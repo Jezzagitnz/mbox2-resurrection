@@ -1,4 +1,9 @@
+import sys
 import unittest
+from pathlib import Path
+
+# Allow discovery from the repository root while the module lives in tools/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mbox2_descriptor_audit import (
     DescriptorError,
