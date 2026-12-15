@@ -37,14 +37,16 @@ The four-input/two-output frame capacity is a conservative storage ceiling based
 
 ## Tests and next work
 
-`transport_abi_tests.cpp` checks the fixed layout, offsets, frame payload sizes, counter access and basic region sizing without macOS frameworks or hardware. This is a layout smoke test, not yet a concurrent ring stress test.
+`transport_abi_tests.cpp` checks the fixed layout, offsets, frame payload sizes, counter access and basic region sizing; `transport_abi_c_compatibility_test.c` compiles the header as C11. `capture_ring.h` now provides bounded SPSC capture push/pop primitives with acquire/release publication, monotonic counters, power-of-two capacity validation, drop-newest-on-full behaviour and generation checks. `capture_ring_tests.cpp` exercises empty/full, ordered drain, repeated slot wraparound and stale-generation rejection. These are deterministic single-threaded contract tests, not yet a concurrent stress test or a measured real-time guarantee.
 
 Next engineering steps, in order:
 
 1. Validate this ABI's layout on the MacBook's Apple Silicon toolchain and add a C compiler compatibility test.
-2. Implement capture SPSC ring operations and stress tests for wraparound, full/empty, overrun and generation reset.
-3. Implement time-addressed playback storage with explicit writer serialization and tests for overlapping/nonsequential sample-time writes, gaps and stale generations.
+2. Add multithreaded capture SPSC stress tests and explicit overrun/underrun counters; the current ring reports full/empty to its caller but does not yet publish telemetry counters.
+3. Implement time-addressed playback storage with per-slot publication safe against reader/writer races, explicit writer serialization, and tests for overlapping/nonsequential sample-time writes, gaps and stale generations.
 4. Add engine/HAL lifecycle and status counters, still independent of USB requests.
 5. Only after original-driver analysis, add the Mbox-specific isochronous transport profile and hardware startup path.
+
+The capture ring requires a quiesced stop/restart before changing generation or resetting counters. The single-producer/single-consumer ownership rule is mandatory; additional writers/readers are not supported by this first implementation. The ring contains no locks, allocation, logging or waits, but Apple Silicon lock-free atomic behaviour and callback timing still need measurement on the MacBook.
 
 No device commands are issued by this ABI or its tests.
