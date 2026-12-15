@@ -24,13 +24,16 @@ int main() {
     assert(kLinuxBootStatusPollIntervalMilliseconds == 500);
     assert(kLinuxBootStatusMaximumAttempts == 10);
 
-    assert(isMavericksFirmwareHandshakeAccepted(true, 0x01));
-    assert(!isMavericksFirmwareHandshakeAccepted(true, 0x00));
-    assert(!isMavericksFirmwareHandshakeAccepted(true, 0x02));
-    assert(!isMavericksFirmwareHandshakeAccepted(false, 0x01));
+    // The original Mavericks loop retries on 0x01; it does not accept it.
+    assert(shouldRetryMavericksFirmwareHandshake(true, 1, 0x01));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 1, 0x00));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 1, 0x02));
+    assert(!shouldRetryMavericksFirmwareHandshake(false, 1, 0x01));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 0, 0x01));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 2, 0x01));
 
     assert(classifyMavericksFirmwareHandshake(true, 1, 0x01) ==
-           MavericksHandshakeResult::accepted);
+           MavericksHandshakeResult::retryRequested);
     assert(classifyMavericksFirmwareHandshake(false, 1, 0x01) ==
            MavericksHandshakeResult::transferFailed);
     assert(classifyMavericksFirmwareHandshake(true, 0, 0x01) ==
@@ -38,9 +41,9 @@ int main() {
     assert(classifyMavericksFirmwareHandshake(true, 2, 0x01) ==
            MavericksHandshakeResult::malformedResponse);
     assert(classifyMavericksFirmwareHandshake(true, 1, 0x00) ==
-           MavericksHandshakeResult::rejectedResponse);
+           MavericksHandshakeResult::pollingLoopTerminated);
     assert(classifyMavericksFirmwareHandshake(true, 1, 0x02) ==
-           MavericksHandshakeResult::rejectedResponse);
+           MavericksHandshakeResult::pollingLoopTerminated);
 
     const auto linuxStatus = makeLinuxBootStatusRequest();
     assert(linuxStatus.bmRequestType == 0xC0);
