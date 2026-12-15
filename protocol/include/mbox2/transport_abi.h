@@ -47,7 +47,11 @@ typedef struct Mbox2TransportRegion {
     uint32_t capture_ring_offset;
     uint32_t playback_ring_offset;
 
-    uint32_t reserved[8];
+    /* Relaxed atomic event counters; not clocks or synchronization primitives. */
+    uint64_t capture_overrun_events;
+    uint64_t capture_underrun_events;
+    uint64_t playback_missing_events;
+    uint64_t playback_stale_generation_events;
 } Mbox2TransportRegion;
 
 typedef struct Mbox2CaptureFrame {
