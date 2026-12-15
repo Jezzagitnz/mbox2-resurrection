@@ -146,3 +146,17 @@ If ordinary access is denied, stop and reassess. No seize fallback, forced captu
 - No device reset/re-enumeration in the initial implementation.
 - No hardware-changing transfer without explicit review and approval.
 - Keep this project separate from RAVUNA.
+
+
+## 9. Linux quirk field-level findings (15 December 2026)
+
+A separate source trace now resolves several details that were previously ambiguous in the Linux cross-check:
+
+- Linux sets `altset_idx = 1` and `altsetting = 2`. In `create_fixed_stream_quirk()`, the former indexes `iface->altsetting[]`; the selected descriptor's `bAlternateSetting` is the latter. Thus Linux selects descriptor-array entry 1, whose actual alternate-setting value is 2.
+- The Linux quirk leaves `maxpacksize` and `datainterval` unset, but the helper fills them from the selected endpoint descriptor. The first endpoint is used (`ep_idx` defaults to zero). Our implementation should derive packet geometry from the real descriptor, not invent constants.
+- The Mbox playback quirk has no endpoint sample-rate-control attribute. The capture quirk does. Linux's UAC1 helper therefore skips endpoint rate SET/GET for playback but sends a standard class-specific endpoint sample-rate SET_CUR (and normally GET_CUR readback) for capture, using endpoint `0x85`.
+- This standard UAC capture-rate request is separate from the Mbox-specific firmware/startup sequence.
+
+The Linux Mbox-specific startup routine separately checks the 646-byte configuration descriptor, polls vendor request `0x85` / type `0xC0` with value `0x0001`, index `0x0000`, and an 18-byte response, then rereads the device descriptor, resets configuration and runs a four-call 48 kHz initialisation routine. The three final 3-byte writes use indices `0x0085`, `0x0086` and `0x0003`; these must not be confused with the single capture endpoint UAC sample-rate SET_CUR/GET_CUR path.
+
+These are Linux implementation facts only. They do not supersede the differing Mavericks-driver handshake evidence, do not authorise replaying Linux control transfers, and do not change the Mbox project's no-automatic-reset/no-seize constraints. See [Linux quirk field-semantics addendum](linux-mbox2-quirk-field-semantics-2026-12-15.md) for source-level details.
