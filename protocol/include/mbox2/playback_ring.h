@@ -51,6 +51,7 @@ Mbox2PlaybackRingWrite(Mbox2TransportRegion* region,
         return MBOX2_PLAYBACK_RING_INVALID;
     }
     if (Mbox2AtomicLoadAcquire(&region->generation) != expected_generation) {
+        __atomic_fetch_add(&region->playback_stale_generation_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_PLAYBACK_RING_STALE_GENERATION;
     }
 
@@ -85,6 +86,7 @@ Mbox2PlaybackRingRead(const Mbox2TransportRegion* region,
         return MBOX2_PLAYBACK_RING_INVALID;
     }
     if (Mbox2AtomicLoadAcquire(&region->generation) != expected_generation) {
+        __atomic_fetch_add(&region->playback_stale_generation_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_PLAYBACK_RING_STALE_GENERATION;
     }
 
@@ -104,6 +106,7 @@ Mbox2PlaybackRingRead(const Mbox2TransportRegion* region,
     const uint64_t after = __atomic_load_n(&slot->sequence, __ATOMIC_SEQ_CST);
 
     if (before != after || (after & 1) || sample_time != requested_sample_time) {
+        __atomic_fetch_add(&region->playback_missing_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_PLAYBACK_RING_MISSING;
     }
 
