@@ -64,6 +64,26 @@ At 24-bit, 48 kHz:
 
 This is a raw payload calculation, not a completed USB schedule. Full-speed isochronous packet limits, endpoint count, transaction overhead, feedback/synchronisation, endpoint interval, buffer sizing and the 90% periodic-frame budget must all be checked. The result suggests the six logical channels are not obviously impossible at 48 kHz, but it is not yet a proof that the proposed descriptors and endpoint schedule will fit.
 
+
+### 4.1 Controller endpoint-buffer capacity: a tighter constraint
+
+The TUSB3200 and TUSB3200A manuals both document **1,832 bytes total** of USB endpoint data-buffer RAM, plus a separate 8-byte control-endpoint setup packet buffer and 128 bytes of endpoint configuration blocks. The isochronous transfer description says each isochronous endpoint uses X/Y double buffering.
+
+That gives a useful first-order memory check for three separate 24-bit/48 kHz stereo streams (one playback, two capture):
+
+- One stereo stream needs 48 samples × 6 bytes = **288 bytes per 1 ms USB frame**.
+- X/Y double buffering needs 2 × 288 = **576 bytes per stream**.
+- Three streams need 3 × 576 = **1,728 bytes**.
+- That leaves only **104 bytes** of the documented 1,832-byte endpoint data-buffer RAM for any other endpoint buffering.
+
+The same 1,728-byte figure applies if the four capture channels are combined into one four-channel endpoint (576 bytes per frame, double-buffered = 1,152 bytes) plus one stereo playback endpoint (576 bytes double-buffered), although the descriptor and DMA arrangement differs.
+
+This makes a 24-bit/48 kHz implementation look possible at the raw endpoint-buffer level, but **tight**. It is not a full allocation proof: endpoint zero, MIDI, feedback or status endpoints, packet sizing, alignment, buffer-base restrictions and any implementation-specific reserved areas must be accounted for. If a separate feedback endpoint or MIDI buffering is required, the remaining 104 bytes may or may not be sufficient.
+
+At 96 kHz, the same three-stream 24-bit design would require 3 × (576 × 2) = **3,456 bytes** of double-buffered endpoint data, exceeding the documented 1,832-byte pool. A different design, fewer simultaneous streams, lower sample width, or a different buffering strategy would be needed. This is a memory-capacity observation, not a claim about the maximum sample rate of the converters or controller in every possible configuration.
+
+The TI manual also states that four DMA channels support isochronous streaming between USB endpoints and the codec port, and that the endpoint's data-count field represents **audio samples**, not bytes. Firmware must therefore program bytes-per-sample and time-slot routing consistently; a packet-size calculation alone is insufficient.
+
 ## 5. CS8427 significance
 
 The CS8427 is not merely a digital connector interface: it is a stereo AES3/S/PDIF transceiver with serial audio input/output, clock recovery, channel-status buffering and support up to 96 kHz. Its recovered-clock behaviour and its connection to the TUSB3200/CS5361 clock domain may determine how external S/PDIF sync should work.
@@ -82,7 +102,7 @@ The standard Mbox 2's reported TUSB3200C is not yet proven binary-compatible wit
 - three candidate USB audio streams fit within the four DMA-channel count;
 - the raw 4-in/2-out 24-bit/48 kHz payload is 864 bytes per USB frame before overhead.
 
-This is stronger than simply borrowing the Mini's stereo implementation. The right next step is a register-by-register and boot-ROM/EEPROM-format comparison between SLAS240 and SLES018, then board-level confirmation of the actual pin routing. Do not port the Mini binary or assume the Mini capture workaround applies to the standard device.
+This is stronger than simply borrowing the Mini's stereo implementation. The right next step is a full bit-level register/errata comparison and board-level confirmation of actual pin routing; the first-pass address-map, EEPROM-header and codec-mode comparison is now documented in `tusb3200-vs-tusb3200a-register-boot-codec-comparison-2026-12-16.md`. Do not port the Mini binary or assume the Mini capture workaround applies to the standard device.
 
 ## 7. Additional TI reference design: six-channel TUSB3200A EVM
 
