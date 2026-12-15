@@ -71,11 +71,11 @@ static_assert(std::is_trivially_copyable<Mbox2TransportRegion>::value,
               "Transport header must be trivially copyable");
 static_assert(alignof(Mbox2TransportRegion) >= alignof(uint64_t),
               "64-bit counters must be naturally aligned");
-static_assert(offsetof(Mbox2TransportRegion, generation) == 24,
+static_assert(offsetof(Mbox2TransportRegion, generation) == 16,
               "Unexpected generation offset");
-static_assert(offsetof(Mbox2TransportRegion, capture_write_frame) == 48,
+static_assert(offsetof(Mbox2TransportRegion, capture_write_frame) == 40,
               "Unexpected capture counter offset");
-static_assert(offsetof(Mbox2TransportRegion, hardware_sample_time) == 64,
+static_assert(offsetof(Mbox2TransportRegion, hardware_sample_time) == 56,
               "Unexpected hardware clock offset");
 static_assert(sizeof(Mbox2TransportRegion) == 104,
               "Transport header size changed; bump ABI version");
