@@ -1,0 +1,56 @@
+# Side-effect-free engine boot sequence model — 15 December 2026
+
+## Purpose
+
+Extend the earlier device-level startup model through the original `RayEngine::initHardware()` path, without implementing USB access. This makes the newly decoded ordering and default Mbox 2 configuration testable before any modern hardware adapter is written.
+
+## Confirmed success-path order
+
+The original `RayEngine::initHardware()` sequence, after the device-level `FirmwareHandshake()` routine has returned, is:
+
+1. Create/register interface-service wrappers for stream interfaces 2–5 (`CreateAudioInterfaceServices`, vtable slot `+0xcf0`).
+2. Create two `RayStream` objects and associate the relevant interface services (`CreateStreams`).
+3. Pause the audio engine.
+4. Begin the IOAudioEngine configuration-change transaction.
+5. Obtain initial input/output formats and the initial sample rate (48 kHz).
+6. Compute the selected alternate setting from preferences.
+7. Set all four stream interfaces to alternate zero.
+8. Apply the selected alternate to enabled interfaces; disabled interfaces remain at alternate zero.
+9. Select the primary interface used for external sample-rate changes.
+10. Set the sample rate using endpoint `SET_CUR` requests.
+11. Apply stream formats.
+12. Finalise buffers.
+13. Enable/disable stream state.
+14. Create clock-source controls.
+15. Complete the IOAudioEngine configuration-change transaction.
+16. Resume the audio engine.
+17. Return from engine initialisation; the device then registers the engine if initialisation succeeded.
+18. Actual streaming start is a separate later event.
+
+The model deliberately separates engine registration from streaming start. It does not equate successful service construction, alternate selection, sample-rate configuration, buffer finalisation or engine registration with running isochronous transfers.
+
+## Default standard Mbox 2 configuration encoded in the model
+
+- Default preference byte 0 is clock source 0 = Internal.
+- Default preference byte 1 is AC3 output disabled.
+- Initial sample rate is 48,000 Hz.
+- Default alternate selection is alt 3.
+- S/PDIF clock-source preference value 1 selects alt 2.
+- The default interface mask `0x34` enables interfaces 2, 4 and 5 and disables interface 3.
+- The standard device type 0 therefore yields two output channels and four input channels in `GetInitialFormat()`.
+
+The AC3 branch selects alt 6 and enables only interface 3, but the currently decoded `kAltInfo` table has entries only for alternates 0, 2 and 3. The model marks alt 6 as unresolved rather than treating it as supported.
+
+## Files
+
+- `protocol/include/mbox2/engine_boot_sequence.hpp` — constexpr preference, interface and alternate-selection helpers, plus the success-path engine sequence state machine.
+- `protocol/tests/engine_boot_sequence_tests.cpp` — host-independent tests for preference selection, enabled interfaces, channel counts, strict stage order, terminal failure, and the separate streaming-start event.
+- `protocol/CMakeLists.txt` — registers the new test executable with CTest.
+
+## Scope and safety
+
+The header has no IOKit dependency and performs no USB operation. It does not open an interface, change an alternate setting, issue a control request, stop `usbaudiod`, seize an interface, reset/re-enumerate the device, or infer LED state.
+
+The engine sequence models the successful initialisation path. Error paths in the original driver may still execute cleanup calls such as completing a configuration-change transaction or resuming the engine; those cleanup details are not represented as success transitions. The model's `operationFailed` event terminates the sequence and does not schedule recovery.
+
+The model is protocol-core scaffolding only. Passing its tests does not validate modern macOS interface ownership, the Mbox firmware state, endpoint descriptors, LED response, or audio streaming.
