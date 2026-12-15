@@ -198,3 +198,8 @@ This confirms the hardware configuration order: alt 0 on all four stream interfa
 ## Addendum — descriptor confirms default alt-3 endpoints
 
 The complete 646-byte configuration descriptor was already captured and parsed in the 19 November record (`research/usb-control-transfer-session-2026-11-19.md`). For the standard default alt-3 path, the active endpoints are interface 2 OUT `0x03` (296-byte isochronous playback), interface 2 IN `0x83` (3-byte isochronous feedback), interface 4 IN `0x85` (296-byte isochronous capture), and interface 5 IN `0x86` (296-byte isochronous capture). Interface 3 remains disabled by the default mask. The exact sample-rate SET_CUR target set still needs confirmation; the feedback endpoint `0x83` must not be assumed to receive a sample-rate request.
+
+
+## Addendum — sample-rate request targets resolved
+
+The normal engine path iterates active streams and their active interface services. In the standard default alt-3 mode it sends endpoint SET_CUR to data endpoints `0x03`, `0x85`, and `0x86`. The interface-2 feedback endpoint `0x83` receives external-rate information through the feedback helper, not the ordinary data-pipe sample-rate SET_CUR. See `research/standard-mbox2-default-sample-rate-request-targets-2026-12-15.md`.
