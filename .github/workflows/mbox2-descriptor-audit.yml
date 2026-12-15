@@ -1,0 +1,23 @@
+name: Mbox 2 descriptor audit
+
+on:
+  push:
+    branches:
+      - mbox2-matt-integration
+  pull_request:
+    branches:
+      - userspace-foundation
+      - mbox2-matt-integration
+
+jobs:
+  descriptor-audit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run descriptor parser tests
+        run: python -m unittest discover -s tools/tests -v
