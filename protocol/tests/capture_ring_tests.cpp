@@ -80,5 +80,11 @@ int main() {
     assert(Mbox2CaptureRingPop(&edge_region, edge_slots, &out, 9) ==
            MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED);
 
+    // Counter order is monotonic; a wrapped pair must not be accepted.
+    Mbox2AtomicStoreRelease(&edge_region.capture_write_frame, 0);
+    Mbox2AtomicStoreRelease(&edge_region.capture_read_frame, UINT64_MAX);
+    assert(Mbox2CaptureRingPush(&edge_region, edge_slots, &next, 9) ==
+           MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED);
+
     return 0;
 }
