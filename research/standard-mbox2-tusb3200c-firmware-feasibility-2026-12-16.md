@@ -84,6 +84,19 @@ The standard Mbox 2's reported TUSB3200C is not yet proven binary-compatible wit
 
 This is stronger than simply borrowing the Mini's stereo implementation. The right next step is a register-by-register and boot-ROM/EEPROM-format comparison between SLAS240 and SLES018, then board-level confirmation of the actual pin routing. Do not port the Mini binary or assume the Mini capture workaround applies to the standard device.
 
+## 7. Additional TI reference design: six-channel TUSB3200A EVM
+
+TI's own January 2003 TUSB3200EVM2 user's guide describes a six-channel USB streaming-controller evaluation board built around the TUSB3200A and a CS4228 codec. It documents:
+- a preprogrammed external EEPROM used for normal internal-mode startup;
+- automatic EEPROM-to-controller-memory download at power-up;
+- USB enumeration as an audio device and readiness to stream;
+- an analog stage with six channels;
+- an external-MCU/emulator mode for development.
+
+This is a valuable reference because it shows TI itself used the TUSB3200A for a multichannel USB audio product, rather than the Mini project's stereo-only design being the limit of the family. It is still not a direct schematic for the standard Mbox 2: the EVM uses a CS4228 codec and the A silicon, while the standard Mbox 2 is reported to use TUSB3200C with separate CS5361/CS4392/CS8427 devices.
+
+Source: https://www.ti.com/lit/ug/slau062a/slau062a.pdf
+
 ## Safety boundary
 
 No firmware has been run or built against the device. No USB requests, EEPROM reads/writes, reset, bootloader entry or updater operations have been performed. The user's working 1.38 device remains outside the experimental path.
