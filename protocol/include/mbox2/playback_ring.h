@@ -30,7 +30,14 @@ typedef enum Mbox2PlaybackRingResult {
     MBOX2_PLAYBACK_RING_INVALID = 3
 } Mbox2PlaybackRingResult;
 
-static inline bool Mbox2PlaybackRingAtomicsAreLockFree(void) {\n    uint64_t wide = 0;\n    uint32_t narrow = 0;\n    return __atomic_is_lock_free(sizeof(wide), &wide) &&\n           __atomic_is_lock_free(sizeof(narrow), &narrow);\n}\n\nstatic inline bool Mbox2PlaybackRingCapacityIsValid(uint32_t capacity) {
+static inline bool Mbox2PlaybackRingAtomicsAreLockFree(void) {
+    uint64_t wide = 0;
+    uint32_t narrow = 0;
+    return __atomic_is_lock_free(sizeof(wide), &wide) &&
+           __atomic_is_lock_free(sizeof(narrow), &narrow);
+}
+
+static inline bool Mbox2PlaybackRingCapacityIsValid(uint32_t capacity) {
     return capacity >= 2 && (capacity & (capacity - 1)) == 0;
 }
 
