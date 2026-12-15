@@ -80,3 +80,8 @@ No static evidence ties the USB LED to any one of these steps. The first actual 
 When a hardware test is eventually approved and ordinary interface ownership is available, record the USB/mono LED state separately after each already-understood stage. Do not send speculative vendor requests or reset/re-enumeration commands to try to force an LED transition.
 
 This note records static analysis only. No USB request, interface change, reset, re-enumeration, interface seizure, `usbaudiod` change, or hardware test was performed or authorised.
+
+
+## Addendum — default sample-rate targets resolved
+
+The engine's normal sample-rate dispatch is now traced end-to-end in `research/standard-mbox2-default-sample-rate-request-targets-2026-12-15.md`. `RayEngine::SetSampleRate()` iterates active streams; each stream iterates active interface services and calls `SetSampleRate()`. For the standard default alt-3 configuration, the endpoint SET_CUR requests target data endpoints `0x03`, `0x85`, and `0x86`. The AsyncWrite wrapper on interface 2 separately passes external-rate information to its feedback helper for endpoint `0x83`; it does not issue the data-pipe SET_CUR to that feedback endpoint. No explicit LED request was found in the scanned control paths.
