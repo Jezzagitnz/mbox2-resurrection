@@ -87,6 +87,7 @@ def parse_configuration(data: bytes) -> List[AlternateSetting]:
     offset = 0
     current: Optional[AlternateSetting] = None
     settings: List[AlternateSetting] = []
+    declared_interfaces = data[4]
 
     while offset < limit:
         if offset + 2 > limit:
@@ -113,6 +114,11 @@ def parse_configuration(data: bytes) -> List[AlternateSetting]:
                 interface_protocol=data[offset + 7],
                 endpoints=[],
             )
+            key = (current.interface_number, current.alternate_setting)
+            if any((item.interface_number, item.alternate_setting) == key for item in settings):
+                raise DescriptorError(
+                    "duplicate interface/alternate-setting pair %d/%d" % key
+                )
             settings.append(current)
         elif descriptor_type == USB_DT_ENDPOINT:
             if length < 7:
@@ -128,6 +134,39 @@ def parse_configuration(data: bytes) -> List[AlternateSetting]:
                 )
             )
         offset = end
+
+    actual_interfaces = len(set(item.interface_number for item in settings))
+    if actual_interfaces != declared_interfaces:
+        raise DescriptorError(
+            "bNumInterfaces declares %d distinct interfaces but found %d" %
+            (declared_interfaces, actual_interfaces)
+        )
+
+    for alt in settings:
+        # bNumEndpoints is byte 4 of the interface descriptor. Locate the
+        # descriptor by its interface/alternate-setting identity.
+        matching = [
+            data[pos + 4]
+            for pos in range(0, limit)
+            if pos + 9 <= limit
+            and data[pos + 1] == USB_DT_INTERFACE
+            and data[pos + 2] == alt.interface_number
+            and data[pos + 3] == alt.alternate_setting
+        ]
+        if not matching:
+            raise DescriptorError("internal error: interface descriptor disappeared")
+        if len(alt.endpoints) != matching[0]:
+            raise DescriptorError(
+                "interface %d alt %d declares %d endpoints but contains %d" %
+                (alt.interface_number, alt.alternate_setting,
+                 matching[0], len(alt.endpoints))
+            )
+        addresses = [ep.address for ep in alt.endpoints]
+        if len(addresses) != len(set(addresses)):
+            raise DescriptorError(
+                "duplicate endpoint address in interface %d alt %d" %
+                (alt.interface_number, alt.alternate_setting)
+            )
 
     return settings
 
