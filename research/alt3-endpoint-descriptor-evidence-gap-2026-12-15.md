@@ -1,6 +1,6 @@
 # Alt-3 endpoint descriptor evidence — resolved, 15 December 2026
 
-<badge>Supersedes the earlier evidence-gap conclusion</badge>
+**Supersedes the earlier evidence-gap conclusion.**
 
 The earlier version of this note incorrectly concluded that the complete descriptor was unavailable. A full 646-byte configuration descriptor had already been captured and parsed in the 19 November session. The parsed interface/alternate/endpoint table is preserved in `research/usb-control-transfer-session-2026-11-19.md`.
 
