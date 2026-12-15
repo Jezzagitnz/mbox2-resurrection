@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(Mbox2ProtocolCore LANGUAGES CXX)
+project(Mbox2ProtocolCore LANGUAGES C CXX)
 
 add_library(mbox2_protocol INTERFACE)
 target_include_directories(mbox2_protocol INTERFACE include)
@@ -14,3 +14,9 @@ target_link_libraries(mbox2_transport_abi_tests PRIVATE mbox2_protocol)
 enable_testing()
 add_test(NAME mbox2_protocol_tests COMMAND mbox2_protocol_tests)
 add_test(NAME mbox2_transport_abi_tests COMMAND mbox2_transport_abi_tests)
+
+add_executable(mbox2_transport_abi_c_test tests/transport_abi_c_compatibility_test.c)
+target_include_directories(mbox2_transport_abi_c_test PRIVATE include)
+set_target_properties(mbox2_transport_abi_c_test PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+
+add_test(NAME mbox2_transport_abi_c_test COMMAND mbox2_transport_abi_c_test)
