@@ -107,3 +107,8 @@ This does not prove that Linux's alt-2 configuration is wrong: Linux may select 
 5. Keep all hardware work blocked until modern ownership of interfaces 2/4/5 is established without seize and the earlier changed USB session identity is understood.
 
 No USB request, alternate-setting change, reset, re-enumeration, `usbaudiod` stop, seize operation or SIP/security change is authorised by this note.
+
+
+## Addendum — AC3 alt-6 path fails legacy table lookup
+
+The descriptor contains interface 3 alt 6, but the exact original driver's `kAltInfoCount` is 12 and its table has only alt 0, 2 and 3 records for interfaces 2–5. `GetAlternateSettingInfo()` returns false for interface 3 / alt 6, and `MaudioShDrRayUsbInterfaceService::SetAlternateSetting()` returns an error on that false result. `CommonConfigureSteps()` propagates the error. Thus the AC3 preference path is not resolvable in this binary's normal engine-init path, despite the descriptor's alt-6 record. Do not infer a missing table record or enable AC3 without independent protocol evidence. See `research/ac3-alt6-driver-table-inconsistency-2026-12-15.md`.
