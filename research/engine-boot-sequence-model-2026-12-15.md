@@ -59,3 +59,14 @@ The model is protocol-core scaffolding only. Passing its tests does not validate
 ## Addendum — actual streaming starts after engine registration
 
 The later start path is now traced in `research/engine-start-to-isochronous-transfer-chain-2026-12-15.md`. `RayEngine::performAudioEngineStart()` obtains the current USB frame number and calls the proven `StartStreams()` target through vtable slot `+0xce8`. Active `MaudioShDrRayUsbStream` objects start their interface services, which submit low-latency isochronous frame lists. This is a separate event after engine registration, not part of `initHardware()` configuration. The model's separate `streamingStarted` event is therefore intentional. No LED transition is proven by this static trace.
+
+
+## Addendum — parsed default alt-3 endpoint profile
+
+The earlier complete 646-byte descriptor capture was located in `research/usb-control-transfer-session-2026-11-19.md`. The default active alt-3 endpoint set is now encoded in `protocol/include/mbox2/engine_boot_sequence.hpp` and tested:
+- interface 2: `0x03` OUT isochronous playback data, 296-byte max packet;
+- interface 2: `0x83` IN isochronous feedback, 3-byte max packet;
+- interface 4: `0x85` IN isochronous capture, 296-byte max packet;
+- interface 5: `0x86` IN isochronous capture, 296-byte max packet.
+
+The three data endpoint addresses are `0x03`, `0x85`, and `0x86`; `0x83` is a separate feedback endpoint. The engine's exact sample-rate `SET_CUR` target set remains under call-graph review; do not assume the feedback endpoint is a sample-rate target.
