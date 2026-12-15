@@ -128,3 +128,18 @@ The next modern-side step is a read-only Core Audio object inventory. If Apple's
 - research/firmware-handshake.md
 
 No hardware, USB interface, Core Audio IOProc, sample rate, or system service was changed or started during this research.
+
+
+## 16 December correction — exact rematch gates
+
+The detailed branch instructions around `0x4f62–0x4fc3` have now been decoded more precisely; see [USB wrapper identities and exact initHardware gates](usb-configuration-wrapper-and-init-hardware-gates-2026-12-16.md).
+
+- `UsbRematchInterface(0)` is attempted first.
+- If interface 0 rematching fails, the driver still calls `FirmwareHandshake(false)`, then returns false. It does not attempt interface 6 or create the audio engine.
+- If interface 0 succeeds, interface 6 is attempted, followed by `FirmwareHandshake(false)`.
+- If interface 6 fails, the driver returns false without engine creation.
+- Only after both rematches succeed does it call `CreateAudioEngines()`. A zero/success IOReturn from that method produces a true `initHardware()` result; a non-zero result produces false.
+
+This supersedes any reading that the firmware poll itself is conditional on successful interface-0 rematching or that the poll's response controls the Boolean return. The poll is called on both branches, returns void, and is not the success gate. The actual gates are the interface-rematch IOReturns and the subsequent engine-creation IOReturn.
+
+The provider calls surrounding `UsbSetConfiguration(1, false)` are also now mapped to `IOUSBDevice::handleOpen`, `SetConfiguration`, `handleIsOpen`, and conditional `handleClose`, based on the disassembly argument shapes and Apple IOUSBDevice virtual-method declaration order. The separate addendum records confidence and evidence.
