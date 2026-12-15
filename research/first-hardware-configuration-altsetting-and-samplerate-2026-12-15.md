@@ -168,3 +168,28 @@ No hardware request, alternate-setting change, SET_CONFIGURATION, reset, re-enum
 ## Addendum — standard Mbox 2 default path resolved
 
 The default preference bytes are zeroed by `RayPrefData::init()`: clock source 0 = Internal and AC3 output disabled. `GetAlternateSetting()` therefore returns alt 3 for the standard Mbox 2 default. Clock source value 1 (S/PDIF) selects alt 2. The default enabled-interface mask `0x34` selects interfaces 2, 4 and 5; interface 3 is disabled. `GetInitialFormat()` derives two output channels and four input channels for standard device type 0. The Linux quirk's alt-2 choice is therefore not the original driver's default Internal-clock setting. Full details: `research/standard-mbox2-default-altsetting-and-interface-selection-2026-12-15.md`.
+
+
+## Addendum — interface factory and actual alternate-setting call path
+
+A further private static pass resolved the service dispatch in `MaudioShDrRayUsbInterfaceService::SetAlternateSetting()`:
+
+1. It obtains the 28-byte `AlternateSettingInfo` record for the requested interface/alternate.
+2. It compares the record's `InterfaceType` (record offset +12) and `EndianType` (offset +8) with the current interface wrapper configuration.
+3. If either differs, it recreates the correct subclass through `CreateAudioInterface()`.
+4. After successful reuse or recreation, it calls the wrapper's virtual `SetAlternateSetting(alternate)` at slot `+0x890`.
+5. The subclass-specific implementation calls the base `MaudioShDrRayUsbInterface::SetAlternateInterface()`, which performs ordinary `IOUSBInterface::open(client, 0, NULL)`, `IOUSBInterface::SetAlternateInterface(alternate)`, and `IOUSBInterface::close(client, 0)`.
+6. The subclass then obtains/retains the pipe object(s) required for that alternate setting. The AsyncWrite implementation has an additional pipe path for its feedback endpoint; AdaptiveRead uses its own data pipe path.
+
+This closes the apparent gap in the earlier control-flow reading: the mismatch branch jumps into the shared factory-call block, then falls through to the same wrapper `SetAlternateSetting()` dispatch after the new subclass has been created. The selected alternate is therefore applied after wrapper recreation.
+
+For the standard Mbox 2 default alt-3 records:
+- interface 2 has `InterfaceType=6`, `EndianType=0` → `AsyncWrite`;
+- interfaces 4 and 5 have `InterfaceType=3`, `EndianType=0` → `AdaptiveRead`;
+- interface 3 is disabled by the default preference mask.
+
+The alt-0 records use InterfaceType 4 for interfaces 2/3 and type 3 for interfaces 4/5, with EndianType 1. The selected alt-2 and alt-3 records use the same class/endian combinations; their alternate number differs.
+
+The actual endpoint address is not hard-coded in this table. After selecting the alternate, the subclass obtains the pipe object from the `IOUSBInterface`; the sample-rate setter later reads the endpoint descriptor's `bEndpointAddress` and uses it as `wIndex` in the endpoint `SET_CUR` request. Thus the precise endpoint address for alt 3 still requires a descriptor capture for that alternate.
+
+This confirms the hardware configuration order: alt 0 on all four stream interfaces; selected alt 3 on enabled interfaces 2, 4 and 5; pipe acquisition; endpoint sample-rate `SET_CUR`; stream format/buffer finalisation. It still does not identify the LED trigger.
