@@ -26,6 +26,36 @@ inline constexpr std::array<StreamInterface, 4> kStreamInterfaces{{
     {5, StreamDirection::input, 2},
 }};
 
+enum class UsbDirection : std::uint8_t {
+    out,
+    in,
+};
+
+struct IsochronousEndpoint {
+    std::uint8_t interfaceNumber;
+    std::uint8_t alternateSetting;
+    std::uint8_t address;
+    UsbDirection direction;
+    std::uint16_t maxPacketBytes;
+    bool feedback;
+};
+
+// Parsed from the previously captured 646-byte configuration descriptor.
+// These are the active standard-Mbox-2 default alt-3 endpoints. The 0x83
+// endpoint is the playback feedback endpoint, not an audio data channel.
+inline constexpr std::array<IsochronousEndpoint, 4> kDefaultAlt3Endpoints{{
+    {2, 3, 0x03, UsbDirection::out, 296, false},
+    {2, 3, 0x83, UsbDirection::in, 3, true},
+    {4, 3, 0x85, UsbDirection::in, 296, false},
+    {5, 3, 0x86, UsbDirection::in, 296, false},
+}};
+
+inline constexpr std::array<std::uint8_t, 3> kDefaultAlt3DataEndpointAddresses{{
+    0x03, 0x85, 0x86,
+}};
+
+inline constexpr std::uint8_t kDefaultAlt3FeedbackEndpointAddress = 0x83;
+
 inline constexpr std::uint32_t kDefaultSampleRate = 48'000;
 inline constexpr std::uint8_t kDefaultClockSource = 0; // Internal
 inline constexpr std::uint8_t kSpdifClockSource = 1;
