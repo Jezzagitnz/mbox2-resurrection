@@ -132,10 +132,9 @@ Source: https://wave.hatenablog.com/entry/2021/09/04/080800
 The same investigation reports:
 - the Intel and PowerPC Mac updater packages contain the same 7,945-byte `firmware.bin`;
 - the Windows `mbx2dfu.exe` contains an identical 7,945-byte payload beginning at file offset `0xCB28`;
-- reported SHA-256: `125ded78541ca97c483b3bfc6c9c2686797b` is **not** the hash; the full reported SHA-256 is `125ded78541ca97c483b3bfc6c9c2686797b`? [VERIFY BEFORE USE].
-- the article gives the exact digest as `125ded78541ca97c483b3bfc6c9c2686797b` in one passage, while the earlier extracted note recorded `125ded78541ca97c483b3bfc6c9c2686797b`; this abbreviated transcription is not adequate for integrity checks.
+- the article labels its displayed digest as SHA-256 but the text exposed in the page is only `125ded78541ca97c483b3bfc6c9c2686797b` (36 hexadecimal characters), not a valid 64-character SHA-256 value.
 
-**Important:** do not use the digest above as a checksum. Re-read the source and capture the complete 64-hex-character value before any payload is trusted. The image itself has not been downloaded or inspected in this project.
+**Important:** the published digest is incomplete or malformed and must not be used as a checksum. The full 64-character digest needs independent verification from the actual updater payloads. The image itself has not been downloaded or inspected in this project.
 
 The updater's Windows executable references `mbx2ccgp.inf` and `mbx2dfu.inf`. The author reports that placing the executable in the Digidesign Drivers directory with the required INF files allowed the updater to complete on Windows XP. The author describes the update driver as a DFU driver. This is strong evidence of a dedicated firmware-update USB mode/driver, but the precise DFU protocol and whether its bootloader is protected remain unverified.
 
