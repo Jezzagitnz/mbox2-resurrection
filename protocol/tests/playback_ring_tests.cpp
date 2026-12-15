@@ -1,0 +1,68 @@
+#include "mbox2/playback_ring.h"
+
+#include <cassert>
+#include <cstdint>
+
+static Mbox2PlaybackFrame frame(uint64_t time, float left, float right) {
+    Mbox2PlaybackFrame result{};
+    result.sample_time = time;
+    result.samples[0] = left;
+    result.samples[1] = right;
+    return result;
+}
+
+int main() {
+    Mbox2TransportRegion region{};
+    Mbox2PlaybackSlot slots[4]{};
+    region.playback_capacity_frames = 4;
+    Mbox2AtomicStoreRelease(&region.generation, 3);
+
+    Mbox2PlaybackFrame out{};
+    assert(Mbox2PlaybackRingRead(&region, slots, 100, 3, &out) ==
+           MBOX2_PLAYBACK_RING_MISSING);
+
+    // Non-sequential writes are addressed by absolute sample time.
+    const auto a = frame(100, 0.1f, -0.1f);
+    const auto b = frame(102, 0.2f, -0.2f);
+    const auto c = frame(101, 0.3f, -0.3f);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &a, 3) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &b, 3) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &c, 3) == MBOX2_PLAYBACK_RING_OK);
+
+    assert(Mbox2PlaybackRingRead(&region, slots, 100, 3, &out) == MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.1f);
+    assert(Mbox2PlaybackRingRead(&region, slots, 101, 3, &out) == MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.3f);
+    assert(Mbox2PlaybackRingRead(&region, slots, 102, 3, &out) == MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.2f);
+
+    // A gap is reported as missing; caller supplies silence.
+    assert(Mbox2PlaybackRingRead(&region, slots, 103, 3, &out) ==
+           MBOX2_PLAYBACK_RING_MISSING);
+
+    // Overlapping block writes replace matching sample times, not FIFO positions.
+    const auto overlap1 = frame(104, 0.4f, -0.4f);
+    const auto overlap2 = frame(105, 0.5f, -0.5f);
+    const auto overlap3 = frame(102, 0.6f, -0.6f);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &overlap1, 3) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &overlap2, 3) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &overlap3, 3) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingRead(&region, slots, 102, 3, &out) == MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.6f);
+    assert(Mbox2PlaybackRingRead(&region, slots, 104, 3, &out) == MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.4f);
+    assert(Mbox2PlaybackRingRead(&region, slots, 105, 3, &out) == MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.5f);
+
+    Mbox2AtomicStoreRelease(&region.generation, 4);
+    assert(Mbox2PlaybackRingRead(&region, slots, 104, 3, &out) ==
+           MBOX2_PLAYBACK_RING_STALE_GENERATION);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &a, 3) ==
+           MBOX2_PLAYBACK_RING_STALE_GENERATION);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &a, 4) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingRead(&region, slots, 100, 4, &out) ==
+           MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.1f);
+
+    return 0;
+}
