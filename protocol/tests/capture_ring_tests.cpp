@@ -18,6 +18,7 @@ int main() {
 
     Mbox2CaptureFrame out{};
     assert(Mbox2CaptureRingPop(&region, slots, &out, 1) == MBOX2_CAPTURE_RING_EMPTY);
+    assert(Mbox2AtomicLoadAcquire(&region.capture_underrun_events) == 1);
 
     // Fill, then verify the explicit drop-newest full policy.
     for (int i = 0; i < 4; ++i) {
@@ -26,6 +27,7 @@ int main() {
     }
     const auto overflow = frame(99.0f);
     assert(Mbox2CaptureRingPush(&region, slots, &overflow, 1) == MBOX2_CAPTURE_RING_FULL);
+    assert(Mbox2AtomicLoadAcquire(&region.capture_overrun_events) == 1);
 
     // Drain in order and check payload visibility after acquire.
     for (int i = 0; i < 4; ++i) {
