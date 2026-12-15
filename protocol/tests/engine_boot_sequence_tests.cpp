@@ -61,6 +61,15 @@ int main() {
     assert(kDefaultAlt3Endpoints[3].interfaceNumber == 5);
     assert(kDefaultAlt3Endpoints[3].address == 0x86);
 
+    // Ordinary interface access is the only permitted policy. Exclusive
+    // ownership is a hard stop; there is no seize or forced-capture fallback.
+    assert(decideInterfaceOpen(InterfaceOpenResult::opened) ==
+           InterfaceOpenDecision::proceed);
+    assert(decideInterfaceOpen(InterfaceOpenResult::exclusiveAccess) ==
+           InterfaceOpenDecision::stopOwnershipConflict);
+    assert(decideInterfaceOpen(InterfaceOpenResult::otherFailure) ==
+           InterfaceOpenDecision::stopOtherError);
+
     // AC3 mode selects only interface 3. Its alt-6 metadata remains unresolved.
     assert(!interfaceEnabled(2, ac3));
     assert(interfaceEnabled(3, ac3));
