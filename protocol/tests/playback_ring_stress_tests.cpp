@@ -17,6 +17,23 @@ int main() {
     std::atomic<bool> writer_done{false};
     std::atomic<uint64_t> valid_reads{0};
 
+    // Prove the reader can validate a published slot before the concurrent
+    // phase. The stress phase below must not depend on OS thread scheduling
+    // to produce at least one successful read.
+    Mbox2PlaybackFrame initial{};
+    initial.sample_time = 0;
+    initial.samples[0] = 1.0f;
+    initial.samples[1] = -1.0f;
+    assert(Mbox2PlaybackRingWrite(&region, slots, &initial, 19) ==
+           MBOX2_PLAYBACK_RING_OK);
+    Mbox2PlaybackFrame initial_read{};
+    assert(Mbox2PlaybackRingRead(&region, slots, 0, 19, &initial_read) ==
+           MBOX2_PLAYBACK_RING_OK);
+    assert(initial_read.sample_time == 0);
+    assert(initial_read.samples[0] == 1.0f);
+    assert(initial_read.samples[1] == -1.0f);
+    valid_reads.fetch_add(1, std::memory_order_relaxed);
+
     std::thread writer([&] {
         for (uint64_t sample_time = 1; sample_time <= total; ++sample_time) {
             Mbox2PlaybackFrame frame{};
