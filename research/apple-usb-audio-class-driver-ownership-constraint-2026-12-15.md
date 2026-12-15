@@ -48,6 +48,15 @@ If a fresh capture still identifies `usbaudiod` as exclusive owner of any requir
 - USB reset, re-enumeration or configuration changes as an ownership workaround;
 - SIP, Startup Security or other system-security changes.
 
+
+## macOS Tahoe 26 compatibility note
+
+The same TN3190 page also says that beginning with macOS Tahoe 26, Apple no longer publishes the deprecated IOAudioFamily kernel services `AppleUSBAudioEngine`, `AppleUSBAudioDevice` and `AppleUSBAudioStream`. Applications that depended on those services or their IORegistry properties need updating.
+
+This is a separate compatibility issue from the USB interface ownership question. It does not say that USB interface ownership disappears, nor does it establish that `usbaudiod` releases interfaces 2/4/5. The project's `UsbExclusiveOwner` observation is on the USB interface service and should be refreshed/read as its own property; do not substitute assumptions based on the older IOAudioFamily service tree.
+
+TN3190 revision history says it was first published 7 October 2025 and obsoletes TN2274. The current Apple guidance should therefore be treated as the authoritative deployment reference for the current macOS generation, while the historical November IORegistry capture remains time- and OS-version-specific evidence.
+
 ## Current decision
 
 The no-DriverKit/no-dext user-space architecture remains the user's chosen constraint. This note does not reopen DriverKit or recommend installing a codeless dext.
