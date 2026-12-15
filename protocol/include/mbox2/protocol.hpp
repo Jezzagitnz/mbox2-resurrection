@@ -68,8 +68,9 @@ constexpr std::uint32_t kMavericksHandshakeMaximumRetries = 30;
 constexpr std::uint32_t kLinuxBootStatusPollIntervalMilliseconds = 500;
 constexpr std::uint32_t kLinuxBootStatusMaximumAttempts = 10;
 constexpr std::size_t kLinuxBootStatusResponseLength = 18;
+constexpr std::uint16_t kMbox2ExpectedConfigurationDescriptorLength = 646;
 
-enum class LinuxBootStatus {
+enum class LinuxBootStatus : std::uint8_t {
     malformedResponse,
     loading,
     ready,
@@ -86,6 +87,39 @@ inline LinuxBootStatus parseLinuxBootStatus(const std::uint8_t* bytes,
         case 0x02: return LinuxBootStatus::ready;
         default: return LinuxBootStatus::unknownValue;
     }
+}
+
+enum class LinuxBootPollDecision : std::uint8_t {
+    malformedResponse,
+    retryAfterDelay,
+    ready,
+    abortUnknownResponse,
+    timedOut,
+};
+
+// Pure model of the Linux driver's bounded poll loop.
+// completedAttempts is the number of status requests already completed,
+// including the response being classified. No I/O or delay is performed.
+constexpr LinuxBootPollDecision classifyLinuxBootPoll(
+    LinuxBootStatus status,
+    std::uint32_t completedAttempts) noexcept {
+    if (status == LinuxBootStatus::malformedResponse) {
+        return LinuxBootPollDecision::malformedResponse;
+    }
+    if (status == LinuxBootStatus::ready) {
+        return LinuxBootPollDecision::ready;
+    }
+    if (status == LinuxBootStatus::unknownValue) {
+        return LinuxBootPollDecision::abortUnknownResponse;
+    }
+    return completedAttempts >= kLinuxBootStatusMaximumAttempts
+        ? LinuxBootPollDecision::timedOut
+        : LinuxBootPollDecision::retryAfterDelay;
+}
+
+constexpr bool isExpectedMbox2ConfigurationDescriptorLength(
+    std::uint16_t totalLength) noexcept {
+    return totalLength == kMbox2ExpectedConfigurationDescriptorLength;
 }
 
 // Explicit valid-rate entries found in the Mavericks driver's table.
