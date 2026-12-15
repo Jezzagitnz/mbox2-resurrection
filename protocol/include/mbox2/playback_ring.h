@@ -30,7 +30,7 @@ typedef enum Mbox2PlaybackRingResult {
     MBOX2_PLAYBACK_RING_INVALID = 3
 } Mbox2PlaybackRingResult;
 
-static inline bool Mbox2PlaybackRingCapacityIsValid(uint32_t capacity) {
+static inline bool Mbox2PlaybackRingAtomicsAreLockFree(void) {\n    alignas(8) uint64_t wide = 0;\n    alignas(4) uint32_t narrow = 0;\n    return __atomic_is_lock_free(sizeof(wide), &wide) &&\n           __atomic_is_lock_free(sizeof(narrow), &narrow);\n}\n\nstatic inline bool Mbox2PlaybackRingCapacityIsValid(uint32_t capacity) {
     return capacity >= 2 && (capacity & (capacity - 1)) == 0;
 }
 
@@ -49,21 +49,21 @@ Mbox2PlaybackRingWrite(Mbox2TransportRegion* region,
 
     Mbox2PlaybackSlot* slot =
         &slots[frame->sample_time & (region->playback_capacity_frames - 1)];
-    const uint64_t sequence = __atomic_load_n(&slot->sequence, __ATOMIC_RELAXED);
+    const uint64_t sequence = __atomic_load_n(&slot->sequence, __ATOMIC_SEQ_CST);
     if (sequence & 1) {
         return MBOX2_PLAYBACK_RING_INVALID;
     }
 
-    __atomic_store_n(&slot->sequence, sequence + 1, __ATOMIC_RELEASE);
-    __atomic_store_n(&slot->sample_time, frame->sample_time, __ATOMIC_RELAXED);
+    __atomic_store_n(&slot->sequence, sequence + 1, __ATOMIC_SEQ_CST);
+    __atomic_store_n(&slot->sample_time, frame->sample_time, __ATOMIC_SEQ_CST);
 
     uint32_t bits[2];
     memcpy(&bits[0], &frame->samples[0], sizeof(uint32_t));
     memcpy(&bits[1], &frame->samples[1], sizeof(uint32_t));
-    __atomic_store_n(&slot->sample_bits[0], bits[0], __ATOMIC_RELAXED);
-    __atomic_store_n(&slot->sample_bits[1], bits[1], __ATOMIC_RELAXED);
+    __atomic_store_n(&slot->sample_bits[0], bits[0], __ATOMIC_SEQ_CST);
+    __atomic_store_n(&slot->sample_bits[1], bits[1], __ATOMIC_SEQ_CST);
 
-    __atomic_store_n(&slot->sequence, sequence + 2, __ATOMIC_RELEASE);
+    __atomic_store_n(&slot->sequence, sequence + 2, __ATOMIC_SEQ_CST);
     return MBOX2_PLAYBACK_RING_OK;
 }
 
@@ -83,18 +83,18 @@ Mbox2PlaybackRingRead(const Mbox2TransportRegion* region,
 
     const Mbox2PlaybackSlot* slot =
         &slots[requested_sample_time & (region->playback_capacity_frames - 1)];
-    const uint64_t before = __atomic_load_n(&slot->sequence, __ATOMIC_ACQUIRE);
+    const uint64_t before = __atomic_load_n(&slot->sequence, __ATOMIC_SEQ_CST);
     if (before & 1) {
         return MBOX2_PLAYBACK_RING_MISSING;
     }
 
     const uint64_t sample_time =
-        __atomic_load_n(&slot->sample_time, __ATOMIC_RELAXED);
+        __atomic_load_n(&slot->sample_time, __ATOMIC_SEQ_CST);
     const uint32_t left =
-        __atomic_load_n(&slot->sample_bits[0], __ATOMIC_RELAXED);
+        __atomic_load_n(&slot->sample_bits[0], __ATOMIC_SEQ_CST);
     const uint32_t right =
-        __atomic_load_n(&slot->sample_bits[1], __ATOMIC_RELAXED);
-    const uint64_t after = __atomic_load_n(&slot->sequence, __ATOMIC_ACQUIRE);
+        __atomic_load_n(&slot->sample_bits[1], __ATOMIC_SEQ_CST);
+    const uint64_t after = __atomic_load_n(&slot->sequence, __ATOMIC_SEQ_CST);
 
     if (before != after || (after & 1) || sample_time != requested_sample_time) {
         return MBOX2_PLAYBACK_RING_MISSING;
