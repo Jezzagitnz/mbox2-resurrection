@@ -54,3 +54,8 @@ The header has no IOKit dependency and performs no USB operation. It does not op
 The engine sequence models the successful initialisation path. Error paths in the original driver may still execute cleanup calls such as completing a configuration-change transaction or resuming the engine; those cleanup details are not represented as success transitions. The model's `operationFailed` event terminates the sequence and does not schedule recovery.
 
 The model is protocol-core scaffolding only. Passing its tests does not validate modern macOS interface ownership, the Mbox firmware state, endpoint descriptors, LED response, or audio streaming.
+
+
+## Addendum — actual streaming starts after engine registration
+
+The later start path is now traced in `research/engine-start-to-isochronous-transfer-chain-2026-12-15.md`. `RayEngine::performAudioEngineStart()` obtains the current USB frame number and calls the proven `StartStreams()` target through vtable slot `+0xce8`. Active `MaudioShDrRayUsbStream` objects start their interface services, which submit low-latency isochronous frame lists. This is a separate event after engine registration, not part of `initHardware()` configuration. The model's separate `streamingStarted` event is therefore intentional. No LED transition is proven by this static trace.
