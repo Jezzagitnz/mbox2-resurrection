@@ -61,5 +61,27 @@ int main() {
     assert(!Mbox2CaptureRingCapacityIsValid(0));
     assert(!Mbox2CaptureRingCapacityIsValid(3));
     assert(Mbox2CaptureRingCapacityIsValid(4));
+
+    // Monotonic counters fail closed rather than wrapping within a generation.
+    Mbox2TransportRegion edge_region{};
+    Mbox2CaptureFrame edge_slots[2]{};
+    edge_region.capture_capacity_frames = 2;
+    Mbox2AtomicStoreRelease(&edge_region.generation, 9);
+    Mbox2AtomicStoreRelease(&edge_region.capture_write_frame, UINT64_MAX);
+    Mbox2AtomicStoreRelease(&edge_region.capture_read_frame, UINT64_MAX);
+    assert(Mbox2CaptureRingPush(&edge_region, edge_slots, &next, 9) ==
+           MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED);
+    assert(Mbox2CaptureRingPop(&edge_region, edge_slots, &out, 9) ==
+           MBOX2_CAPTURE_RING_EMPTY);
+
+    // A non-empty ring at the terminal read position also refuses to wrap.
+    Mbox2AtomicStoreRelease(&edge_region.capture_write_frame, UINT64_MAX);
+    Mbox2AtomicStoreRelease(&edge_region.capture_read_frame, UINT64_MAX - 1);
+    edge_slots[1] = next;
+    assert(Mbox2CaptureRingPop(&edge_region, edge_slots, &out, 9) ==
+           MBOX2_CAPTURE_RING_OK);
+    assert(Mbox2CaptureRingPop(&edge_region, edge_slots, &out, 9) ==
+           MBOX2_CAPTURE_RING_EMPTY);
+
     return 0;
 }
