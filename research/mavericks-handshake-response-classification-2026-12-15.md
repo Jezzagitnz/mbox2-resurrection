@@ -3,25 +3,35 @@
 **Status:** Host-independent protocol helper; no USB I/O  
 **Date:** 15 December 2026
 
-## Why this change exists
+## Correction
 
-The recorded Mavericks 10.3.9f4 handshake is a vendor control request with a one-byte response. The previous helper reduced the result to a Boolean, which made it impossible for callers and tests to distinguish a failed USB transfer from a successful transfer that returned an invalid byte count or a rejected response value.
+A cross-check against the detailed disassembly record in `research/milestone-1-usb-startup-2026-12-07.md` exposed an important polarity error in the first helper draft.
 
-`classifyMavericksFirmwareHandshake()` now distinguishes four outcomes:
+The original Mavericks `FirmwareHandshake(false)` loop repeats after 300 ms only when the transfer succeeds and the returned byte is exactly `0x01`. A transfer error or any other response ends the loop. Therefore `0x01` is a **retry condition**, not an accepted/ready response.
+
+The original routine returns `void`; its result does not determine the Boolean return from `initHardware()`. The later call to `CreateAudioEngines()` follows the handshake routine on the successful interface-rematch path. None of this proves that a modern implementation has completed firmware initialisation or that the device LEDs should change.
+
+## Classification
+
+The pure helper now distinguishes:
 
 - `transferFailed`: the USB API reports failure; response data is not trusted.
 - `malformedResponse`: the transfer reports success but the actual returned length is not exactly one byte.
-- `rejectedResponse`: exactly one byte arrived, but it is not `0x01`.
-- `accepted`: exactly one byte arrived and it is `0x01`.
+- `retryRequested`: exactly one byte arrived and it is `0x01`; the original loop waits 300 ms and retries, subject to its retry bound.
+- `pollingLoopTerminated`: exactly one byte arrived and it is not `0x01`; this ends the loop but is **not** labelled acceptance or firmware readiness.
 
-The legacy Boolean helper remains as a convenience wrapper for existing callers. New transport code should use the richer classification and pass the actual byte count reported by the USB API.
+The helper performs no I/O and does not decide how a modern adapter should handle a malformed response. It only captures the observed byte/length distinction and original retry polarity.
 
-## Deliberate limits
+## Retry bound
 
-This helper does not issue the request, retry it, sleep, open an interface, change an alternate setting, or decide what the Boolean request flag means. It does not infer whether the first attempt plus 30 retries means 30 or 31 total attempts. The existing 300 ms and retry constants remain separate until the original loop's exact control flow is confirmed.
+The disassembly record describes one initial request and up to 30 retries. Keep retry count distinct from total attempts (up to 31) in any future API. The pure classifier does not implement retries, sleeping, or timeout policy.
 
-The Linux 18-byte boot-status request remains a distinct transaction. It is not a substitute for, or an additional stage silently inserted into, the recorded Mavericks one-byte handshake.
+## Linux remains separate
 
-## Tests
+The Linux 18-byte boot-status exchange uses the same request type/code but a different index, length and response interpretation. Linux byte `0x01` means loading and `0x02` means ready in that separate transaction. Do not import those meanings into the Mavericks one-byte routine.
 
-Protocol core tests cover transfer failure, zero-byte and multi-byte successful returns, accepted byte `0x01`, and rejected bytes `0x00` and `0x02`. These are pure helper tests, not evidence of hardware acceptance.
+## Tests and limits
+
+Protocol tests cover transfer failure, zero/multi-byte successful returns, retry byte `0x01`, and non-`0x01` loop termination. Startup sequence tests record only that the void handshake routine returned; they do not model a positive firmware-acceptance result.
+
+These are host-independent source tests. They do not validate a live USB transfer, firmware state, LED response, or hardware initialisation.
