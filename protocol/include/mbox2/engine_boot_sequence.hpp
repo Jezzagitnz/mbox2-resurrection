@@ -31,6 +31,32 @@ enum class UsbDirection : std::uint8_t {
     in,
 };
 
+enum class InterfaceOpenResult : std::uint8_t {
+    opened,
+    exclusiveAccess,
+    otherFailure,
+};
+
+enum class InterfaceOpenDecision : std::uint8_t {
+    proceed,
+    stopOwnershipConflict,
+    stopOtherError,
+};
+
+// The USB adapter maps kIOReturnExclusiveAccess to exclusiveAccess.
+// There is deliberately no seize/retry outcome in this policy.
+constexpr InterfaceOpenDecision decideInterfaceOpen(InterfaceOpenResult result) noexcept {
+    switch (result) {
+        case InterfaceOpenResult::opened:
+            return InterfaceOpenDecision::proceed;
+        case InterfaceOpenResult::exclusiveAccess:
+            return InterfaceOpenDecision::stopOwnershipConflict;
+        case InterfaceOpenResult::otherFailure:
+            return InterfaceOpenDecision::stopOtherError;
+    }
+    return InterfaceOpenDecision::stopOtherError;
+}
+
 struct IsochronousEndpoint {
     std::uint8_t interfaceNumber;
     std::uint8_t alternateSetting;
