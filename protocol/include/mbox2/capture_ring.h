@@ -24,7 +24,8 @@ typedef enum Mbox2CaptureRingResult {
     MBOX2_CAPTURE_RING_EMPTY = 1,
     MBOX2_CAPTURE_RING_FULL = 2,
     MBOX2_CAPTURE_RING_STALE_GENERATION = 3,
-    MBOX2_CAPTURE_RING_INVALID = 4
+    MBOX2_CAPTURE_RING_INVALID = 4,
+    MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED = 5
 } Mbox2CaptureRingResult;
 
 static inline bool Mbox2CaptureRingCapacityIsValid(uint32_t capacity) {
@@ -56,6 +57,9 @@ Mbox2CaptureRingPush(Mbox2TransportRegion* region,
         __atomic_fetch_add(&region->capture_overrun_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_CAPTURE_RING_FULL;
     }
+    if (write == UINT64_MAX) {
+        return MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED;
+    }
 
     slots[write & (region->capture_capacity_frames - 1)] = *frame;
     __atomic_store_n(&region->capture_write_frame, write + 1, __ATOMIC_RELEASE);
@@ -86,6 +90,9 @@ Mbox2CaptureRingPop(Mbox2TransportRegion* region,
     if (available == 0) {
         __atomic_fetch_add(&region->capture_underrun_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_CAPTURE_RING_EMPTY;
+    }
+    if (read == UINT64_MAX) {
+        return MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED;
     }
 
     *frame = slots[read & (region->capture_capacity_frames - 1)];
