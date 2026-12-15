@@ -68,3 +68,16 @@ Do not connect this sync step to USB operations. Do not change SIP or Startup Se
 ## Evidence boundary
 
 The GitHub Actions results validate the CI jobs that actually ran. They do not establish that the code has been built on the M1 Pro MacBook, that the proprietary Mavericks binary has been freshly disassembled, or that the Mbox 2 has been initialised.
+
+## 7. GitHub-first snapshot (15 December 2026)
+
+At the time this handoff was refreshed:
+
+- PR #31 is open, draft and unmerged.
+- Branch head before this handoff refresh: `9209e0796a28ce157fb1cfe018d8a3e6f4c587d3`.
+- The Protocol core tests pull-request workflow run #108 completed successfully.
+- The Mbox 2 descriptor audit pull-request workflow run #151 completed successfully.
+- The descriptor audit is a saved-descriptor parser check; it does not open the Mbox or verify a live descriptor capture.
+- The protocol suite includes the C/C++ ABI checks, capture/playback ring tests, startup sequence tests, and the threaded ring stress tests.
+
+The next commit created by refreshing this handoff will itself require its own Actions results. Re-check the PR head and latest run conclusions before treating this snapshot as current. Never use this recorded SHA as a reason to overwrite or reset the local checkout.
