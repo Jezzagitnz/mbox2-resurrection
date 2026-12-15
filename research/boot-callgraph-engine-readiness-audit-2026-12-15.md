@@ -102,3 +102,8 @@ This note authorises no live USB action. Do not send another `0xc0/0x85` request
 - `research/legacy-audio-transport-2026-11-23.md`
 
 The proprietary original binary and full disassembly remain private. This note contains interpreted findings and addresses only.
+
+
+## Superseding findings — 15 December
+
+The `+0xcf0` target is no longer a candidate: exact vtable bytes prove it is `MaudioShDrRayUsbEngine::CreateAudioInterfaceServices()` at `0x7b08`. See `research/rayengine-initHardware-cf0-vtable-resolution-2026-12-15.md`. The subsequent configuration path is also resolved through `CommonConfigureSteps`; see `research/first-hardware-configuration-altsetting-and-samplerate-2026-12-15.md`. The standard Mbox 2 default is Internal clock / AC3 off, alt 3, with interfaces 2, 4 and 5 enabled; see `research/standard-mbox2-default-altsetting-and-interface-selection-2026-12-15.md`. The next unresolved targets are the full `kAltInfo` field mapping, the exact default alt-3 endpoint profile, any vendor-specific LED-related operation, and modern ordinary interface ownership.
