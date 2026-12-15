@@ -33,6 +33,10 @@ add_executable(mbox2_startup_sequence_tests tests/startup_sequence_tests.cpp)
 target_link_libraries(mbox2_startup_sequence_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_startup_sequence_tests COMMAND mbox2_startup_sequence_tests)
 
+add_executable(mbox2_pcm_cadence_tests tests/pcm_cadence_tests.cpp)
+target_include_directories(mbox2_pcm_cadence_tests PRIVATE include)
+add_test(NAME mbox2_pcm_cadence_tests COMMAND mbox2_pcm_cadence_tests)
+
 find_package(Threads REQUIRED)
 
 add_executable(mbox2_capture_ring_stress_tests tests/capture_ring_stress_tests.cpp)
