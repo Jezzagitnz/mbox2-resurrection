@@ -1,8 +1,8 @@
 # Linux Mbox 2 quirk — field-level interpretation addendum
 
 **Date:** 15 December 2026  
-**Scope:** Clarifies exactly what the upstream Linux Mbox 2 fixed-endpoint quirk states, and what it does not state.  
-**Source:** Linux kernel `sound/usb/quirks-table.h`, commit `b09891598557a0ef408d9a7605e72ed3c67c8c15`, Mbox 2 entry around lines 2908–2990.
+**Scope:** Clarifies exactly what the upstream Linux Mbox 2 fixed-endpoint quirk states, and how the Linux helper resolves its alternate-setting and packet fields.  
+**Sources:** Linux kernel `sound/usb/quirks-table.h` and `sound/usb/quirks.c`, commit `b09891598557a0ef408d9a7605e72ed3c67c8c15`.
 
 ## 1. Exact fixed-endpoint profile
 
@@ -14,6 +14,7 @@ The quirk declares two `QUIRK_AUDIO_FIXED_ENDPOINT` records:
 | `iface` | 2 | 4 |
 | `altsetting` | 2 | 2 |
 | `altset_idx` | 1 | 1 |
+| `ep_idx` | default 0 | default 0 |
 | PCM format | `S24_3BE` | `S24_3BE` |
 | Channels | 2 | 2 |
 | Endpoint address | `0x03` OUT | `0x85` IN |
@@ -23,38 +24,55 @@ The quirk declares two `QUIRK_AUDIO_FIXED_ENDPOINT` records:
 
 The composite quirk explicitly marks interfaces 0, 1, 3 and 5 ignored. Interface 6 is separately declared as a one-cable Midiman MIDI interface with OUT endpoint `0x02`, IN endpoint `0x81`, and IN interval `0x01`.
 
-## 2. Important interpretation boundaries
+## 2. Confirmed meaning of altsetting vs altset_idx
 
-### 2.1 `ep_attr` is not the complete raw endpoint descriptor
+The distinction is now confirmed from `create_fixed_stream_quirk()` in `sound/usb/quirks.c`:
 
-In this quirk's `audioformat` structure, `ep_attr` is used to describe the endpoint synchronisation type. The values above distinguish asynchronous playback from synchronous capture. They should not be copied into a raw USB endpoint descriptor as though they were the complete `bmAttributes` byte.
+- `altset_idx` is used as an index into `iface->altsetting[]`.
+- The helper selects `iface->altsetting[fp->altset_idx]`, here array index 1.
+- It then reads that selected descriptor's `bAlternateSetting`; the table's `altsetting = 2` is the actual USB alternate-setting value.
+- It validates that the descriptor has the endpoint selected by `ep_idx` (default zero for these records).
 
-The records are `QUIRK_AUDIO_FIXED_ENDPOINT` audio records, i.e. fixed isochronous audio streams. The quirk's `ep_attr` field alone does not provide every raw endpoint attribute bit or the endpoint's maximum packet size.
+Therefore the Linux quirk is specifically selecting the **second alternate-setting descriptor in the interface's descriptor array**, whose USB alternate-setting value is expected to be **2**. This is not a guess based on the names; it follows directly from the helper's array lookup and descriptor use.
 
-### 2.2 No Mbox maximum packet size is declared here
+## 3. Packet geometry is descriptor-derived by Linux
 
-Unlike some other fixed-endpoint entries in the same Linux table, the Mbox 2 records do not set `maxpacksize` or `datainterval`. Do not derive a packet size from this quirk, and do not mistake the absence of those initialisers for a zero-byte endpoint. Obtain the actual endpoint descriptor values from the device's configuration descriptor.
+The Mbox table does not hard-code `maxpacksize` or `datainterval`. However, this does **not** mean Linux lacks those values:
 
-### 2.3 `altsetting` and `altset_idx` are distinct fields
+- If `datainterval` is zero, `create_fixed_stream_quirk()` derives it using `snd_usb_parse_datainterval()` on the selected alternate descriptor.
+- If `maxpacksize` is zero, it reads `wMaxPacketSize` from the selected endpoint descriptor, using `ep_idx`.
+- For these Mbox entries, `ep_idx` is zero by static zero-initialisation, so the first endpoint in the selected alternate descriptor is used.
+- The endpoint address/direction declared in the quirk (OUT `0x03` or IN `0x85`) must correspond to that selected endpoint; this is a consistency check to perform against the actual descriptor capture.
 
-The quirk explicitly supplies both `altsetting = 2` and `altset_idx = 1`. Preserve both observations in the evidence ledger. Do not collapse them into one number or assume the second is a USB alternate-setting number. Confirm their operational use in the Linux fixed-endpoint setup path before using either as a descriptor-array index in Mbox code.
+This gives a more precise conclusion: the Linux quirk does not publish packet size or interval constants, but the Linux helper obtains them from the actual USB descriptors. Mbox code should do the same rather than inventing constants or deriving packet sizes from sample rate alone.
 
-### 2.4 Format declaration
+## 4. Endpoint attribute interpretation
+
+In this quirk's `audioformat` structure, `ep_attr` supplies the endpoint synchronisation type. The values distinguish asynchronous playback from synchronous capture. They should not be copied into a raw USB endpoint descriptor as though they were the complete `bmAttributes` byte.
+
+The records are `QUIRK_AUDIO_FIXED_ENDPOINT` audio records, i.e. fixed isochronous audio streams. The quirk's `ep_attr` field alone does not provide every raw endpoint attribute bit.
+
+## 5. Format declaration
 
 `SNDRV_PCM_FMTBIT_S24_3BE` means signed 24-bit PCM in three-byte big-endian samples as presented to ALSA. It is strong evidence for the Linux driver's chosen PCM representation, but is not by itself a byte-for-byte capture of the proprietary macOS driver's wire handling. The Mbox conversion layer should remain parameterised until the original binary or captured audio confirms the wire representation.
 
-## 3. Implementation implications
+## 6. Linux setup side effect — do not blindly transplant
+
+After creating the fixed stream record, the helper calls `usb_set_interface(chip->dev, fp->iface, 0)`, then initialises pitch and sample rate (using the quirk's `rate_max`, 48 kHz here). This is Linux ALSA's own setup sequence. It is useful evidence of what that driver does, but it is not proof that the original Mavericks driver uses the same order or that this sequence is safe to replay through the macOS implementation.
+
+## 7. Implementation implications
 
 1. Keep the Linux candidate topology limited to interface 2 playback and interface 4 capture; do not open 3 or 5 merely because the original driver's private table contains records for them.
 2. Treat playback and capture as distinct synchronisation modes.
-3. Do not calculate isochronous packet geometry from this quirk. Use the actual endpoint descriptors plus verified format/rate.
-4. Preserve the distinction between alternate-setting value and Linux's `altset_idx`.
+3. Read the selected alternate-setting and endpoint descriptors to obtain actual packet size and service interval.
+4. Preserve both descriptor-array index and USB alternate-setting value as separate fields.
 5. Keep interface 6 MIDI separate from the two audio streams.
 6. Keep the original-driver evidence authoritative for reconstructing the macOS driver's behaviour; Linux remains corroboration, not a replacement.
 
-## 4. Verification status
+## 8. Verification status
 
-- The exact field values above were read from the upstream Linux kernel source at the cited commit.
-- The Linux helper/setup code has not yet been traced far enough to explain the operational semantics of `altset_idx`; that is explicitly left open.
+- Exact Mbox quirk values were read from upstream `quirks-table.h`.
+- The `altset_idx`, endpoint-index, descriptor-derived interval/packet-size behaviour, and Linux setup order were traced in `create_fixed_stream_quirk()` in `quirks.c`.
+- This source analysis does not validate the proprietary Mavericks implementation.
 - No Mbox hardware was accessed and no USB request was sent.
 - No Mbox implementation code was changed by this note.
