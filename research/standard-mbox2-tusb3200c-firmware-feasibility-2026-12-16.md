@@ -1,0 +1,89 @@
+# Standard Mbox 2 firmware feasibility — TUSB3200C controller and channel mapping
+
+**Research date:** 16 December 2026  
+**Scope:** datasheet comparison and architecture feasibility only. No hardware access or firmware operations.
+
+## 1. Correct controller-family distinction
+
+The earlier component report identifies the standard Mbox 2 controller as **TUSB3200C**. The public Mbox 2 Mini firmware is written for **TUSB3200A**.
+
+These are distinct TI device revisions with separate data manuals:
+- TUSB3200 (the device family/orderable C part): TI Data Manual SLAS240, October 1999.
+- TUSB3200A: TI Data Manual SLES018, October 2001, revised February 2011.
+
+The TUSB3200C marking corresponds to the TUSB3200CPAH orderable part; TI package addenda identify its device marking as TUSB3200C. TUSB3200A orderable parts are marked TUSB3200AC. This is a useful distinction: the C marking is not evidence that the standard unit contains the same A silicon used in the Mini.
+
+Sources:
+- TUSB3200 manual: https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/TUSB3200_Man.pdf
+- TUSB3200A manual: https://www.ti.com/lit/ds/symlink/tusb3200a.pdf (TI document SLES018)
+- TI part/package listing: https://www.ti.com/product/TUSB3200
+
+**Conclusion:** do not assume firmware binary compatibility between TUSB3200A and TUSB3200C. Compare register maps, boot ROM/EEPROM header rules, USB endpoint logic, codec-port modes, clock generator and silicon errata before attempting any port.
+
+## 2. Encouraging common architectural capabilities
+
+The TUSB3200 manual documents:
+- USB 1.1 full-speed operation and USB Audio Class 1.0 compatibility;
+- four DMA channels, each assignable to one isochronous endpoint;
+- up to seven IN and seven OUT USB endpoints in addition to endpoint zero;
+- a configurable codec port supporting AC'97, multiple I2S modes and general-purpose serial formats;
+- I2S support for up to four DACs and/or three ADCs;
+- 24-bit transmit and receive shift registers in I2S modes;
+- 8 KiB application program RAM loaded from external EEPROM by the 8052 boot ROM;
+- 24C32 and 24C64 EEPROM support.
+
+The TUSB3200A manual independently documents a closely matching architecture: four DMA channels, up to four DACs/three ADCs in I2S modes, USB Audio Class 1.0 compatibility, and 8 KiB application RAM. These common top-level capabilities make a source-level port plausible, but they do not prove identical registers, timing, errata or firmware image formats.
+
+## 3. Potential standard Mbox 2 serial-audio mapping
+
+The reported standard-device converter set is:
+- CS5361: stereo ADC for analog inputs;
+- CS4392: stereo DAC for analog outputs;
+- CS8427: stereo S/PDIF transceiver.
+
+The CS8427 datasheet confirms that it has a serial audio output for received digital audio and a serial audio input for transmitted digital audio. If the standard Mbox 2 board routes the converter serial ports as expected, a candidate TUSB3200 codec-port mapping is:
+
+| TUSB3200 codec-port direction | Candidate connected device | Audio channels |
+|---|---|---:|
+| TUSB receives serial audio (ADC-side SDIN) | CS5361 analog ADC | 2 |
+| TUSB receives serial audio (ADC-side SDIN) | CS8427 S/PDIF receiver | 2 |
+| TUSB transmits serial audio (DAC-side SDOUT) | CS4392 analog DAC | 2 |
+
+That is **two stereo capture sources plus one stereo playback destination**. It aligns with the logical 4-input/2-output capability, with S/PDIF output mirroring the analog output rather than requiring a fourth independent playback channel.
+
+The TUSB3200's documented maximum of three ADC serial inputs and four DAC serial outputs is sufficient in principle for this arrangement. A single stereo playback path and two stereo capture paths would nominally need three isochronous DMA channels if exposed as separate USB streams, within the four-channel DMA limit. The actual standard board wiring, clock topology, and DMA configuration are not yet verified.
+
+## 4. Preliminary USB bandwidth calculation
+
+At 24-bit, 48 kHz:
+- analog capture stereo: 288 bytes/ms;
+- S/PDIF capture stereo: 288 bytes/ms;
+- combined four-channel capture: 576 bytes/ms;
+- stereo playback: 288 bytes/ms;
+- total audio payload: **864 bytes per 1 ms USB frame**, or 6.912 Mbit/s.
+
+This is a raw payload calculation, not a completed USB schedule. Full-speed isochronous packet limits, endpoint count, transaction overhead, feedback/synchronisation, endpoint interval, buffer sizing and the 90% periodic-frame budget must all be checked. The result suggests the six logical channels are not obviously impossible at 48 kHz, but it is not yet a proof that the proposed descriptors and endpoint schedule will fit.
+
+## 5. CS8427 significance
+
+The CS8427 is not merely a digital connector interface: it is a stereo AES3/S/PDIF transceiver with serial audio input/output, clock recovery, channel-status buffering and support up to 96 kHz. Its recovered-clock behaviour and its connection to the TUSB3200/CS5361 clock domain may determine how external S/PDIF sync should work.
+
+Before implementation, establish:
+- whether the TUSB3200 or CS8427 is master for the audio serial clocks;
+- how CS8427 recovered clock is selected and distributed;
+- how loss of S/PDIF lock is reported and handled;
+- whether the CS8427 receiver's serial data is wired directly to a TUSB3200 codec-port input;
+- whether output S/PDIF is generated from the CS4392/TUSB playback stream or a separate serial path.
+
+## 6. Decision update
+
+The standard Mbox 2's reported TUSB3200C is not yet proven binary-compatible with the Mini's TUSB3200A. However, TI's TUSB3200C-family manual documents enough of the same high-level USB/audio architecture to make a **native standard-device firmware design technically plausible**:
+- the required number of codec serial inputs/outputs is within the documented codec-port capability;
+- three candidate USB audio streams fit within the four DMA-channel count;
+- the raw 4-in/2-out 24-bit/48 kHz payload is 864 bytes per USB frame before overhead.
+
+This is stronger than simply borrowing the Mini's stereo implementation. The right next step is a register-by-register and boot-ROM/EEPROM-format comparison between SLAS240 and SLES018, then board-level confirmation of the actual pin routing. Do not port the Mini binary or assume the Mini capture workaround applies to the standard device.
+
+## Safety boundary
+
+No firmware has been run or built against the device. No USB requests, EEPROM reads/writes, reset, bootloader entry or updater operations have been performed. The user's working 1.38 device remains outside the experimental path.
