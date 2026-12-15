@@ -70,3 +70,30 @@ These tests are ordinary host-side correctness tests, not real-time performance 
 ## Ring event telemetry
 
 The v1 header's former reserved tail is now four naturally aligned 64-bit event counters without changing the 104-byte header size or existing field offsets: capture overrun, capture underrun, playback missing-sample, and playback stale-generation events. Ring operations increment these with relaxed atomic fetch-add; they are diagnostics only and are not used for publication, clocking, or synchronization. Deterministic tests assert that the expected error paths increment their corresponding counters. Counters are generation-scoped by lifecycle policy and must be reset only while both sides are quiesced.
+
+
+## Current implementation review — 2026-12-15
+
+The initial host-side ring implementation is now present and CI has passed for the current audio-ring code:
+
+- Capture SPSC push/pop uses release publication and acquire observation of the opposite side's counter. The producer drops the newest frame on full; it never advances the consumer-owned read index. The consumer returns EMPTY on underrun and increments the diagnostic event counter.
+- Playback uses one externally serialized writer and one engine reader. All shared slot fields are accessed atomically; a sequence marker and exact absolute sample-time check prevent accepting a torn or overwritten slot. The writer is not multi-writer safe. The caller must serialize HAL block submissions before calling the per-frame write primitive.
+- The playback missing-sample counter counts each read that cannot return the requested sample, including a slot currently being written and a timestamp mismatch. It is an event count, not a count of unique missing sample times.
+- Event counters are relaxed atomic diagnostics only. They do not publish audio data, establish ordering, or provide a hardware clock.
+- The 250,000-frame threaded tests are host correctness stress tests. They do not measure callback deadlines, validate process-shared mappings, or replace Apple Silicon ThreadSanitizer and lock-free checks.
+
+### Current CI state
+
+On commit 6fe884a2e4c4ede1a5980e8d5fcf95bda4f79c38, Protocol core tests run #60 and descriptor audit run #84 both completed successfully. The immediately preceding protocol run #58 failed because its playback test expected one missing event even though it had performed two missing reads. The assertion was corrected; run #60 passed.
+
+### Remaining real-time safety gates
+
+1. Check all atomic widths/alignment and lock-free status on the actual Apple Silicon target; fail closed if a required atomic is not lock-free.
+2. Run ThreadSanitizer and longer stress tests on macOS.
+3. Measure callback execution time and contention on the target; host CI cannot establish real-time suitability.
+4. Add deterministic tests for sequence counter edge cases and playback writer serialization at the block-submission layer.
+5. Review whether playback sequence counters need wrap handling; do not silently allow a sequence ABA after integer wrap.
+6. Define bounded retry/fallback behavior for a reader observing an in-progress slot. A real-time reader must never spin waiting for the writer.
+7. Keep generation changes and ring reset strictly quiesced on both sides.
+
+The separate engine/HAL lifecycle and control contract is documented in `mbox2-engine-hal-lifecycle-control-contract-2026-12-15.md`. It remains design-only pending review of the exact AudioServerPlugIn threading/property model. No control mailbox implementation or hardware I/O has been added.
