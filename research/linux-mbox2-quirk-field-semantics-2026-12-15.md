@@ -68,7 +68,20 @@ The subsequent UAC1 sample-rate helper in `sound/usb/clock.c` adds an important 
 
 This is a standard UAC endpoint sampling-frequency control path, not the separate proprietary `C0/85` firmware handshake. It also does not explain or replace the previously recorded Linux device-start/firmware transactions involving indices `0x0085`, `0x0086` and `0x0003`; those must remain a separate protocol stage until their own call sites are traced.
 
-## 7. Implementation implications
+## 7. Separate Linux proprietary boot/initialisation sequence
+
+The Mbox-specific code in `snd_usb_mbox2_boot_quirk()` performs a distinct startup path:
+
+1. It checks the active configuration descriptor's total length is 646 bytes.
+2. It polls a vendor control transaction with request `0x85`, request type `0xC0`, value `0x0001`, index `0x0000`, and an 18-byte response buffer. It waits 500 ms between polls, up to ten iterations, until response byte zero is `0x02`; `0x01` denotes loading.
+3. It rereads the device descriptor and calls `usb_reset_configuration()`.
+4. It invokes `mbox2_setup_48_24_magic()`, which contains four further raw control calls. The first uses request/type `0x01/0x22`, value `0x0100`, index `0x0085`, length 3; the next three use request/type `0x81/0xA2`, value `0x0100`, indices `0x0085`, `0x0086`, and `0x0003`, each length 3. The three-byte sample-rate payload is `80 BB 00` (48 kHz).
+
+This is separate from the UAC endpoint-rate helper above. In particular, do not mislabel the three `0x0085/0x0086/0x0003` transactions as three ordinary endpoint sample-rate writes. They are in a separate Mbox-specific magic initialisation routine. The Linux code is the source for these exact argument tuples; their electrical/protocol meaning should not be inferred from the numeric fields alone.
+
+The boot routine also rereads descriptors and resets the USB configuration. That Linux behaviour is evidence about Linux's startup implementation only. It is not permission or a recommendation to reproduce a reset/reconfiguration sequence in the Mbox macOS project, whose agreed initial design excludes automatic reset/re-enumeration and requires explicit review before any hardware-changing request.
+
+## 8. Implementation implications
 
 1. Keep the Linux candidate topology limited to interface 2 playback and interface 4 capture; do not open 3 or 5 merely because the original driver's private table contains records for them.
 2. Treat playback and capture as distinct synchronisation modes.
@@ -77,11 +90,12 @@ This is a standard UAC endpoint sampling-frequency control path, not the separat
 5. Keep interface 6 MIDI separate from the two audio streams.
 6. Keep the original-driver evidence authoritative for reconstructing the macOS driver's behaviour; Linux remains corroboration, not a replacement.
 
-## 8. Verification status
+## 9. Verification status
 
 - Exact Mbox quirk values were read from upstream `quirks-table.h`.
 - The `altset_idx`, endpoint-index, descriptor-derived interval/packet-size behaviour, and Linux setup order were traced in `create_fixed_stream_quirk()` in `quirks.c`.
 - The asymmetric playback/capture sample-rate control path was traced in `set_sample_rate_v1()` in `clock.c`; only capture carries the endpoint sample-rate-control attribute in the Mbox quirk.
+- The separate boot poll and four-call magic sequence were traced in `snd_usb_mbox2_boot_quirk()` and `mbox2_setup_48_24_magic()` in `quirks.c`.
 - This source analysis does not validate the proprietary Mavericks implementation.
 - No Mbox hardware was accessed and no USB request was sent.
 - No Mbox implementation code was changed by this note.
