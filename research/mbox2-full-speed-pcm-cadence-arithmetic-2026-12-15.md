@@ -25,8 +25,8 @@ The caller supplies `maxPayloadBytes`; if a calculated payload exceeds it, the h
 
 The unit tests use a deliberately generic stereo, three-byte-per-sample profile to verify arithmetic:
 
-- 44.1 kHz over 1,000 one-millisecond intervals yields exactly 44,100 sample frames, distributed as 900 intervals of 44 frames and 100 intervals of 45 frames.
-- 48 kHz over one-millisecond intervals yields 48 frames per interval.
+- 44.1 kHz over 1,000 one-millisecond intervals yields exactly 44,100 sample frames, distributed as 900 intervals of 44 frames and 100 intervals of 45 frames (264-byte and 270-byte stereo payloads respectively for the synthetic six-byte sample frame).
+- 48 kHz over one-millisecond intervals yields 48 frames per interval (288 bytes for the synthetic six-byte sample frame).
 - Capacity failure does not advance the phase accumulator.
 - Invalid zero/null inputs are rejected.
 
