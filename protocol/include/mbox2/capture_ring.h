@@ -53,6 +53,7 @@ Mbox2CaptureRingPush(Mbox2TransportRegion* region,
         return MBOX2_CAPTURE_RING_INVALID;
     }
     if (used == region->capture_capacity_frames) {
+        __atomic_fetch_add(&region->capture_overrun_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_CAPTURE_RING_FULL;
     }
 
@@ -83,6 +84,7 @@ Mbox2CaptureRingPop(Mbox2TransportRegion* region,
         return MBOX2_CAPTURE_RING_INVALID;
     }
     if (available == 0) {
+        __atomic_fetch_add(&region->capture_underrun_events, UINT64_C(1), __ATOMIC_RELAXED);
         return MBOX2_CAPTURE_RING_EMPTY;
     }
 
