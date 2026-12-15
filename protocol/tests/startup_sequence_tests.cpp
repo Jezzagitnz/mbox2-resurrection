@@ -11,7 +11,6 @@ int main() {
     assert(sequence.stage == Stage::awaitingConfiguration);
     assert(!sequence.terminal());
 
-    // Later steps cannot be skipped or reordered.
     assert(!sequence.advance(Event::interface0Rematched));
     assert(sequence.stage == Stage::awaitingConfiguration);
 
@@ -20,17 +19,17 @@ int main() {
     assert(sequence.advance(Event::interface0Rematched));
     assert(sequence.stage == Stage::awaitingInterface6);
     assert(sequence.advance(Event::interface6Rematched));
-    assert(sequence.stage == Stage::awaitingFirmwareHandshake);
+    assert(sequence.stage == Stage::awaitingFirmwareHandshakeReturn);
 
-    // Audio-engine creation is gated on an explicitly accepted handshake.
+    // The handshake helper returns void. The event means only that its
+    // polling loop returned, not that response 0x01 was accepted.
     assert(!sequence.advance(Event::configurationReady));
-    assert(sequence.stage == Stage::awaitingFirmwareHandshake);
-    assert(sequence.advance(Event::firmwareHandshakeAccepted));
+    assert(sequence.stage == Stage::awaitingFirmwareHandshakeReturn);
+    assert(sequence.advance(Event::firmwareHandshakeReturned));
     assert(sequence.stage == Stage::readyForAudioEngineCreation);
     assert(sequence.terminal());
     assert(!sequence.advance(Event::operationFailed));
 
-    // Any reported operation failure is terminal; no implicit retry/reset.
     Sequence failed{};
     assert(failed.advance(Event::operationFailed));
     assert(failed.stage == Stage::failed);
