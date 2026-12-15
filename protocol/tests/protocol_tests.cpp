@@ -29,6 +29,19 @@ int main() {
     assert(!isMavericksFirmwareHandshakeAccepted(true, 0x02));
     assert(!isMavericksFirmwareHandshakeAccepted(false, 0x01));
 
+    assert(classifyMavericksFirmwareHandshake(true, 1, 0x01) ==
+           MavericksHandshakeResult::accepted);
+    assert(classifyMavericksFirmwareHandshake(false, 1, 0x01) ==
+           MavericksHandshakeResult::transferFailed);
+    assert(classifyMavericksFirmwareHandshake(true, 0, 0x01) ==
+           MavericksHandshakeResult::malformedResponse);
+    assert(classifyMavericksFirmwareHandshake(true, 2, 0x01) ==
+           MavericksHandshakeResult::malformedResponse);
+    assert(classifyMavericksFirmwareHandshake(true, 1, 0x00) ==
+           MavericksHandshakeResult::rejectedResponse);
+    assert(classifyMavericksFirmwareHandshake(true, 1, 0x02) ==
+           MavericksHandshakeResult::rejectedResponse);
+
     const auto linuxStatus = makeLinuxBootStatusRequest();
     assert(linuxStatus.bmRequestType == 0xC0);
     assert(linuxStatus.bRequest == 0x85);
