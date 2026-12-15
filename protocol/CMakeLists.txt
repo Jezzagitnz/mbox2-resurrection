@@ -24,3 +24,7 @@ add_test(NAME mbox2_transport_abi_c_test COMMAND mbox2_transport_abi_c_test)
 add_executable(mbox2_capture_ring_tests tests/capture_ring_tests.cpp)
 target_link_libraries(mbox2_capture_ring_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_capture_ring_tests COMMAND mbox2_capture_ring_tests)
+
+add_executable(mbox2_playback_ring_tests tests/playback_ring_tests.cpp)
+target_link_libraries(mbox2_playback_ring_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_playback_ring_tests COMMAND mbox2_playback_ring_tests)
