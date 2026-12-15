@@ -48,14 +48,27 @@ otool -arch x86_64 -s __DATA __const "$BIN" > "$OUTDIR/05-data-const-section.txt
 
 {
     echo "===== SYMBOL / FUNCTION HITS ====="
-    grep -niE 'ReacquireInterfaces|GetAlternateSettingInfo|CreateAudioInterface|CreateAudioInterfaceServices|FirmwareHandshake|CreateAudioEngines|UsbRematchInterface|AdaptiveRead|AdaptiveWrite|AsyncRead|AsyncWrite|RayEngine|RayDevice' "$OUTDIR/01-symbols-demangled.txt" || true
+    grep -niE 'ReacquireInterfaces|GetAlternateSettingInfo|CreateAudioInterface|CreateAudioInterfaceServices|FirmwareHandshake|CreateAudioEngines|UsbRematchInterface|UsbSetConfiguration|UsbResetDevice|UsbReEnumerateDevice|performPowerStateChange|performStop|AdaptiveRead|AdaptiveWrite|AsyncRead|AsyncWrite|RayEngine|RayDevice' "$OUTDIR/01-symbols-demangled.txt" || true
     echo
     echo "===== DISASSEMBLY ADDRESS / FUNCTION HITS ====="
-    grep -niE '1dab0|1dae0|1db30|7dc4|45b2|7b08|ReacquireInterfaces|GetAlternateSettingInfo|CreateAudioInterface|CreateAudioInterfaceServices|FirmwareHandshake|CreateAudioEngines|UsbRematchInterface|AdaptiveRead|AdaptiveWrite|AsyncRead|AsyncWrite' "$OUTDIR/03-full-disassembly.txt" || true
+    grep -niE '1dab0|1dae0|1db30|7dc4|45b2|7b08|4d18|4da4|4fc6|505c|506e|5118|51b2|526e|5290|ReacquireInterfaces|GetAlternateSettingInfo|CreateAudioInterface|CreateAudioInterfaceServices|FirmwareHandshake|CreateAudioEngines|UsbRematchInterface|UsbSetConfiguration|UsbResetDevice|UsbReEnumerateDevice|performPowerStateChange|performStop|AdaptiveRead|AdaptiveWrite|AsyncRead|AsyncWrite' "$OUTDIR/03-full-disassembly.txt" || true
     echo
     echo "===== RELEVANT STRINGS ====="
     grep -niE 'LatencyProfiler|AdaptiveRead|AdaptiveWrite|AsyncRead|AsyncWrite|Reacquire|Alternate|SampleRate|Clock|Feedback|Ray' "$OUTDIR/02-strings-offsets.txt" || true
 } > "$OUTDIR/06-targeted-index.txt" 2>&1
+
+# Keep focused lifecycle windows in the private packet. The windows deliberately
+# include surrounding instructions so callers/branches can be checked later.
+{
+    echo "===== DEVICE LIFECYCLE TARGET WINDOWS ====="
+    for address in 0000000000004d18 0000000000004da4 0000000000004fc6 \
+                   000000000000505c 000000000000506e 0000000000005118 \
+                   00000000000051b2 000000000000526e 0000000000005290; do
+        echo
+        echo "----- $address (up to 48 instruction lines) -----"
+        grep -n -A48 "^$address" "$OUTDIR/03-full-disassembly.txt" || true
+    done
+} > "$OUTDIR/07-device-lifecycle-targets.txt" 2>&1
 
 cat > "$OUTDIR/README-PRIVATE.txt" <<EOF
 Original Mbox 2 driver static-analysis collection
@@ -70,5 +83,5 @@ EOF
 echo
 echo "Collection complete."
 echo "Private output directory: $OUTDIR"
-echo "Start with 00-identity-and-layout.txt and 06-targeted-index.txt."
+echo "Start with 00-identity-and-layout.txt, 06-targeted-index.txt and 07-device-lifecycle-targets.txt."
 echo "Do not upload the raw disassembly or constant-section dumps publicly."
