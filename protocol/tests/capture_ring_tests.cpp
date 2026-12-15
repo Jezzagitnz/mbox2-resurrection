@@ -74,14 +74,11 @@ int main() {
     assert(Mbox2CaptureRingPop(&edge_region, edge_slots, &out, 9) ==
            MBOX2_CAPTURE_RING_EMPTY);
 
-    // A non-empty ring at the terminal read position also refuses to wrap.
-    Mbox2AtomicStoreRelease(&edge_region.capture_write_frame, UINT64_MAX);
-    Mbox2AtomicStoreRelease(&edge_region.capture_read_frame, UINT64_MAX - 1);
-    edge_slots[1] = next;
+    // A wrapped/corrupt counter pair must fail closed at the terminal read value.
+    Mbox2AtomicStoreRelease(&edge_region.capture_write_frame, 0);
+    Mbox2AtomicStoreRelease(&edge_region.capture_read_frame, UINT64_MAX);
     assert(Mbox2CaptureRingPop(&edge_region, edge_slots, &out, 9) ==
-           MBOX2_CAPTURE_RING_OK);
-    assert(Mbox2CaptureRingPop(&edge_region, edge_slots, &out, 9) ==
-           MBOX2_CAPTURE_RING_EMPTY);
+           MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED);
 
     return 0;
 }
