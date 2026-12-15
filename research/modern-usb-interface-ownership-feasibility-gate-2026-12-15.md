@@ -2,29 +2,40 @@
 
 ## Executive finding
 
-The original driver's `IOUSBInterface::open(client, 0, NULL)` is a normal, non-seizing open. It is nevertheless an exclusive interface session.
+The original driver uses a normal, non-seizing interface open. It is nevertheless an exclusive interface session.
 
-The open-source IOUSBFamily implementation confirms that the user-client's ordinary `open(false)` still calls the provider with `kUSBOptionBitOpenExclusivelyMask`. Passing `seize=true` adds `kIOServiceSeize`; it is the separate force-close path. Therefore:
-
-- normal open = exclusive session, but does not seize/evict another client;
-- seize open = exclusive session plus request to force another client to close;
-- this project permits only the first path.
+The open-source IOUSBFamily implementation confirms that ordinary `open(false)` still calls the provider with `kUSBOptionBitOpenExclusivelyMask`. Passing `seize=true` adds `kIOServiceSeize`; that is the separate force-close path. This project permits only the ordinary path and will not seize.
 
 Source:
 https://github.com/opensource-apple/IOUSBFamily/blob/master/IOUSBUserClient/Classes/IOUSBInterfaceUserClient.cpp
 
-The current modern IORegistry observation that interfaces 1–5 are matched/owned by `usbaudiod` does not by itself prove that the service currently holds an open session. A real ordinary-open result is still needed to establish whether the Mbox audio interfaces are available.
+## Direct owner evidence already captured
+
+Matt Housley's reply to the project's question about his open path specifically recommends inspecting the `UsbExclusiveOwner` property on `IOUSBHostInterface` registry entries. He states that it names the current open owner:
+https://github.com/Matt-Housley/eleven-rack-driver/issues/2#issuecomment-7697458821
+
+The user's 19 November 2026 Mbox 2 IORegistry capture already recorded:
+
+- interfaces 1–5: `UsbExclusiveOwner = "pid 84971, usbaudiod"`;
+- interface 6: no `UsbExclusiveOwner` property shown;
+- PID 84971 resolved to Apple's `usbaudiod` process.
+
+This is direct evidence that, at the time of that capture, Apple's audio service held the exclusive owner state for interfaces 2, 4 and 5 required by the standard Mbox 2 default engine. It is not merely evidence that the service matched those interfaces.
+
+The capture is historical, so the PID and ownership must not be assumed to remain unchanged. When the Mac is next available, a fresh read of the property is the first and preferred check. If it again names `usbaudiod` on a required interface, stop there; do not try to open it.
+
+The user also previously confirmed that interface 6 (vendor-specific) had no owner property in the capture and that ordinary access to interface 6 succeeded, after which the interface object was immediately released. That completed the interface-6 discovery/access milestone; it does not establish availability of audio interfaces 2/4/5.
 
 ## Consequence for interfaces 2, 4 and 5
 
-The standard default Mbox 2 engine requires ordinary access to:
+The standard default Mbox 2 engine requires:
 - interface 2 (AsyncWrite playback plus feedback);
 - interface 4 (AdaptiveRead capture);
 - interface 5 (AdaptiveRead capture).
 
 Interface 3 is disabled in the standard default Internal-clock mode.
 
-If `usbaudiod` has an exclusive open session on any required interface, a normal user-space open should fail with `kIOReturnExclusiveAccess`. The implementation must then stop and report the ownership conflict. It must not:
+If a fresh `UsbExclusiveOwner` read names `usbaudiod` on any required interface, the current user-space architecture cannot claim that interface through ordinary exclusive open while that owner remains. The implementation must stop and report the ownership conflict. It must not:
 - retry with `kIOServiceSeize`;
 - use `USBDeviceOpenSeize` or equivalent;
 - stop/kill `usbaudiod`;
@@ -33,48 +44,23 @@ If `usbaudiod` has an exclusive open session on any required interface, a normal
 
 ## API distinction
 
-Apple's USBDriverKit `IOUSBHostInterface::Open` documentation states that only one service at a time may open a session to the interface. This is consistent with the single-session model, but it is a DriverKit API reference, not permission to switch this project back to DriverKit.
+Apple's USBDriverKit `IOUSBHostInterface::Open` documentation states that only one service at a time may open a session to the interface. This is a separate API reference, not permission to switch this project back to DriverKit.
 
 Reference:
 https://developer.apple.com/documentation/usbdriverkit/iousbhostinterface/open
 
-The current project remains user-space and normal macOS security only.
+The existing Mbox 2 diagnostic app uses `IOUSBInterfaceInterface500` / `USBInterfaceOpen`, not the DriverKit API.
 
-## What is known versus unknown
+## Decision procedure when the Mac is available
 
-**Known**
-- The original driver uses a normal open, not seize.
-- Legacy IOUSBFamily user-client code implements ordinary interface opens as exclusive.
-- Modern IORegistry shows `usbaudiod` attached to interfaces 1–5.
-- Interface 6 was previously opened normally for a read-only descriptor request.
-- No live open attempt has been made on interfaces 2, 4 or 5 in the current work.
+1. Read `UsbExclusiveOwner` from the current IORegistry entries for interfaces 2, 4 and 5. This is read-only and does not open the interfaces.
+2. If any required interface names `usbaudiod`, stop. Do not attempt an open or any USB request.
+3. If the property is absent, record that fact; absence alone does not prove an ordinary open will succeed.
+4. Only if still necessary, and only after the user separately approves, consider a one-interface ordinary open/immediate-close probe. No requests, alternate-setting changes or configuration changes are part of this test.
+5. If ordinary open returns `kIOReturnExclusiveAccess`, stop. No seize, no system-driver eviction, no reset or re-enumeration.
 
-**Unknown**
-- Whether `usbaudiod` currently has an exclusive open session on each of interfaces 2, 4 and 5.
-- Whether the modern user-space `IOUSBHostInterface` open path has identical exclusivity semantics in the exact macOS release.
-- Whether any interface can be opened normally without disturbing `usbaudiod`.
+The existing `initialiseAudioInterfaces()` routine is not suitable as a one-shot test because it can retain successful interface handles while reporting failures. Any future probe must guarantee close/release on every path.
 
-## Future bounded feasibility test
+## Safety and current status
 
-When the Mac is available and the user separately approves it, test only ordinary open/close on one required interface at a time, with no USB control requests and no alternate-setting changes:
-
-1. Record current IORegistry owner and USB session identity.
-2. Attempt ordinary open on interface 2 with options zero.
-3. If successful, close immediately; do not issue any request.
-4. If it returns `kIOReturnExclusiveAccess`, stop. Do not retry or seize.
-5. Repeat for interfaces 4 and 5 only if separately approved and the first test did not reveal an ownership conflict.
-6. Re-read IORegistry and verify no session/owner change.
-
-This is a feasibility gate, not part of boot. It is not authorised to run yet.
-
-## Safety
-
-Research only. No interface was opened, no USB request was sent, and no system driver or security setting was changed for this note.
-
-
-## Existing diagnostic code review
-
-The current `Mbox2Control/Services/Mbox2USBService.swift` contains an ordinary interface-open path: `createAndOpenInterface()` calls `Mbox2OpenUSBInterface()`. The C bridge `Mbox2Control/Mbox2USBPluginBridge.m` implements that wrapper as `(*interface)->USBInterfaceOpen(interface)`, not `USBInterfaceOpenSeize`. The existing `initialiseAudioInterfaces()` routine iterates interfaces 2, 4 and 5 and records individual results; it has not been run as part of this GitHub-only review. Because it can leave successful interfaces open while reporting other failures, do not invoke it as a one-shot feasibility test without first reviewing its open/close lifecycle. A deliberately bounded one-interface open/close probe is preferable when the Mac is available and the user approves it.
-
-
-The same bridge also implements `Mbox2OpenUSBDevice182()` as `(*device)->USBDeviceOpen(device)`. A symbol/text scan of `Mbox2USBPluginBridge.m` found `USBDeviceOpen` and `USBInterfaceOpen`, and zero occurrences of `USBDeviceOpenSeize` or `USBInterfaceOpenSeize`. Thus both current diagnostic open wrappers are ordinary opens; this source check does not establish whether the modern system driver currently holds the interfaces.
+Research only. No new USB interface was opened, no USB request was sent, and no system driver or security setting was changed for these notes. The historical owner evidence is recorded; a fresh read is required only to know whether that state still holds today.
