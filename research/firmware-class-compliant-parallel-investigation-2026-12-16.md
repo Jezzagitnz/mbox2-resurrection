@@ -125,3 +125,51 @@ Prefer analysis of public source, official documentation, updater binaries and i
 ## Initial conclusion
 
 A firmware-based class-compliant route is technically credible enough to investigate because a closely related Mbox 2 Mini has an open UAC1 implementation and TI's TUSB3200 family is designed for EEPROM-loaded USB audio firmware. The decisive unknown is whether the **standard** Mbox 2 uses compatible silicon and whether its 4-in/2-out plus S/PDIF topology fits that controller's resources. Establish the exact board before making any firmware design or recovery assumptions.
+
+
+## Addendum — new standard Mbox 2 component evidence (16 December 2026)
+
+A Japanese repair/firmware report specifically about the **standard Digidesign Mbox 2** (VID/PID 0dba:3000) identifies the following components:
+
+| Function | Reported part |
+|---|---|
+| USB streaming controller | Texas Instruments TUSB3200C |
+| A/D converter | Cirrus Logic CS5361 |
+| D/A converter | Cirrus Logic CS4392 |
+| S/PDIF transceiver | Cirrus Logic CS8427 |
+| EEPROM | 24LC64 (reported in the author's recovery account) |
+
+Source: https://wave.hatenablog.com/entry/2021/09/04/080800
+
+The report also records a successful update of a standard Mbox 2 from firmware 1.24 to 1.43 using Windows XP, after resolving an updater driver-file placement issue. It says the updater's 7,945-byte firmware payload is identical in the Intel Mac, PowerPC Mac and Windows updater packages, with SHA-256:
+`125ded78541ca97c483b3bfc0a0d8c2e5ddfdc3a811bda7e817b82a3b8b394f0`.
+
+The author's account of an EEPROM recovery involved desoldering the 24LC64. This is evidence that recovery may require board-level rework on at least one unit, not a safe or recommended recovery plan. We will not repeat that procedure on the user's hardware.
+
+### Impact on feasibility
+
+This is a major improvement in the evidence base: the standard Mbox 2 appears to use the same broad TUSB3200 controller family that makes EEPROM-loaded firmware and UAC1 technically plausible. However, the Mini's TUSB3200A and the standard unit's reported TUSB3200C must still be treated as distinct variants until their datasheets, pin compatibility, firmware toolchains and board wiring are compared.
+
+The component combination also clarifies the full signal path that a class-compliant replacement would need to preserve:
+- CS5361 stereo ADC for analog inputs;
+- CS4392 stereo DAC for analog outputs;
+- CS8427 S/PDIF transceiver;
+- TUSB3200C USB controller and its codec/serial interface.
+
+The standard device's 4-input/2-output logical capability is not equivalent to four analog inputs: the additional stereo input pair is digital S/PDIF. A replacement firmware would need to configure and route the CS8427 appropriately, not merely copy the Mini's stereo UAC descriptor layout.
+
+### Bandwidth constraint
+
+At full-speed USB (12 Mbit/s signalling), simultaneous 24-bit, 48 kHz streams for 2 analog capture + 2 S/PDIF capture + 2 playback channels in each direction amount to 9.216 Mbit/s of raw audio payload before USB packet/protocol overhead. This leaves limited headroom and makes endpoint scheduling, packetisation, feedback/synchronisation and actual supported simultaneous modes important. The theoretical figure is not proof that every combination can be sustained.
+
+### Immediate next checks
+
+1. Verify TUSB3200C against TI's TUSB3200/TUSB3200A documentation and identify any silicon-revision differences.
+2. Obtain independent photos or markings from the user's exact board revision before treating the parts list as confirmed for that unit.
+3. Statistically inspect the official v1.43 `firmware.bin` (hash above) and compare its structure with the TUSB3200 EEPROM header documented by TI. Do not write it to hardware.
+4. Inspect the Mini firmware source and produce a differences matrix for controller variant, codec, I/O channels, S/PDIF, clocks, endpoints and boot/recovery.
+5. Find a non-destructive way to read/backup the standard Mbox 2 EEPROM and validate restoration on a spare board before any write is considered.
+
+### Updated conclusion
+
+The firmware route is now more than a generic possibility: there is credible, model-specific community evidence that the standard Mbox 2 uses a TUSB3200C and 24LC64-class EEPROM, and that its official updater carries a reproducible 7,945-byte firmware image. The open Mini firmware is a useful adjacent implementation, but not a drop-in solution. The next gating question is whether the standard Mbox 2's TUSB3200C + CS5361/CS4392/CS8427 topology can be driven by a custom UAC1 application while preserving the S/PDIF and clocking functions—and whether we can establish a safe recovery path.
