@@ -65,8 +65,8 @@ otool -arch x86_64 -s __DATA __const "$BIN" > "$OUTDIR/05-data-const-section.txt
                    000000000000505c 000000000000506e 0000000000005118 \
                    00000000000051b2 000000000000526e 0000000000005290; do
         echo
-        echo "----- $address (up to 48 instruction lines) -----"
-        grep -n -A48 "^$address" "$OUTDIR/03-full-disassembly.txt" || true
+        echo "----- $address (up to 200 instruction lines; verify function boundary) -----"
+        grep -n -A200 "^$address" "$OUTDIR/03-full-disassembly.txt" || true
     done
 } > "$OUTDIR/07-device-lifecycle-targets.txt" 2>&1
 
