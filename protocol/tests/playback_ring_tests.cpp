@@ -66,5 +66,13 @@ int main() {
            MBOX2_PLAYBACK_RING_OK);
     assert(out.samples[0] == 0.1f);
 
+    // A slot sequence near UINT64_MAX must fail closed instead of wrapping.
+    const uint64_t near_wrap = UINT64_MAX - UINT64_C(1);
+    __atomic_store_n(&slots[1].sequence, near_wrap, __ATOMIC_SEQ_CST);
+    const auto near_wrap_frame = frame(105, 0.7f, -0.7f);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &near_wrap_frame, 4) ==
+           MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED);
+    assert(__atomic_load_n(&slots[1].sequence, __ATOMIC_SEQ_CST) == near_wrap);
+
     return 0;
 }
