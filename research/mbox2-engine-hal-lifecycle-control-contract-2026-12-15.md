@@ -66,7 +66,7 @@ Status readers retry a bounded number of times if a snapshot is being updated. A
 
 ## Real-time and safety invariants
 
-- No synchronous command waits from Core Audio I/O callbacks.
+- No synchronous command waits from per-cycle real-time callbacks (DoIOOperation, BeginIOOperation or EndIOOperation). StartIO/StopIO are lifecycle callbacks and may coordinate bounded engine startup/shutdown as described below.
 - No USB operation, device open/close, alternate-setting change, allocation, lock, logging or blocking IPC in an I/O callback.
 - All start/stop/rate changes run on the engine's non-real-time control path.
 - Stop drains in-flight requests before freeing transfer buffers or changing generation.
