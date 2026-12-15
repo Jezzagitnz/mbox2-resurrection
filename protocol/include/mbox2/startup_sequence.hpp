@@ -6,14 +6,18 @@ namespace mbox2::startup {
 
 // A side-effect-free model of the ordering recovered from the original
 // Mavericks initHardware() path. This does not issue USB requests or open
-// interfaces. The host must report success from ordinary, non-seizing USB
+// interfaces. The host must report completion of ordinary, non-seizing
 // operations before submitting each event.
-
+//
+// Important: FirmwareHandshake() returns void. Its 0x01 response is a retry
+// condition, not an acceptance signal. This model records only that the
+// polling routine returned; it does not claim firmware acceptance or proven
+// hardware initialisation.
 enum class Stage : std::uint8_t {
     awaitingConfiguration,
     awaitingInterface0,
     awaitingInterface6,
-    awaitingFirmwareHandshake,
+    awaitingFirmwareHandshakeReturn,
     readyForAudioEngineCreation,
     failed,
 };
@@ -22,7 +26,7 @@ enum class Event : std::uint8_t {
     configurationReady,
     interface0Rematched,
     interface6Rematched,
-    firmwareHandshakeAccepted,
+    firmwareHandshakeReturned,
     operationFailed,
 };
 
@@ -34,8 +38,6 @@ struct Sequence {
                stage == Stage::failed;
     }
 
-    // Returns true only when the event is valid for the current stage.
-    // Invalid/out-of-order events leave the state unchanged.
     constexpr bool advance(Event event) noexcept {
         if (stage == Stage::failed ||
             stage == Stage::readyForAudioEngineCreation) {
@@ -58,10 +60,10 @@ struct Sequence {
                 return true;
             case Stage::awaitingInterface6:
                 if (event != Event::interface6Rematched) return false;
-                stage = Stage::awaitingFirmwareHandshake;
+                stage = Stage::awaitingFirmwareHandshakeReturn;
                 return true;
-            case Stage::awaitingFirmwareHandshake:
-                if (event != Event::firmwareHandshakeAccepted) return false;
+            case Stage::awaitingFirmwareHandshakeReturn:
+                if (event != Event::firmwareHandshakeReturned) return false;
                 stage = Stage::readyForAudioEngineCreation;
                 return true;
             case Stage::readyForAudioEngineCreation:
