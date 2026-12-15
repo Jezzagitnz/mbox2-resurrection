@@ -1,4 +1,4 @@
-cmake_minimumimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.16)
 project(Mbox2ProtocolCore LANGUAGES CXX)
 
 add_library(mbox2_protocol INTERFACE)
