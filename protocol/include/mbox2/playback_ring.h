@@ -28,7 +28,8 @@ typedef enum Mbox2PlaybackRingResult {
     MBOX2_PLAYBACK_RING_MISSING = 1,
     MBOX2_PLAYBACK_RING_STALE_GENERATION = 2,
     MBOX2_PLAYBACK_RING_INVALID = 3,
-    MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED = 4
+    MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED = 4,
+    MBOX2_PLAYBACK_RING_STALE_SAMPLE = 5
 } Mbox2PlaybackRingResult;
 
 static inline bool Mbox2PlaybackRingAtomicsAreLockFree(void) {
@@ -61,6 +62,17 @@ Mbox2PlaybackRingWrite(Mbox2TransportRegion* region,
     const uint64_t sequence = __atomic_load_n(&slot->sequence, __ATOMIC_SEQ_CST);
     if (sequence & 1) {
         return MBOX2_PLAYBACK_RING_INVALID;
+    }
+    /*
+     * A delayed block must not replace a newer sample that hashes to this
+     * slot. Rewriting the same absolute sample time remains permitted.
+     */
+    if (sequence != 0) {
+        const uint64_t existing_sample_time =
+            __atomic_load_n(&slot->sample_time, __ATOMIC_SEQ_CST);
+        if (existing_sample_time > frame->sample_time) {
+            return MBOX2_PLAYBACK_RING_STALE_SAMPLE;
+        }
     }
     /* Never wrap the slot sequence: wrapping could create an ABA snapshot. */
     if (sequence > UINT64_MAX - UINT64_C(2)) {
