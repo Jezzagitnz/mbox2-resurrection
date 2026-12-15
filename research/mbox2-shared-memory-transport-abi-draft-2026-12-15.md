@@ -97,3 +97,10 @@ On commit 6fe884a2e4c4ede1a5980e8d5fcf95bda4f79c38, Protocol core tests run #60 
 7. Keep generation changes and ring reset strictly quiesced on both sides.
 
 The separate engine/HAL lifecycle and control contract is documented in `mbox2-engine-hal-lifecycle-control-contract-2026-12-15.md`. It remains design-only pending review of the exact AudioServerPlugIn threading/property model. No control mailbox implementation or hardware I/O has been added.
+
+
+## Playback slot sequence exhaustion guard — 2026-12-15
+
+The playback slot sequence marker is now fail-closed near unsigned 64-bit wrap. A writer refuses to begin a publication when the next odd/even sequence pair would overflow, returning `MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED` without modifying the slot. This prevents a theoretical sequence ABA caused by integer wrap.
+
+Recovery is deliberately not automatic: stop both participants, quiesce the transport, reinitialise the affected slot/ring under a new lifecycle generation, then resume. The deterministic playback test seeds a slot at `UINT64_MAX - 1` and verifies that the write is rejected and the sequence remains unchanged. This is an edge-case correctness test, not a performance or target-platform validation.
