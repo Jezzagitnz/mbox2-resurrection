@@ -131,3 +131,34 @@ The manuals also identify the device names separately throughout. This confirms 
 ## Safety boundary
 
 No firmware was executed, built for the device, or flashed. No USB vendor requests, EEPROM reads/writes, resets, bootloader-entry experiments, chip removal or soldering were performed. The user's working firmware-1.38 unit remains excluded from experimentation.
+
+
+
+## 8. Mode 6 pin-level mapping and codec-control bus
+
+The full terminal-assignment table is more useful than the mode count alone. In I2S mode 6, the TUSB3200/TUSB3200A manual assigns:
+
+| TUSB pin | Pin number | Mode 6 function |
+|---|---:|---|
+| CSYNC | 35 | LRCK output |
+| CSCLK | 34 | SCLK output |
+| CDATO | 36 | SDOUT1 output |
+| CDATI | 38 | SDIN1 input |
+| CRESET | 39 | SDIN2 input |
+| CSCHNE | 40 | SDIN3 input |
+
+This means mode 6 consumes the three pins otherwise named CRESET and CSCHNE as audio data inputs. A board using mode 6 cannot simultaneously use those same pins as independent reset/chip-enable controls in their ordinary roles. That makes PCB-level tracing of pins 38–40 especially important before assigning CS5361 and CS8427 to SDIN1/2/3.
+
+The I2S interface uses two time slots per frame (left and right), with the manuals recommending 32 SCLK cycles per slot (64 × sample-rate overall). At 48 kHz, that is 3.072 MHz SCLK. Each SDIN/SDOUT has a 24-bit transmit/receive shift register, supporting 16/18/20/24-bit transfers. The documented clocking therefore accommodates 24-bit serial audio at the target 48 kHz rate.
+
+Both manuals also describe the controller's I2C interface as **master-only**, supporting 100 kbit/s and 400 kbit/s, with no multi-master arbitration or clock-stretch/wait-state insertion. It can control codec registers and read/write EEPROM. If the standard Mbox 2 uses this arrangement, the TUSB3200 firmware would own the I2C transactions to the external codecs; it would not be a passive I2C target.
+
+**Board-level questions now sharpened:**
+- Is TUSB pin 38 wired to the CS5361 or CS8427 serial data output?
+- Is pin 39 wired to the other capture source, despite its CRESET name?
+- Is pin 40 wired to the remaining serial capture source, despite its CSCHNE name?
+- Are LRCK/SCLK from pins 35/34 shared by both capture converters and the playback DAC?
+- Which device provides/receives MCLK, and how does the CS8427 recovered clock enter the TUSB/codec clock domain?
+- Are all three codec control interfaces on the TUSB I2C bus, and what are their addresses/reset defaults?
+
+The pin table is documented capability, not evidence of the Mbox 2's actual PCB netlist.
