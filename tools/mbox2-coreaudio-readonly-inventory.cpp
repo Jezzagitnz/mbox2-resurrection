@@ -92,7 +92,7 @@ static void PrintStreamConfiguration(AudioObjectID device,
 }
 
 static void PrintASBD(AudioStreamID stream,
-                      AudioStreamPropertySelector selector,
+                      AudioObjectPropertySelector selector,
                       const char *label) {
     AudioStreamBasicDescription format{};
     if (!GetProperty(stream, selector, kAudioObjectPropertyScopeGlobal, format)) {
