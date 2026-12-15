@@ -78,3 +78,27 @@ Status readers retry a bounded number of times if a snapshot is being updated. A
 ## Implementation gate
 
 Before writing the mailbox header or wiring it to the HAL, review this contract against the exact AudioServerPlugIn callback/property threading model and the engine's ownership model. Then add C/C++ layout assertions and deterministic command/ack/status tests. Only after that should the two-process mapping and platform integration be attempted on the MacBook.
+## Apple AudioServerPlugIn API review — 2026-12-15
+
+The initial threading guidance needs one important distinction:
+
+- Apple declares DoIOOperation as __attribute__((nonblocking)). Treat it, BeginIOOperation, and EndIOOperation as real-time I/O-path methods: no blocking mailbox waits, USB work, allocation, locks or logging there.
+- Apple's StartIO documentation explicitly says the hardware may take as long as necessary in that call, provided it always returns success or failure. This is a lifecycle/control callback, not the per-cycle DoIOOperation callback. It may therefore wait for a bounded engine startup result if required by the host contract, but it must have a defined timeout/failure path so a dead engine cannot hang AudioServer indefinitely.
+- StopIO is also a lifecycle callback. It must coordinate a safe stop and drain; do not move that work into DoIOOperation.
+- A nominal sample-rate change is a device I/O configuration change. Apple documents that the plug-in must initiate it through the host's RequestDeviceConfigurationChange mechanism, and the actual state change occurs only when the host later calls PerformDeviceConfigurationChange. That callback may be deferred to another thread. Do not directly mutate stream format/rate state from an arbitrary property setter or the real-time callback.
+- WillDoIOOperation is queried as part of starting I/O and is not called during the IO cycle. Use it to declare which operations the HAL plug-in performs, not as a place to start device work.
+
+Implementation consequences:
+
+1. Keep the audio ring operations bounded and independent of engine availability.
+2. StartIO may submit START and wait for a bounded completion on its lifecycle thread; DoIOOperation must never wait for it.
+3. StopIO submits STOP and coordinates drain before returning success; failure is surfaced if a safe stop cannot be confirmed.
+4. Sample-rate requests use the host configuration-change handshake. The engine performs its controlled stop/change/restart only as part of the approved configuration-change sequence, and the HAL publishes the new format only after successful completion.
+5. The exact StartIO/StopIO timeout values and host callback ordering must be validated on the target macOS version before implementation.
+
+Apple references:
+- AudioServerPlugInDriverInterface / DoIOOperation (declared nonblocking): https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/doiooperation
+- StartIO (hardware may take as long as necessary, but must succeed or fail): https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/startio
+- StopIO: https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/stopio
+- RequestDeviceConfigurationChange (host gates I/O configuration changes; PerformDeviceConfigurationChange may be deferred): https://developer.apple.com/documentation/coreaudio/audioserverpluginhostinterface/requestdeviceconfigurationchange
+- WillDoIOOperation (queried during start, not during I/O cycle): https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/willdoiooperation
