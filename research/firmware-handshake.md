@@ -125,15 +125,13 @@ The Linux path also checks that the configuration descriptor total length is 646
 
 ## Current interpretation
 
-The Mavericks driver has a device startup path that identifies the product variant, obtains a USB-related object, reads the device revision, invokes additional virtual methods and performs a one-byte firmware-related control request with retry behaviour. A separate multi-stage `DigiHandshake::Do` path also exists.
-
-The relationship between these two handshake mechanisms, and the exact meaning of each operation, is not yet fully established.
+The Mavericks driver has a device startup path that identifies the product variant, obtains a USB-related object, reads the device revision, invokes additional virtual methods and performs a one-byte firmware-related control request with retry behaviour. The separately named `DigiHandshake::Do` routine is not a second USB boot protocol: static inspection shows it is an arithmetic/property calculation behind the `LatencyProfiler` property handler. See `research/digihandshake-latencyprofiler-is-not-usb-boot-2026-12-15.md`.
 
 ## Important unanswered questions
 
 - What broader firmware state does response byte `1` represent beyond being the explicit retry condition?
 - How does the Mavericks request relate to the Linux 18-byte boot-status protocol?
-- What USB operations occur in each of the five `DigiHandshake::Do` stages?
+- What is the runtime meaning of the `LatencyProfiler` property result, and who queries it?
 - At what point is the device ready for audio-engine creation and streaming?
 - Are the same sequences used for every Mbox 2 hardware and firmware revision?
 
@@ -167,3 +165,16 @@ This confirms that `initHardware()` attempts to rematch USB interface numbers 0 
 The `+0xa30` device-object call is `UsbSetConfiguration(1, false)`. The version-matched Mavericks `IOUSBFamily` vtables resolve the rematcher's provider `+0x898` to `IOUSBDevice::FindNextInterface`, candidate `+0x8b0` to `IOUSBInterface::GetInterfaceNumber`, and candidate `+0x5b0` to `IOService::registerService(2)` (`kIOServiceSynchronous`). This last operation is service matching, not an alternate-setting change. The order is configuration, AudioControl-interface discovery and `bcdDevice`, rematch 0, rematch 6, handshake, then audio-engine creation on the successful branch.
 
 On modern macOS, the device was already on configuration 1 and interface 6 was registered/matched, so the runtime check did not resend `SET_CONFIGURATION` or manually call the kernel-only registration method. Build 2's single `0xc0/0x85` request returned status 0, one byte `0x01`. Build 3's original-style poll stopped on attempt 3 with `kIOReturnNoDevice` (`0xe00002c0`); macOS still showed the device and interface 6 registered/matched, but the USB `sessionID` had changed. No reset/re-enumeration request was sent. Details and limitations are recorded in [the Milestone 1 runtime note](milestone-1-usb-startup-2026-12-07.md).
+
+
+## 16 December 2026 update — Linux boot-status cross-check and protocol model
+
+The Linux USB-audio quirk uses a distinct 18-byte request with `wIndex=0`, expecting response byte `0x01` for loading and `0x02` for ready. It polls every 500 ms for up to ten attempts after checking that the configuration descriptor total length is 646 bytes. After ready, Linux rereads the device descriptor, resets the USB configuration, and applies its Mbox-specific 48-kHz/24-bit setup sequence.
+
+Do not conflate this exchange with the Mavericks one-byte request above. The Mavericks routine uses `wIndex=1`, `wLength=1`, retries on `0x01`, waits 300 ms, and allows up to 30 retries. Its return type is void; a non-`0x01` byte ends the loop but is not an explicit acceptance result.
+
+A community firmware-update investigation reports that one device at firmware 1.24 stayed at Linux response `0x01`, while after updating to 1.43 it reached `0x02` and enumerated as a 24-bit/48-kHz audio device. The same author adds an uncertain footnote suggesting a 1.38-and-later threshold. The user's reported firmware 1.38 therefore remains an open variable; no conclusion should be drawn until independently verified.
+
+The pure protocol layer now models the Linux poll outcomes and the 646-byte descriptor gate separately from the Mavericks classifier. CI protocol tests passed for this change. See `research/linux-boot-firmware-version-and-tusb3200-crosscheck-2026-12-16.md` and `research/mavericks-handshake-response-classification-2026-12-15.md`.
+
+No further USB request or hardware operation was performed or authorised.
