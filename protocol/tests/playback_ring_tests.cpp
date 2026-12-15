@@ -42,7 +42,7 @@ int main() {
     // A gap is reported as missing; caller supplies silence.
     assert(Mbox2PlaybackRingRead(&region, slots, 103, 3, &out) ==
            MBOX2_PLAYBACK_RING_MISSING);
-    assert(Mbox2AtomicLoadAcquire(&region.playback_missing_events) == 2);
+    assert(Mbox2AtomicLoadAcquire(&region.playback_missing_events) == 3);
 
     // Overlapping block writes replace matching sample times, not FIFO positions.
     const auto overlap1 = frame(104, 0.4f, -0.4f);
