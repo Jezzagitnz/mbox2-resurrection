@@ -47,3 +47,8 @@ The default active data-pipe addresses are therefore known from the parsed descr
 The descriptor was obtained through ordinary, non-seizing interface-6 access using a standard read-only GET_DESCRIPTOR request. No configuration, alternate setting, endpoint pipe, or device state was changed during that capture. The raw descriptor is not committed to the public project; the parsed table is retained in the research record.
 
 No new USB request or hardware operation was performed for this 15 December analysis.
+
+
+## Addendum — exact sample-rate SET_CUR target set
+
+The engine call graph now confirms that the 48 kHz endpoint SET_CUR is sent to the three active data endpoints: `0x03`, `0x85`, and `0x86`. Feedback endpoint `0x83` is handled separately by the AsyncWrite feedback helper and is not a sample-rate SET_CUR target. See `research/standard-mbox2-default-sample-rate-request-targets-2026-12-15.md`.
