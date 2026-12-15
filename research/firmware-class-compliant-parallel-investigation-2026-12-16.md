@@ -160,7 +160,7 @@ The standard device's 4-input/2-output logical capability is not equivalent to f
 
 ### Bandwidth constraint
 
-At full-speed USB (12 Mbit/s signalling), simultaneous 24-bit, 48 kHz streams for 2 analog capture + 2 S/PDIF capture + 2 playback channels in each direction amount to 9.216 Mbit/s of raw audio payload before USB packet/protocol overhead. This leaves limited headroom and makes endpoint scheduling, packetisation, feedback/synchronisation and actual supported simultaneous modes important. The theoretical figure is not proof that every combination can be sustained.
+At 24-bit / 48 kHz, the standard device's documented logical 4-in / 2-out capability corresponds to 6 channels, or 6.912 Mbit/s of raw audio payload before USB packet/protocol overhead. The community report calculates 9.216 Mbit/s by counting 2 analog + 2 S/PDIF capture and 2 analog + 2 S/PDIF playback channels; that appears to assume an independent S/PDIF output stream. Our existing routing evidence says S/PDIF output mirrors the analog outputs, so the 9.216 Mbit/s figure should not be adopted as the device's normal simultaneous channel count without further confirmation. Full-speed USB's 12 Mbit/s signalling rate is not all available to isochronous payload, so endpoint scheduling, packetisation, feedback/synchronisation and actual supported simultaneous modes still need a proper bandwidth budget.
 
 ### Immediate next checks
 
@@ -173,3 +173,8 @@ At full-speed USB (12 Mbit/s signalling), simultaneous 24-bit, 48 kHz streams fo
 ### Updated conclusion
 
 The firmware route is now more than a generic possibility: there is credible, model-specific community evidence that the standard Mbox 2 uses a TUSB3200C and 24LC64-class EEPROM, and that its official updater carries a reproducible 7,945-byte firmware image. The open Mini firmware is a useful adjacent implementation, but not a drop-in solution. The next gating question is whether the standard Mbox 2's TUSB3200C + CS5361/CS4392/CS8427 topology can be driven by a custom UAC1 application while preserving the S/PDIF and clocking functions—and whether we can establish a safe recovery path.
+
+
+## Addendum — correct the simultaneous-bandwidth assumption
+
+A review against the established standard Mbox 2 routing facts found that the 9.216 Mbit/s figure quoted in the community article counts four playback channels (analog stereo plus a separate S/PDIF stereo output). Our existing project evidence says S/PDIF output mirrors the analog outputs, while the device is logically 4-in / 2-out (the four inputs comprise analog stereo plus S/PDIF stereo). The working estimate for six simultaneous 24-bit / 48 kHz channels is therefore 6.912 Mbit/s raw payload. This is still before USB protocol overhead and is not a proof of feasibility. The discrepancy is explicitly left open pending a board-level / firmware-routing cross-check.
