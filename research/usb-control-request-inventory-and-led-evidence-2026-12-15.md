@@ -58,22 +58,18 @@ These are standard USB Audio Class endpoint sampling-frequency requests, not ven
 
 Other occurrences of vtable slot `+0x8e8` in the binary are calls through the driver's own wrapper vtables (for example, internal format/buffer methods), not USB control transfers. The inventory distinguishes the receiver object at each call site.
 
-## LED search result
+## LED search result and hardware-manual distinction
 
 The symbol/string inventory contained no explicit `LED`, `Light`, or `Mono` control method/string. Within the inspected original audio-driver control-request paths, no separate LED command was identified.
 
-The relevant hardware state changes are therefore:
+The Digidesign Mbox 2 Getting Started Guide describes the USB LED as indicating that the unit has received power from its USB connection. It describes the Mono LED as lighting when the physical Mono switch is engaged. Therefore:
+- the USB LED is not documented as a streaming-activity indicator;
+- the Mono LED is a physical switch-state indicator, not a driver boot-state indicator;
+- the earlier possibility that the USB LED might only light at `StartStreams()` is withdrawn.
 
-1. Device configuration and interface service matching.
-2. The one-byte firmware polling request.
-3. Interface alternate setting 0 on all four stream interfaces.
-4. The selected default alternate (alt 3 for standard Mbox 2 Internal clock) on enabled interfaces 2, 4 and 5.
-5. Pipe acquisition for the selected alternate.
-6. Endpoint sample-rate SET_CUR at 48 kHz.
-7. Stream-format/buffer finalisation and engine registration.
-8. Later, when the audio engine is actually started, isochronous frame-list submissions on the active stream interfaces.
+See `research/mbox2-front-panel-leds-and-boot-milestones-2026-12-15.md`.
 
-No static evidence ties the USB LED to any one of these steps. The first actual isochronous transfer is a distinct later milestone, not part of `initHardware()`.
+The software state changes remain configuration, firmware polling, alternate selection, pipe acquisition, endpoint sample-rate SET_CUR, format/buffer finalisation, engine registration, and later isochronous stream start. None has been proven to control the physical USB LED.
 
 ## Test planning consequence
 
