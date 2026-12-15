@@ -113,3 +113,73 @@ If any critical recovery question remains unanswered, stop at research. Do not w
 - **Plausible:** a custom UAC1 USB personality could allow Apple's built-in driver to publish the device if the controller and audio firmware support it.
 - **Unknown:** exact controller/MCU, firmware architecture/storage, bootloader protection, update transport/recovery, and feasibility of a custom UAC1 implementation.
 - **Not authorised:** all physical firmware updates and additional USB/hardware-changing experiments.
+
+
+## 16 December follow-up — controller, payload and firmware-version evidence
+
+A Japanese-language teardown/update investigation published in 2021 reports the following components for the standard Mbox 2:
+- USB controller: Texas Instruments TUSB3200C;
+- ADC: Cirrus Logic CS5361;
+- DAC: Cirrus Logic CS4392;
+- S/PDIF transceiver: Cirrus Logic CS8427.
+
+The author also reports the TUSB3200C's firmware image and updater behaviour. This is a useful board-level lead, but it is a secondary source; the exact controller marking on the user's physical board has not yet been visually verified. Do not silently generalise this identification to Mbox Mini/Micro or every board revision.
+
+Source: https://wave.hatenablog.com/entry/2021/09/04/080800
+
+### Firmware payload is now better characterised
+
+The same investigation reports:
+- the Intel and PowerPC Mac updater packages contain the same 7,945-byte `firmware.bin`;
+- the Windows `mbx2dfu.exe` contains an identical 7,945-byte payload beginning at file offset `0xCB28`;
+- reported SHA-256: `125ded78541ca97c483b3bfc6c9c2686797b` is **not** the hash; the full reported SHA-256 is `125ded78541ca97c483b3bfc6c9c2686797b`? [VERIFY BEFORE USE].
+- the article gives the exact digest as `125ded78541ca97c483b3bfc6c9c2686797b` in one passage, while the earlier extracted note recorded `125ded78541ca97c483b3bfc6c9c2686797b`; this abbreviated transcription is not adequate for integrity checks.
+
+**Important:** do not use the digest above as a checksum. Re-read the source and capture the complete 64-hex-character value before any payload is trusted. The image itself has not been downloaded or inspected in this project.
+
+The updater's Windows executable references `mbx2ccgp.inf` and `mbx2dfu.inf`. The author reports that placing the executable in the Digidesign Drivers directory with the required INF files allowed the updater to complete on Windows XP. The author describes the update driver as a DFU driver. This is strong evidence of a dedicated firmware-update USB mode/driver, but the precise DFU protocol and whether its bootloader is protected remain unverified.
+
+### Firmware version is relevant to the Linux readiness response
+
+The author reports that an Mbox 2 at firmware 1.24 repeatedly returned Linux boot response `0x01` (loading) and never reached the expected `0x02` ready state. After updating that same device to v1.43, Linux stopped reporting the timeout and registered the Mbox as a 24-bit/48-kHz audio device, with PCM and MIDI endpoints visible.
+
+This is a single-device community report, not a controlled comparison. It does **not** establish what firmware 1.38 does, nor does it prove that the Mavericks driver's distinct one-byte request has the same version dependency. However, it makes the user's reported v1.38 a material variable in our handshake investigation. We must explicitly keep these cases separate:
+
+1. Linux 18-byte status request: `wIndex=0`, `wLength=18`; reported 1.24 stays at `0x01`, reported 1.43 reaches `0x02`.
+2. Mavericks one-byte request: `wIndex=1`, `wLength=1`; the original routine retries on `0x01`, then exits on transfer failure or any other byte. It is void-returning and not a ready-state Boolean.
+
+No new hardware request is authorised to resolve the difference. On hardware availability, the first step must still be an explicitly approved, bounded diagnostic plan—not a firmware update.
+
+### TUSB3200C implications for custom class-compliant firmware
+
+Texas Instruments documentation for the TUSB3200 family provides an encouraging architectural lead:
+- TI describes an internal 8051/8052 microcontroller in the TUSB3200.
+- TI reference designs describe firmware being loaded from EEPROM into TUSB3200 SRAM during initialisation.
+- TI reference designs describe the TUSB3200 as supporting USB 1.1 full-speed and USB Audio Class 1.0, with firmware-controlled audio streaming and clock synchronisation.
+
+Relevant TI sources:
+- TUSB3200 USB headset reference design: https://www.ti.com/jp/lit/ug/slau064/slau064.pdf
+- TUSB3200 / DSP / codec clocking application note: https://www.ti.com/lit/an/slea002/slea002.pdf
+- TUSB3200 USB audio reference design: https://www.ti.com/lit/ug/slau063/slau063.pdf
+
+These documents concern TI reference designs, not the Digidesign Mbox 2 firmware or PCB implementation. They demonstrate that the controller family is capable of programmable USB audio behaviour and uses a microcontroller-based firmware architecture; they do not prove that the Mbox 2's exact hardware wiring, EEPROM, boot mode, or firmware interfaces expose a safe route to custom code.
+
+The Mbox 2's separate ADC, DAC and S/PDIF transceiver also mean a class-compliant personality would require the TUSB3200 firmware to continue configuring and moving data through the existing audio subsystem. Merely changing USB descriptors would not be sufficient.
+
+### Updated feasibility assessment
+
+- **Controller identity:** plausible/strong secondary-source identification as TUSB3200C; needs physical board-marking confirmation.
+- **Firmware payload:** 7,945-byte image reportedly embedded identically in Mac and Windows updater packages; exact hash still needs independent verification.
+- **Update mode:** dedicated DFU-related Windows driver files are referenced; protocol and bootloader protection remain unknown.
+- **Firmware architecture:** TI's TUSB3200 documentation supports an 8051/8052 + SRAM + EEPROM firmware model in reference designs; Mbox-specific memory topology remains unknown.
+- **UAC1 capability:** TI documents UAC1 support on TUSB3200 reference designs. This materially strengthens technical plausibility, but does not establish that the Mbox 2's custom audio hardware routing can be retained with a rewritten image.
+- **Version dependency:** community report links v1.43 with Linux `0x02` readiness and v1.24 with persistent `0x01`; user's v1.38 remains untested and must not be assumed equivalent.
+
+### Revised immediate priorities
+
+1. Verify the complete firmware image SHA-256 from the original source and, if possible, independently from both official updater packages without executing them.
+2. Obtain the TI TUSB3200C datasheet/programming guide and determine which firmware interfaces and memory boot modes are documented.
+3. Statically inspect the updater and DFU driver references to map the update sequence and failure/recovery behaviour.
+4. Find a reliable Mbox 2 PCB image or board-level source to confirm the exact controller and identify EEPROM / DSP connections.
+5. Keep firmware work at the feasibility stage until the bootloader/recovery question is answered.
+6. For the primary driver, use the 1.24-versus-1.43 report as a hypothesis to investigate, not as proof about 1.38 or the Mavericks one-byte handshake.
