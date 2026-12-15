@@ -37,6 +37,27 @@ int main() {
     // Nonzero device variants lose one input interface in GetInitialFormat.
     assert(initialChannelCount(StreamDirection::input, 1, defaults) == 2);
 
+    // Parsed descriptor facts for the standard default alt-3 configuration.
+    assert(kDefaultAlt3Endpoints.size() == 4);
+    assert(kDefaultAlt3Endpoints[0].interfaceNumber == 2);
+    assert(kDefaultAlt3Endpoints[0].address == 0x03);
+    assert(kDefaultAlt3Endpoints[0].direction == UsbDirection::out);
+    assert(kDefaultAlt3Endpoints[0].maxPacketBytes == 296);
+    assert(!kDefaultAlt3Endpoints[0].feedback);
+    assert(kDefaultAlt3Endpoints[1].interfaceNumber == 2);
+    assert(kDefaultAlt3Endpoints[1].address == 0x83);
+    assert(kDefaultAlt3Endpoints[1].direction == UsbDirection::in);
+    assert(kDefaultAlt3Endpoints[1].maxPacketBytes == 3);
+    assert(kDefaultAlt3Endpoints[1].feedback);
+    assert(kDefaultAlt3DataEndpointAddresses[0] == 0x03);
+    assert(kDefaultAlt3DataEndpointAddresses[1] == 0x85);
+    assert(kDefaultAlt3DataEndpointAddresses[2] == 0x86);
+    assert(kDefaultAlt3FeedbackEndpointAddress == 0x83);
+    assert(kDefaultAlt3Endpoints[2].interfaceNumber == 4);
+    assert(kDefaultAlt3Endpoints[2].address == 0x85);
+    assert(kDefaultAlt3Endpoints[3].interfaceNumber == 5);
+    assert(kDefaultAlt3Endpoints[3].address == 0x86);
+
     // AC3 mode selects only interface 3. Its alt-6 metadata remains unresolved.
     assert(!interfaceEnabled(2, ac3));
     assert(interfaceEnabled(3, ac3));
