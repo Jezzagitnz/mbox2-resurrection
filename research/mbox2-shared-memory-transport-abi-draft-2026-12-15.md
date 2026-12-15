@@ -111,3 +111,8 @@ Recovery is deliberately not automatic: stop both participants, quiesce the tran
 Capture producer/consumer counters now fail closed at the terminal `UINT64_MAX` value rather than incrementing through unsigned wrap. The push and pop operations return `MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED` without touching a slot when the relevant counter cannot advance. This is a practically unreachable lifetime limit, but it makes the documented monotonic-counter rule explicit in code.
 
 Recovery requires both participants to quiesce and the transport generation/ring counters to be reinitialised together; neither side may reset its counter independently. Deterministic tests cover producer exhaustion and a deliberately injected wrapped/corrupt counter pair at the terminal consumer position. No live transport or hardware state is modified by this guard.
+
+
+## Playback empty-slot validity — 2026-12-15
+
+A zero-initialised playback slot has sequence marker zero and is now explicitly treated as unpublished/missing. Without this check, a read for absolute sample time zero could mistake the zero-filled shared-memory mapping for a real, submitted silent frame. The first successful write publishes sequence value two, so sequence zero is reserved as the empty-slot sentinel. The deterministic test now verifies that a fresh ring returns MISSING for sample time zero before any write. This is a protocol correctness rule; generation resets must initialise slots to sequence zero only while both participants are quiesced.
