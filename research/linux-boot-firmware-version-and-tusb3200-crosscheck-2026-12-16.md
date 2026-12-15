@@ -34,11 +34,15 @@ TI reference designs and application notes for the TUSB3200 family describe:
 - USB 1.1 full-speed operation at 12 Mbps;
 - USB Audio Class 1.0 support in a reference design;
 - an internal 8051/8052 microcontroller;
-- firmware stored in external serial EEPROM in reference designs;
-- startup loading of firmware into TUSB3200 SRAM;
+- an external serial EEPROM used to hold application firmware;
+- automatic loading of EEPROM contents into TUSB3200 memory at startup;
+- an 8 KiB EEPROM recommendation matching the TUSB3200A EVM's RAM size;
 - firmware-controlled audio streaming and clock synchronisation between USB frames and the audio codec/DSP side.
 
+The reported Mbox v1.43 payload is 7,945 bytes (0x1F09), which is close to the 8 KiB size documented for the TUSB3200A EVM. That size relationship is suggestive of a TUSB3200 application image, but it is not proof of the image's target, load address, memory layout or update destination. The TI EVM documentation concerns TUSB3200A and a reference board, not the Mbox 2's reported TUSB3200C implementation.
+
 References:
+- TUSB3200A EVM2 guide (EEPROM loading, 8 KiB memory match and 8051/8052 tools): https://www.ti.com/lit/ug/slau062a/slau062a.pdf
 - https://www.ti.com/lit/ug/slau063/slau063.pdf
 - https://www.ti.com/lit/ug/slau062a/slau062a.pdf
 - https://www.ti.com/lit/an/slea002/slea002.pdf
