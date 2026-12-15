@@ -102,3 +102,16 @@ Apple references:
 - StopIO: https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/stopio
 - RequestDeviceConfigurationChange (host gates I/O configuration changes; PerformDeviceConfigurationChange may be deferred): https://developer.apple.com/documentation/coreaudio/audioserverpluginhostinterface/requestdeviceconfigurationchange
 - WillDoIOOperation (queried during start, not during I/O cycle): https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/willdoiooperation
+
+## Shared status snapshot memory-model correction — 2026-12-15
+
+A sequence counter by itself does **not** make concurrent non-atomic payload reads and writes legal in C or C++. A conventional seqlock sketch that copies ordinary struct fields while the writer updates them can still contain a language-level data race, even when the reader detects a changed sequence and discards the copy. Do not implement the status snapshot as a plain struct guarded only by an odd/even sequence marker.
+
+Before implementation, choose and test one of these safe publication designs:
+
+1. **Atomic payload fields:** make every concurrently accessed scalar field atomic, publish the completed update with release ordering, and have readers load fields atomically between bounded sequence checks. Validate the required atomic widths/alignment and lock-free properties on the target. The sequence marker detects mixed-version snapshots; the atomic fields eliminate data races.
+2. **Ownership-swapped buffers:** use two fixed snapshot buffers and an explicit ownership/publication protocol that guarantees the writer never modifies the buffer currently being read. The protocol must account for a slow reader and must not wait or spin without a bound on any real-time path.
+
+The single-outstanding command mailbox is different: its payload may remain ordinary fixed-width fields if the producer writes it before release-publishing the command sequence, the consumer acquire-observes that sequence, and the producer does not touch the payload again until it acquire-observes the matching release-published acknowledgement. This ownership interval must be explicit in code and tests.
+
+Do not assume that C++ `std::atomic` or compiler atomics are automatically process-shared merely because they are lock-free. The eventual macOS mapping and cross-process behavior must be validated on the target. No mailbox or status ABI is approved for implementation until this memory-model and process-sharing review is complete.
