@@ -116,3 +116,8 @@ Recovery requires both participants to quiesce and the transport generation/ring
 ## Playback empty-slot validity — 2026-12-15
 
 A zero-initialised playback slot has sequence marker zero and is now explicitly treated as unpublished/missing. Without this check, a read for absolute sample time zero could mistake the zero-filled shared-memory mapping for a real, submitted silent frame. The first successful write publishes sequence value two, so sequence zero is reserved as the empty-slot sentinel. The deterministic test now verifies that a fresh ring returns MISSING for sample time zero before any write. This is a protocol correctness rule; generation resets must initialise slots to sequence zero only while both participants are quiesced.
+
+
+## Monotonic capture counter ordering — 2026-12-15
+
+The capture SPSC operations now explicitly reject `write < read` before computing the unsigned distance. The ABI defines these counters as monotonic and non-wrapping within a generation; accepting a wrapped pair could otherwise make a corrupted state look like a small valid queue occupancy. Both producer and consumer return `MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED` for this state. The deterministic test injects a wrapped pair and confirms that the producer fails closed. Counter reset remains a coordinated, quiesced lifecycle operation only.
