@@ -66,3 +66,7 @@ Two host-side stress tests now exercise the first ring implementations with sepa
 - `playback_ring_stress_tests.cpp`: concurrently writes and reads 250,000 absolute sample times through a 64-slot time-addressed ring. A read may legitimately report missing when the writer has already overwritten that slot; every successful read must have a matching timestamp and internally consistent stereo payload.
 
 These tests are ordinary host-side correctness tests, not real-time performance benchmarks and not proof of cross-process shared-memory behaviour. They do not replace Apple Silicon lock-free checks or ThreadSanitizer runs on the MacBook.
+
+## Ring event telemetry
+
+The v1 header's former reserved tail is now four naturally aligned 64-bit event counters without changing the 104-byte header size or existing field offsets: capture overrun, capture underrun, playback missing-sample, and playback stale-generation events. Ring operations increment these with relaxed atomic fetch-add; they are diagnostics only and are not used for publication, clocking, or synchronization. Deterministic tests assert that the expected error paths increment their corresponding counters. Counters are generation-scoped by lifecycle policy and must be reset only while both sides are quiesced.
