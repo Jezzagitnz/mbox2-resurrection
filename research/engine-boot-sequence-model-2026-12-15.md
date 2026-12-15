@@ -75,3 +75,8 @@ The three data endpoint addresses are `0x03`, `0x85`, and `0x86`; `0x83` is a se
 ## Addendum — AC3 alt-6 table guard
 
 `hasAlternateSettingInDriverTable(interface, alternate)` now models the original 12-record table (interfaces 2–5, alternates 0/2/3). The AC3 selector still returns alt 6, but the helper/test explicitly reports that interface 3 / alt 6 is absent from the driver table. Static tracing confirms the normal service lookup returns an error and `CommonConfigureSteps()` propagates it. The standard default mode is unaffected. See `research/ac3-alt6-driver-table-inconsistency-2026-12-15.md`.
+
+
+## Addendum — ordinary interface-open policy
+
+The pure model now includes `decideInterfaceOpen()`. A successful ordinary open permits progress; `kIOReturnExclusiveAccess` maps to a hard ownership-conflict stop; any other failure maps to a hard error stop. There is deliberately no seize, forced-capture, retry-with-seize, or system-driver-termination outcome. This is policy scaffolding only; no interface open has been attempted on interfaces 2, 4 or 5.
