@@ -86,6 +86,16 @@ constexpr AlternateSelection selectAlternateSetting(
     };
 }
 
+// The original kAltInfo table contains 12 records: interfaces 2-5 at
+// alternate settings 0, 2 and 3. Interface 3 alt 6 exists in the USB
+// descriptor, but GetAlternateSettingInfo() cannot resolve it from this table.
+constexpr bool hasAlternateSettingInDriverTable(
+    std::uint8_t interfaceNumber,
+    std::uint16_t alternateSetting) noexcept {
+    return interfaceNumber >= 2 && interfaceNumber <= 5 &&
+           (alternateSetting == 0 || alternateSetting == 2 || alternateSetting == 3);
+}
+
 constexpr bool interfaceEnabled(
     std::uint8_t interfaceNumber,
     const Preferences& preferences) noexcept {
