@@ -121,3 +121,8 @@ A zero-initialised playback slot has sequence marker zero and is now explicitly 
 ## Monotonic capture counter ordering — 2026-12-15
 
 The capture SPSC operations now explicitly reject `write < read` before computing the unsigned distance. The ABI defines these counters as monotonic and non-wrapping within a generation; accepting a wrapped pair could otherwise make a corrupted state look like a small valid queue occupancy. Both producer and consumer return `MBOX2_CAPTURE_RING_COUNTER_EXHAUSTED` for this state. The deterministic test injects a wrapped pair and confirms that the producer fails closed. Counter reset remains a coordinated, quiesced lifecycle operation only.
+
+
+## Playback slot collision ordering — 2026-12-15
+
+The time-addressed playback writer now refuses a delayed older sample when its modulo-capacity slot already contains a newer absolute sample time. This prevents a late overlapping HAL block from evicting audio that is still pending for a later hardware sample time. A write for the exact same absolute sample time remains permitted, allowing a later overlapping submission to replace that sample. The rule is local to a slot collision; it does not impose global submission ordering or claim to resolve cross-callback writer concurrency. The writer remains single-writer/externally serialized. A deterministic test uses two sample times separated by exactly the ring capacity to exercise the collision and verifies that the newer sample survives.
