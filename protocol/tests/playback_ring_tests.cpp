@@ -58,6 +58,25 @@ int main() {
     assert(Mbox2PlaybackRingRead(&region, slots, 105, 3, &out) == MBOX2_PLAYBACK_RING_OK);
     assert(out.samples[0] == 0.5f);
 
+    // A delayed older block must not evict a newer sample in the same slot.
+    const auto newer = frame(200, 0.7f, -0.7f);
+    const auto delayed = frame(196, 0.8f, -0.8f); // Same slot at capacity 4.
+    assert(Mbox2PlaybackRingWrite(&region, slots, &newer, 3) ==
+           MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &delayed, 3) ==
+           MBOX2_PLAYBACK_RING_STALE_SAMPLE);
+    assert(Mbox2PlaybackRingRead(&region, slots, 200, 3, &out) ==
+           MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.7f);
+
+    // Rewriting the exact same absolute sample time is allowed.
+    const auto replacement = frame(200, 0.9f, -0.9f);
+    assert(Mbox2PlaybackRingWrite(&region, slots, &replacement, 3) ==
+           MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingRead(&region, slots, 200, 3, &out) ==
+           MBOX2_PLAYBACK_RING_OK);
+    assert(out.samples[0] == 0.9f);
+
     Mbox2AtomicStoreRelease(&region.generation, 4);
     assert(Mbox2PlaybackRingRead(&region, slots, 104, 3, &out) ==
            MBOX2_PLAYBACK_RING_STALE_GENERATION);
