@@ -18,6 +18,9 @@ int main() {
     Mbox2AtomicStoreRelease(&region.generation, 3);
 
     Mbox2PlaybackFrame out{};
+    // Zero-initialised slots are empty, including requested sample time zero.
+    assert(Mbox2PlaybackRingRead(&region, slots, 0, 3, &out) ==
+           MBOX2_PLAYBACK_RING_MISSING);
     assert(Mbox2PlaybackRingRead(&region, slots, 100, 3, &out) ==
            MBOX2_PLAYBACK_RING_MISSING);
 
