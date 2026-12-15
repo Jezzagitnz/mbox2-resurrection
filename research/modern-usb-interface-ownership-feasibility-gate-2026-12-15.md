@@ -70,3 +70,8 @@ This is a feasibility gate, not part of boot. It is not authorised to run yet.
 ## Safety
 
 Research only. No interface was opened, no USB request was sent, and no system driver or security setting was changed for this note.
+
+
+## Existing diagnostic code review
+
+The current `Mbox2Control/Services/Mbox2USBService.swift` contains an ordinary interface-open path: `createAndOpenInterface()` calls `Mbox2OpenUSBInterface()`. The C bridge `Mbox2Control/Mbox2USBPluginBridge.m` implements that wrapper as `(*interface)->USBInterfaceOpen(interface)`, not `USBInterfaceOpenSeize`. The existing `initialiseAudioInterfaces()` routine iterates interfaces 2, 4 and 5 and records individual results; it has not been run as part of this GitHub-only review. Because it can leave successful interfaces open while reporting other failures, do not invoke it as a one-shot feasibility test without first reviewing its open/close lifecycle. A deliberately bounded one-interface open/close probe is preferable when the Mac is available and the user approves it.
