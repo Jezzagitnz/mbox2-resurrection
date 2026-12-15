@@ -21,15 +21,15 @@ int main() {
                MBOX2_PCM_CADENCE_OK);
         total_frames += result.sample_frames;
         total_bytes += result.payload_bytes;
-        if (result.payload_bytes == 264) ++packets_132;
-        if (result.payload_bytes == 270) ++packets_135;
+        if (result.payload_bytes == 264) ++packets_264;
+        if (result.payload_bytes == 270) ++packets_270;
         assert(result.payload_bytes == result.sample_frames * 6);
     }
     assert(total_frames == 44100);
     assert(total_bytes == 264600);
-    assert(packets_132 + packets_135 == 1000);
-    assert(packets_132 == 900);
-    assert(packets_135 == 100);
+    assert(packets_264 + packets_270 == 1000);
+    assert(packets_264 == 900);
+    assert(packets_270 == 100);
 
     // 48 kHz yields a fixed 48 sample frames per 1 ms interval.
     assert(mbox2_pcm_cadence_init(&cadence, 48000, 1000, 2, 3, 400) ==
