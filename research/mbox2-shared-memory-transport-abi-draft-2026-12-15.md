@@ -135,3 +135,12 @@ A separate Apple API review now records the remaining playback-writer contract: 
 The current playback ring therefore retains its one externally serialized writer requirement. Its 250,000-frame stress test covers one writer against one reader only; it is not a multi-writer or HAL scheduling test. Do not add locks or waits to DoIOOperation. Before integration, prove the host's WriteMix invocation pattern with the complete API contract and a minimal multi-client HAL test, then either use one proven publisher or design a bounded nonblocking aggregation layer.
 
 See [AudioServerPlugIn WriteMix concurrency and playback-ring contract](mbox2-audioserverplugin-writemix-concurrency-contract-2026-12-16.md). No ring code or hardware behaviour is changed by this research note.
+
+
+## Matt's measured multi-client WriteMix behaviour — 2026-12-16
+
+Matt's Eleven Rack diagnostics measured per-client WriteMix calls interleaving with non-monotonic absolute sample-time ranges when a second Core Audio client opens the device. The old FIFO append model misplaces those calls. His later implementation writes at mOutputTime.mSampleTime into a time-addressed ring, and his 1.0.2 commit records successful multi-client testing.
+
+The Mbox playback ring already uses absolute sample-time slots. Its deterministic test now simulates two interleaved clients whose callback ranges arrive out of order, and confirms that writes land at their requested absolute timestamps rather than callback-arrival positions. Rewriting the same timestamp replaces only that timestamp.
+
+This is a sequential interleaving test, not a simultaneous multi-writer race test. The ring still requires one serialized writer until Apple Silicon HAL callback threading is measured. The complete source comparison is in [Matt's measured multi-client WriteMix evidence](matt-eleven-rack-multiclient-writemix-evidence-2026-12-16.md).
