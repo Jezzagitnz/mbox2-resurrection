@@ -55,6 +55,31 @@ Interface 6 is the one demonstrated ordinary-access path and is vendor-specific/
 
 A user-space process cannot use interface 6 to submit the original engine's playback/capture isochronous streams on interfaces it does not own. This is a control-plane helper possibility, not a complete audio-driver solution.
 
+## 4A. New no-seize experiment: device-level open, without interface ownership
+
+Matt's Eleven Rack explanation identifies an important distinction that the Mbox investigation should test directly:
+
+- `USBDeviceOpen()` opens the device object, not interfaces 2/4/5.
+- An interface-level class driver can continue to own its interface while a separate process holds an ordinary device-level open.
+- This does **not** grant access to the isochronous pipes on interfaces 2/4/5. Those still require an ordinary exclusive interface session.
+
+The current Mbox branch already contains an explicit manual `USBDeviceOpen()` / `USBDeviceClose()` diagnostic and a separate firmware-handshake polling control. The polling control must not be run again: the 7 December runtime record shows that an earlier bounded poll ended with `kIOReturnNoDevice` and a changed USB session identity, with no established cause. No additional vendor request is authorised or needed to answer the immediate ownership question.
+
+To isolate the safe part, I added a standalone read-only probe:
+
+- Reads `UsbExclusiveOwner` for Mbox interfaces 2, 4, 5 and 6.
+- Performs one ordinary device-level `USBDeviceOpen()`, then immediately closes it.
+- Never opens an interface, sends a control/endpoint request, changes configuration, resets/re-enumerates, captures, or seizes the device.
+
+Files:
+- `tools/mbox2-usb-ownership-probe.cpp`
+- `tools/README-usb-ownership-probe.md`
+- `.github/workflows/usb-ownership-probe.yml`
+
+This test can establish whether the device-level control plane remains accessible while `usbaudiod` owns the audio interfaces. If it succeeds, it supports a carefully bounded device-recipient control path for future separately approved work. It does **not** solve audio streaming or permit interface access.
+
+A separate, still-unproven possibility is that correctly completing the device's pre-audio boot state could make Apple's built-in USB Audio class driver publish usable Core Audio streams. The current 12 November observation shows the opposite state (no valid formats/channels), and the earlier vendor poll did not complete reliably. The Linux boot quirk also resets configuration after its 18-byte READY response; reproducing that reset is excluded unless separately reviewed and approved. This is a hypothesis to investigate from static boot-kext and descriptor evidence, not a proposed live action.
+
 ## 5. Consequence for the current user-space route
 
 The current software work remains valuable and should continue:
@@ -91,7 +116,7 @@ The user's acceptance gate remains strict: genuine 24-bit capture, including val
 ## 8. Next work in priority order
 
 1. Continue static user-space driver reconstruction: original `performPowerStateChange` / `performStop`, service acquisition/unwind, and actual isochronous transfer implementation.
-2. Audit the current AudioServerPlugIn and USB bridge code for any hidden assumption that interfaces 2/4/5 can be opened despite the ownership gate. Keep all live USB operations out of the implementation until the gate is cleared.
+2. Continue static reconstruction of the original interface service and transfer lifecycle, including the remaining power-state/stop and transfer details; audit the current AudioServerPlugIn and USB bridge for any hidden assumption that interfaces 2/4/5 can be opened despite the ownership gate.
 3. Keep the read-only Core Audio inventory ready for the next Mac session; use current Core Audio APIs, not removed IOAudioFamily registry services.
 4. Investigate whether there is any supported, no-dext, no-seize, no-eviction way to use the built-in class-driver streams while retaining interface-6 control. If none exists, state the route's limitation plainly.
 5. Keep firmware feasibility moving in parallel, focusing on standard-board TUSB silicon identification, actual PCB routing/clocking, and proof of 24-bit capture end-to-end.
