@@ -4,6 +4,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include "mbox2_coreaudio_capability.hpp"
 #include <cstdio>
+#include <cstddef>
 #include <cstring>
 #include <vector>
 
@@ -82,7 +83,6 @@ int main() {
                     mbox2::coreaudio::verdictName(mbox2::coreaudio::classify(s)));
     }
     if (!found) {
-        mbox2::coreaudio::CapabilitySnapshot s{};
         std::puts("BACKEND_VERDICT=DEVICE_NOT_FOUND");
     }
     std::puts("IOPROC_CREATED=NO");
