@@ -163,7 +163,7 @@ The inventory source has now been updated to print:
 
 This remains read-only. It does not create/start an IOProc, change formats, change rates, open USB interfaces, or send USB requests.
 
-The update is committed on `mbox2-matt-integration` as commit `4512fd70fa4c09fd9fb68078343f388f452e21ff`. The existing macOS GitHub Actions workflow compiles this tool; the build result should be checked before treating the source edit as validated.
+The update is committed on `mbox2-matt-integration` as commit `4512fd70fa4c09fd9fb68078343f388f452e21ff`. GitHub Actions run 23 for the Core Audio read-only inventory build completed successfully, and the Mbox 2 descriptor audit workflow also passed for the same commit. This validates compilation on GitHub's macOS runner, not runtime behaviour on the user's Mac.
 
 A limitation remains: if Core Audio publishes no stream objects at all, there is no per-stream available-format array to query. In that case the inventory still proves only that the class driver has not published streams, not why it failed.
 
