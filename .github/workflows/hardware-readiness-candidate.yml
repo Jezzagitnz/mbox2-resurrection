@@ -5,7 +5,7 @@ on:
     paths:
       - "tools/build-mbox2-hardware-candidate.sh"
       - "tools/mbox2-usb-ownership-probe.cpp"
-      - "tools/mbox2-coreaudio-readonly-inventory.cpp"
+      - "tools/mbox2-coreaudio-readonly-inventory.cpp"\n      - "tools/mbox2-coreaudio-backend-gate.cpp"\n      - "tools/mbox2_coreaudio_capability.hpp"\n      - "tests/mbox2_coreaudio_capability_tests.cpp"
       - ".github/workflows/hardware-readiness-candidate.yml"
   pull_request:
     paths:
