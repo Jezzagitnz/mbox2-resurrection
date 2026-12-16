@@ -257,3 +257,16 @@ Source:
 https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
 
 **Updated interpretation:** the native Apple-driver path remains the cleanest way to avoid interface ownership conflict, but its descriptor/clock inference compatibility is now a serious independent risk. The next static task is not more attempts to open interfaces; it is a full byte-for-byte descriptor audit against ADC1 and Apple's TN3190, especially clocking and endpoint synchronization.
+
+
+## 9. Descriptor evidence preservation requirement
+
+The 19 November record says the complete 646-byte descriptor was saved locally as `/tmp/mbox2_configuration_descriptor.bin` and parsed offline. The parsed interface/endpoint summary is preserved in the repository, but the raw binary itself has not yet been verified as committed to the repository or the durable hardware-evidence archive.
+
+Before making a definitive Apple ADC1 compatibility judgment, recover or reacquire that exact 646-byte descriptor using a standard read-only GET_DESCRIPTOR operation and preserve:
+- The raw 646-byte binary fixture in the repository (or a versioned research artifact).
+- Its SHA-256 digest.
+- The parsed descriptor report with byte offsets and parent/child relationships.
+- The source host, macOS build, device VID/PID/bcdDevice, USB location and capture date.
+
+Do not reconstruct missing bytes from the parsed summary. If the original `/tmp` file no longer exists, a new read-only capture is required. No vendor request, configuration change, alternate-setting change or interface takeover is needed for this descriptor recovery.
