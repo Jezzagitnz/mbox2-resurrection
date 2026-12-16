@@ -94,11 +94,23 @@ The original standard Mbox 2 descriptor audit, already preserved in the primary 
 | 4 | `0x85` | Capture data IN | 296 bytes |
 | 5 | `0x86` | Capture data IN | 296 bytes |
 
-This lets us replace the earlier idealised 288-byte packet estimate with the actual advertised endpoint capacities. If the three audio endpoints each reserve X/Y buffers at their full 296-byte maximum, that is 3 × 296 × 2 = **1,776 bytes**. If the 3-byte feedback endpoint also has X/Y buffers, that adds 6 bytes, for **1,782 bytes** total. Against the documented 1,832-byte endpoint-data-buffer pool, that leaves just **50 bytes** for any other endpoint data buffers.
+This lets us replace the earlier idealised 288-byte packet estimate with the actual advertised endpoint capacities. If the three audio endpoints each reserve X/Y buffers at their full 296-byte maximum, they require 3 × 296 × 2 = **1,776 bytes**.
 
-This is a notably tight but internally consistent fit between the standard device's existing four-endpoint alt-3 topology and the controller's documented memory. It is not yet proof of the original firmware's allocation: the controller may allocate smaller buffers, reserve areas, or treat the feedback endpoint differently. Endpoint zero's data-buffer needs and any MIDI/status endpoints must also be included. The separate 8-byte setup packet buffer is not part of the 1,832-byte endpoint-data-buffer figure.
+The controller's buffer-size register is programmed in **8-byte units**, and X and Y buffers have the same allocated size. The 3-byte feedback endpoint therefore cannot be budgeted as 3 bytes per buffer: its minimum X/Y allocation is 8 × 2 = **16 bytes**. The three audio endpoints plus feedback thus require **1,792 bytes**, leaving 40 bytes.
 
-The actual descriptor's 296-byte maximum is a capacity limit, not proof that every 1 ms audio packet contains 296 bytes. The nominal 24-bit stereo payload at 48 samples/ms remains 288 bytes. The extra descriptor headroom must be understood from the original firmware's packet/cadence logic before cloning it.
+We can now include endpoint zero using an actual hardware descriptor captured in the earlier read-only session: the Mbox 2 device descriptor reports `bMaxPacketSize0 = 8`. The TUSB3200 has separate IN0 and OUT0 endpoint configuration blocks; its control-transfer procedure requires both to be configured. If firmware uses single-buffer mode for each control direction (the economical choice, but not yet proven), their minimum allocation is another 8 + 8 = **16 bytes**. The provisional subtotal becomes **1,808 bytes**, leaving **24 bytes** in the 1,832-byte endpoint-data-buffer pool.
+
+Provisional allocation:
+- Playback X/Y: 592 bytes.
+- Capture 1 X/Y: 592 bytes.
+- Capture 2 X/Y: 592 bytes.
+- Feedback X/Y: 16 bytes minimum (8-byte allocation granularity).
+- Control OUT0 + IN0: 16 bytes if each uses single-buffer mode at the observed 8-byte EP0 maximum.
+- **Total: 1,808 bytes; provisional headroom: 24 bytes.**
+
+The 24-byte remainder is conditional on the EP0 single-buffer assumption, and does not yet account for any additional enabled endpoint buffers, firmware-reserved space or alignment gaps. If EP0 uses X/Y double buffering in both directions, it consumes 32 bytes rather than 16, leaving only 8 bytes. The exact allocation mode must be recovered from firmware or a verified image before treating this as a proven fit.
+
+The actual descriptor's 296-byte maximum is a capacity limit, not proof that every 1 ms audio packet contains 296 bytes. The nominal 24-bit stereo payload at 48 samples/ms remains 288 bytes. The additional 8-byte descriptor headroom must be understood from the original firmware's packet/cadence logic before cloning it. The separate 8-byte setup-packet buffer is outside the 1,832-byte endpoint-data-buffer pool.
 
 The 96 kHz capacity conclusion remains: three 24-bit stereo endpoints at 576 bytes per frame each cannot be double-buffered in the 1,832-byte pool. The original alt-3 descriptor values strengthen the case that 48 kHz was the intended operating point for this topology.
 
