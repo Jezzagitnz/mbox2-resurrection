@@ -126,3 +126,12 @@ The capture SPSC operations now explicitly reject `write < read` before computin
 ## Playback slot collision ordering — 2026-12-15
 
 The time-addressed playback writer now refuses a delayed older sample when its modulo-capacity slot already contains a newer absolute sample time. This prevents a late overlapping HAL block from evicting audio that is still pending for a later hardware sample time. A write for the exact same absolute sample time remains permitted, allowing a later overlapping submission to replace that sample. The rule is local to a slot collision; it does not impose global submission ordering or claim to resolve cross-callback writer concurrency. The writer remains single-writer/externally serialized. A deterministic test uses two sample times separated by exactly the ring capacity to exercise the collision and verifies that the newer sample survives.
+
+
+## AudioServerPlugIn WriteMix concurrency gate — 2026-12-16
+
+A separate Apple API review now records the remaining playback-writer contract: the public macOS 10.9 AudioServerPlugIn header describes ProcessMix as the full mix of all clients, ConvertMix as conversion of that mix, and WriteMix as the stage that puts data into the device ring buffer. It also identifies clients by inClientID and states that I/O operations run on real-time threads with deadlines. The documentation reviewed does not explicitly guarantee that WriteMix can never be invoked concurrently.
+
+The current playback ring therefore retains its one externally serialized writer requirement. Its 250,000-frame stress test covers one writer against one reader only; it is not a multi-writer or HAL scheduling test. Do not add locks or waits to DoIOOperation. Before integration, prove the host's WriteMix invocation pattern with the complete API contract and a minimal multi-client HAL test, then either use one proven publisher or design a bounded nonblocking aggregation layer.
+
+See [AudioServerPlugIn WriteMix concurrency and playback-ring contract](mbox2-audioserverplugin-writemix-concurrency-contract-2026-12-16.md). No ring code or hardware behaviour is changed by this research note.
