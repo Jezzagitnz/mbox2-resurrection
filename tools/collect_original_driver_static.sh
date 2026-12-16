@@ -70,6 +70,66 @@ otool -arch x86_64 -s __DATA __const "$BIN" > "$OUTDIR/05-data-const-section.txt
     done
 } > "$OUTDIR/07-device-lifecycle-targets.txt" 2>&1
 
+# The companion boot extension is inventoried separately. Its name does not
+# establish its role; this only collects metadata and static-analysis artifacts.
+BOOT_BUNDLE="${3:-/System/Library/Extensions/DigidesignMbox2Boot.kext}"
+BOOT_BIN="$BOOT_BUNDLE/Contents/MacOS/DigidesignMbox2Boot"
+BOOT_PLIST="$BOOT_BUNDLE/Contents/Info.plist"
+BOOT_OUT="$OUTDIR/companion-boot-kext"
+
+if [ -f "$BOOT_BIN" ]; then
+    mkdir -p "$BOOT_OUT"
+    {
+        echo "===== COMPANION BOOT KEXT IDENTITY ====="
+        echo "Bundle: $BOOT_BUNDLE"
+        ls -l "$BOOT_BIN"
+        file "$BOOT_BIN"
+        shasum -a 256 "$BOOT_BIN"
+        echo
+        echo "===== MACH-O ARCHITECTURES ====="
+        lipo -info "$BOOT_BIN" 2>&1 || true
+        echo
+        echo "===== LOAD COMMANDS / SEGMENT MAP ====="
+        otool -l "$BOOT_BIN" 2>&1 || true
+        echo
+        echo "===== INFO.PLIST ====="
+        if [ -f "$BOOT_PLIST" ]; then
+            /usr/libexec/PlistBuddy -c "Print" "$BOOT_PLIST" 2>&1 || true
+        else
+            echo "Info.plist not found: $BOOT_PLIST"
+        fi
+    } > "$BOOT_OUT/00-identity-and-personalities.txt" 2>&1
+
+    nm -nm "$BOOT_BIN" 2>&1 | c++filt > "$BOOT_OUT/01-symbols-demangled.txt"
+    strings -a -t x "$BOOT_BIN" > "$BOOT_OUT/02-strings-offsets.txt"
+    otool -tvV "$BOOT_BIN" > "$BOOT_OUT/03-full-disassembly.txt" 2>&1
+
+    {
+        echo "===== BOOT-KEXT TARGETED INDEX ====="
+        grep -niE 'USB|Mbox|Digidesign|firmware|boot|DFU|EEPROM|IOUSB|IOService|start|stop|probe|match|request|control|device' "$BOOT_OUT/01-symbols-demangled.txt" || true
+        echo
+        echo "===== STRINGS ====="
+        grep -niE 'USB|Mbox|Digidesign|firmware|boot|DFU|EEPROM|IOUSB|request|control|device|vendor|product' "$BOOT_OUT/02-strings-offsets.txt" || true
+        echo
+        echo "===== DISASSEMBLY TARGETED INDEX ====="
+        grep -niE 'IOUSB|USBDevice|USBInterface|Firmware|Boot|DFU|EEPROM|Control|DeviceRequest|start|stop|probe|match' "$BOOT_OUT/03-full-disassembly.txt" || true
+    } > "$BOOT_OUT/04-targeted-index.txt" 2>&1
+
+    cat > "$BOOT_OUT/README-PRIVATE.txt" <<EOF_BOOT
+Companion DigidesignMbox2Boot.kext static-analysis collection
+Bundle: $BOOT_BUNDLE
+Binary: $BOOT_BIN
+Generated: $(date)
+This is read-only file inspection. The binary was not loaded, executed, modified,
+or used to communicate with USB hardware. Keep all outputs private: strings and
+disassembly may contain proprietary material. Do not upload the binary or raw
+disassembly to a public repository.
+EOF_BOOT
+    echo "Companion boot-kext static collection: $BOOT_OUT"
+else
+    echo "Companion boot kext not found; skipped: $BOOT_BIN"
+fi
+
 cat > "$OUTDIR/README-PRIVATE.txt" <<EOF
 Original Mbox 2 driver static-analysis collection
 Binary: $BIN
@@ -83,5 +143,5 @@ EOF
 echo
 echo "Collection complete."
 echo "Private output directory: $OUTDIR"
-echo "Start with 00-identity-and-layout.txt, 06-targeted-index.txt and 07-device-lifecycle-targets.txt."
+echo "Start with 00-identity-and-layout.txt, 06-targeted-index.txt and 07-device-lifecycle-targets.txt. If present, inspect companion-boot-kext/ separately."
 echo "Do not upload the raw disassembly or constant-section dumps publicly."
