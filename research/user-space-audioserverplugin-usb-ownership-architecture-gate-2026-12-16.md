@@ -273,3 +273,43 @@ The audit must compare the captured raw bytes against UAC1 and Apple's published
 - IOUSBHostDevice Open session semantics: https://developer.apple.com/documentation/usbdriverkit/iousbhostdevice/open
 
 No USB transaction or device state change was performed during this research pass.
+
+
+### 11.6 Stronger confirmation of the interface-6 control design in Apple's app framework
+
+A closer reading of the **IOUSBHost framework for ordinary macOS apps** (not the DriverKit API) confirms the same design directly:
+
+- `IOUSBHostInterface` inherits from `IOUSBHostObject`.
+- `IOUSBHostObject` provides `sendDeviceRequest` and data-bearing/asynchronous device-request methods for the default control endpoint.
+- `initWithIOService:options:queue:error:interestHandler:` accepts either an `IOUSBHostDevice` or an `IOUSBHostInterface` service.
+- Apple documents that initialisation fails if that particular kernel service is already open for exclusive access.
+
+This makes the proposal concrete: instantiate an ordinary-app `IOUSBHostInterface` object against the existing interface-6 service, not an `IOUSBHostDevice` object. If interface 6 remains unowned, this avoids requesting exclusive ownership of the device service or the Apple-owned audio interfaces. The inherited `sendDeviceRequest` method then targets EP0.
+
+This is still not a guarantee that the Mbox's vendor request can be sent concurrently with Apple's class requests without side effects. The control endpoint is device-wide, and the request itself must be reviewed. But the public API supports the exact narrow shape we need; it is not necessary to invent a private IOKit path or take over interfaces 2/4/5.
+
+### 11.7 Apple explicitly supports Type-I PCM, and documents an ADC1 clock-inference weakness
+
+TN3190's supported-format table explicitly lists Type-I PCM as supported for both ADC1 and ADC2. The Mbox's descriptors advertise Type-I PCM with 3-byte subframes and 24-bit samples. This is encouraging: the broad format class is supported by Apple's driver, and there is no basis to assume Apple is inherently limited to 16-bit PCM. The remaining question is whether Apple's driver accepts this exact descriptor and publishes the 24-bit format.
+
+More importantly, Apple calls out a known ADC1 limitation: ADC1 does not robustly describe how clocks are shared across individual streams. Apple says its driver attempts to infer the clocking model from each stream's sample-rate list and endpoint synchronization type, but it cannot always determine the intended architecture.
+
+That is directly relevant to the Mbox, which exposes several separate AudioStreaming interfaces and multiple stereo paths. The descriptor audit must therefore pay special attention to whether the endpoint synchronization attributes and advertised rate lists allow Apple's inference logic to conclude that all Mbox streams share the intended clock. A malformed or ambiguous clock topology could explain why the interfaces match but Core Audio publishes no formats, without any interface-ownership failure at all.
+
+This clock-model issue now ranks alongside (and potentially ahead of) the boot-state hypothesis. It is specifically documented by Apple, unlike our earlier Linux-derived boot theory.
+
+### 11.8 Updated priority within the Apple-only investigation
+
+1. Complete the UAC1 descriptor audit, with emphasis on ADC1 clock inference and endpoint synchronization attributes.
+2. Update the read-only inventory to rely on public Core Audio AudioObject APIs, not legacy IOAudioFamily services removed on Tahoe 26.
+3. Review the existing interface-6 user-space attachment against Apple's IOUSBHostObject initialisation and EP0 request semantics. Determine whether the existing code already uses the correct interface-scoped object rather than opening the device object.
+4. Trace the original Mac driver's vendor-control calls to distinguish harmless status reads from state-changing writes. Do not issue any request until independently justified and explicitly approved.
+
+Apple references added:
+- Supported formats and ADC1 clocking limitations: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+- IOUSBHostObject: https://developer.apple.com/documentation/iousbhost/iousbhostobject
+- IOUSBHostObject initialisation and exclusive-service semantics: https://developer.apple.com/documentation/iousbhost/iousbhostobject/initwithioservice%3Aoptions%3Aqueue%3Aerror%3Ainteresthandler%3A
+- IOUSBHostObject sendDeviceRequest: https://developer.apple.com/documentation/iousbhost/iousbhostobject/senddevicerequest%3Aerror%3A
+- IOUSBHostInterface inherits IOUSBHostObject: https://developer.apple.com/documentation/iousbhost/iousbhostinterface
+
+No live USB transaction was performed.
