@@ -24,7 +24,7 @@ jobs:
         run: bash -n tools/build-mbox2-hardware-candidate.sh
       - name: Build both diagnostics without accessing hardware
         run: |
-          tools/build-mbox2-hardware-candidate.sh \
+          bash tools/build-mbox2-hardware-candidate.sh \
             --build-only \
             --output-dir "${RUNNER_TEMP}/mbox2-hardware-readiness-candidate"
       - name: Upload compiled candidate and build evidence
