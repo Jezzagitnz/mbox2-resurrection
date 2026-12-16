@@ -4,7 +4,7 @@ This is a consolidated hardware-readiness diagnostic for the current no-dext inv
 
 ## What it builds
 
-The build script compiles three standalone macOS diagnostics and one host-independent test executable:
+The build script compiles three standalone macOS diagnostics, one host-independent test executable and one compile-only API smoke test:
 
 1. **USB ownership probe**
    - Reads current UsbExclusiveOwner properties for Mbox interfaces 2, 4, 5 and 6.
@@ -24,6 +24,11 @@ The build script compiles three standalone macOS diagnostics and one host-indepe
 4. **Offline capability and identity tests**
    - Tests the verdict classifier and rejects misleading device-name/UID matches such as Mbox 2 Mini, non-USB devices and unrelated manufacturer identities.
    - Runs without connected hardware.
+
+5. **IOUSBHost isochronous API smoke**
+   - Compiles the app-process IOUSBHostPipe asynchronous isochronous enqueue method against the macOS SDK.
+   - The test function is never called; it creates no USB objects and performs no hardware I/O.
+   - This verifies the SDK API surface only, not interface ownership, transfer scheduling or actual audio streaming.
 
 ## Build and run on the M1 Pro
 
@@ -66,4 +71,4 @@ A separate review and explicit approval are required before any live IOProc test
 
 ## Build validation
 
-GitHub Actions builds all three diagnostics on macOS 26 and runs the host-independent capability/identity tests in build-only mode. That is a compile/test check, not a hardware test. The host-independent protocol suite remains separately tested by its own workflow.
+GitHub Actions builds all three diagnostics and the IOUSBHost API smoke on macOS 26, and runs the host-independent capability/identity tests in build-only mode. That is a compile/API/test check, not a hardware test. The host-independent protocol suite remains separately tested by its own workflow.
