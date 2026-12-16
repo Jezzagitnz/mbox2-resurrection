@@ -183,3 +183,58 @@ If that route fails because Apple’s class driver cannot parse or operate the M
 - Matt Housley, Eleven Rack ownership/transport discussion: https://github.com/Matt-Housley/eleven-rack-driver/issues/2#issuecomment-7697458821
 - Project, 30 November successful one-shot handshake record: https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/docs/session-record-2026-11-30.md
 - Project, 16 December USB ownership boundary: https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/modern-macos-usb-device-vs-interface-access-boundary-2026-12-16.md
+
+
+## 7. New cross-check: Linux does not use the Mbox 2 descriptors as a normal generic USB-audio function
+
+A further source audit of the upstream Linux USB-audio quirk implementation materially changes the assessment of Strategy A.
+
+The Linux Mbox 2 quirk table does not let the generic descriptor parser build the audio function in the ordinary way. It explicitly:
+
+- Ignores interface 0.
+- Ignores AudioControl interface 1.
+- Creates a fixed playback stream on interface 2, alternate setting 2, endpoint 0x03, stereo 24-bit packed samples at 48 kHz.
+- Ignores interface 3.
+- Creates a fixed capture stream on interface 4, alternate setting 2, endpoint 0x85, stereo 24-bit packed samples at 48 kHz.
+- Ignores interface 5.
+- Creates the MIDI function on interface 6 using endpoints 0x02 OUT and 0x81 IN.
+
+The corresponding Linux boot quirk separately states that the Mbox 2 needs to load onboard firmware and that the driver must wait a few seconds for initialisation. It checks for the 646-byte configuration descriptor, polls a distinct 18-byte boot-status request (`0xC0 / 0x85`, value 1, index 0), then invokes a separate setup routine which sends class endpoint sample-frequency controls for endpoints 0x85, 0x86 and 0x03 at 48 kHz.
+
+Sources:
+- Linux Mbox 2 fixed-endpoint quirk table: https://github.com/torvalds/linux/blob/master/sound/usb/quirks-table.h
+- Linux Mbox 2 boot and 48 kHz setup quirk: https://github.com/torvalds/linux/blob/master/sound/usb/quirks.c (see `mbox2_setup_48_24_magic` and `snd_usb_mbox2_boot_quirk`)
+
+### Why this matters to Apple's ownership
+
+This is strong evidence that the Mbox 2 is not handled as a straightforward, self-describing generic USB Audio function by at least one mature host implementation. Linux has device-specific code to bypass the normal class topology, ignore several interfaces, and construct fixed audio streams manually.
+
+That does **not** prove Apple's driver cannot handle it. Apple may have different parsing behaviour or a vendor quirk not visible in public documentation. But it makes the historical absence of Core Audio streams more significant: Apple's driver can own the interfaces while still failing to construct usable streams from this device's descriptors.
+
+Consequently, Strategy A must be split into two independent gates:
+
+1. **Boot/readiness gate:** can the Mbox be safely brought to the state expected by the original driver?
+2. **Class-driver parsing gate:** after readiness, can Apple's USB Audio driver derive actual input/output streams from the Mbox's descriptors without a device-specific quirk?
+
+A successful boot request alone will not solve the second gate if Apple cannot parse the descriptor topology. If the class-driver parsing gate fails, our app-process custom transport still cannot take the audio interfaces while `usbaudiod` owns them. That would leave firmware/descriptor transformation as the only currently identified no-dext avenue, unless the project constraints change.
+
+### Important separation of protocol sequences
+
+The Linux request is not interchangeable with the Mavericks handshake:
+
+| Sequence | Request | Index | Length | Meaning |
+|---|---|---:|---:|---|
+| Mavericks `FirmwareHandshake(false)` | `0xC0 / 0x85`, value 1 | 1 | 1 byte | One-byte status; response 0x01 is a retry/wait state in the recovered code |
+| Linux boot quirk | `0xC0 / 0x85`, value 1 | 0 | 18 bytes | Separate boot-status exchange; Linux interprets 0x01 as loading and 0x02 as ready |
+
+The Linux routine then performs additional class endpoint requests. Those later requests are state-changing and are not authorised for execution on the Mbox in this project. This section records source behaviour only; it is not a hardware test recipe.
+
+### Updated confidence
+
+- Apple owns the audio interfaces: **confirmed historically**.
+- A custom app-process stream engine can open those same interfaces concurrently: **contradicted by exclusive-open behaviour**.
+- Apple's built-in class driver can publish streams after Mbox initialisation: **possible but unproven; now less certain**.
+- Apple's generic class driver can parse the Mbox descriptors without a device-specific quirk: **unproven and materially doubtful in light of Linux's explicit fixed-endpoint quirk**.
+- Firmware changes that produce a standard, self-describing USB Audio function could bypass both the ownership conflict and Apple's parser limitation: **plausible but entirely unproven**.
+
+The next static pass should inspect the exact Mbox 2 descriptor bytes against Apple's TN3190 requirements, especially the AudioControl topology, terminal links, class-specific descriptors, alternate-setting format descriptors and endpoint synchronization/usage attributes. The 646-byte total and interface class codes alone are not enough to establish USB Audio Class compliance.
