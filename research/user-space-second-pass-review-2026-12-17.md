@@ -37,7 +37,7 @@ The current read-only gate originally used only a name substring. It has now bee
 
 The UID is also printed in the evidence report. This is stronger than a generic Mbox/Avid name match and helps distinguish the physical Apple-managed USB device from virtual or unrelated devices. If the actual device reports a different UID, preserve the raw inventory and investigate the mismatch; do not silently broaden the match.
 
-The native route is viable only if the device publishes real input/output stream objects, non-zero channels, usable physical formats and a stable sample-rate/buffer configuration. A device entry in Audio MIDI Setup or a USB service match is not enough.
+The native route is viable only if the device publishes the full standard Mbox 2 topology (four input channels and two output channels), input and output streams, physical Linear PCM formats, and at least one common supported rate (44.1 or 48 kHz). The gate also records device-alive state, active stream counts, nominal rate and buffer-size properties. A device entry in Audio MIDI Setup or a USB service match is not enough. These stricter conditions were added after identifying that the previous classifier could incorrectly accept a one-input/one-output device.
 
 ### Important simplification
 
@@ -51,7 +51,7 @@ Do not build a virtual AudioServerPlugIn merely to duplicate a physical Core Aud
 
 ## 3. Modern app-process USB isochronous API — newly identified
 
-Apple's IOUSBHost framework is a user-space host-driver API available on macOS 10.15 and later. IOUSBHostPipe explicitly supports asynchronous isochronous transfers through enqueueIORequest, using a frame list, frame count, first USB frame number and completion handler. IOUSBHostInterface creates endpoint pipes and selects alternate settings.
+Apple's IOUSBHost framework is a user-space host-driver API. IOUSBHostPipe exposes two asynchronous isochronous API shapes: the per-frame-list method is documented from macOS 10.15, while the transaction-list method is documented from macOS 12. The frame-list method reports per-frame requested/completed byte counts, status and timestamp; the transaction-list method reports status, request/completed counts, buffer offset and timestamp. Both accept a first USB frame number and completion handler. The Mbox is full-speed USB 1.1, so the per-frame API may map more naturally to its 1 ms frame cadence; do not assume the newer transaction-list API is better without comparing semantics. Both methods are now included in a compile-only SDK smoke test.
 
 This is relevant because the existing Mbox project already uses IOUSBHostInterface for the previously proven interface-6 read-only work. If a required audio interface is ever available for ordinary access, IOUSBHostPipe is a modern API candidate for the Mbox engine. It should be compared with Matt's IOUSBLib implementation on callback scheduling, frame-number semantics, queue depth, buffer lifetime, error reporting and timing stability.
 
@@ -102,7 +102,7 @@ This bridge remains conditional and unimplemented. It also introduces clock-doma
 2. Run the updated hardware-readiness candidate and save its complete evidence directory.
 3. Read current UsbExclusiveOwner values for interfaces 2, 4, 5 and 6. Do not attempt an interface open if any required audio interface is owned by usbaudiod.
 4. Record the ordinary device-level open/close result separately; do not send a control request.
-5. Inspect Core Audio inventory and the exact AppleUSBAudioEngine UID, stream objects, channel counts, physical formats, supported rates, nominal rate, alive state and buffer properties.
+5. Inspect Core Audio inventory and the exact AppleUSBAudioEngine UID, four-input/two-output channel topology, stream objects, physical Linear PCM formats, common 44.1/48 kHz support, nominal rate, alive state and buffer properties.
 6. If the native device is a full-duplex candidate, stop and review the report before any IOProc start. The live test is a separate explicit approval because AudioDeviceStart starts actual device I/O.
 7. If native streams are absent and interface ownership is clear, prototype the ordinary IOUSBHost API surface separately before implementing any Mbox transfer scheduler. If interfaces remain owned, do not attempt to open them.
 8. If the native device exposes no usable streams and the required USB interfaces remain owned, report the direct user-space route as blocked under the current constraints; do not pretend a virtual plug-in can create missing USB transport.
