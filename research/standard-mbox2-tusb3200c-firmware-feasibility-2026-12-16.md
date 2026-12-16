@@ -152,3 +152,28 @@ Source: https://www.ti.com/lit/ug/slau062a/slau062a.pdf
 ## Safety boundary
 
 No firmware has been run or built against the device. No USB requests, EEPROM reads/writes, reset, bootloader entry or updater operations have been performed. The user's working 1.38 device remains outside the experimental path.
+
+
+### 4.3 Why the 296-byte endpoint capacity may be deliberate
+
+The 296-byte descriptor maximum is now interpretable as a plausible 49-sample capacity for packed 24-bit stereo:
+
+- One stereo sample frame is 2 channels × 3 bytes = 6 bytes.
+- 48 frames are 288 bytes.
+- 49 frames are 294 bytes.
+- The next 8-byte allocation boundary is 296 bytes.
+
+This is a **strong arithmetic fit, not yet proof of the original firmware's intent**. It explains the otherwise unexplained 8-byte difference between the nominal 48 kHz payload and the descriptor/buffer capacity without inventing an in-band header.
+
+There is supporting USB-audio context. The Linux Mbox quirk classifies playback as asynchronous and its separate feedback endpoint as explicit feedback; it classifies capture as synchronous. Apple's USB-audio design note explains that an asynchronous 48 kHz input source may deliver 47–49 samples in a full-speed 1 ms frame, while a synchronous 48 kHz endpoint should deliver exactly 48 samples per frame. The original Mbox's 296-byte maximum therefore comfortably covers a 49-frame stereo packet (294 bytes) on the asynchronous playback sink, while the same descriptor capacity may simply be reused for the synchronous capture endpoints.
+
+The TUSB3200 manual adds an important implementation detail: for isochronous endpoints, its data-count field is a **sample count**, and the endpoint's bytes-per-sample field determines the byte length. The buffer size must be at least the endpoint's maximum packet size; X and Y buffers are separately allocated, equal in size, and the size is programmed in 8-byte units. That makes a 296-byte allocation natural for a 294-byte maximum payload.
+
+This hypothesis gives us a concrete static-analysis target in the original firmware: recover each endpoint's BPS setting, its X/Y buffer-size register values, and the per-frame sample-count handling. For the three audio data endpoints, a BPS value of 6 and a 296-byte X/Y buffer would be consistent with packed 24-bit stereo and a 49-frame ceiling. It would not, by itself, prove that every endpoint actually emits 49 frames or that the capture streams are asynchronous.
+
+**Budget consequence:** retain 296 bytes per audio X/Y buffer in the conservative allocation. Do not reduce the buffer to 288 merely because the nominal 48 kHz packet is 288 bytes; doing so could remove the one-frame margin required by asynchronous playback feedback. The 24-byte remaining budget from section 4.2 is still conditional on single-buffered EP0 and no other reserved endpoint buffers.
+
+Sources:
+- TI TUSB3200 manual, isochronous DMA sample-count semantics and X/Y buffer allocation: https://www.keil.com/dd/docs/datashts/ti/tusb3200.pdf
+- Apple TN3190, synchronous/asynchronous packet cadence and explicit feedback: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+- Linux Mbox quirk field interpretation in this repository: research/linux-mbox2-quirk-field-semantics-2026-12-15.md
