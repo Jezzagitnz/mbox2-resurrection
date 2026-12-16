@@ -1,0 +1,367 @@
+__ZN34MaudioShDrRayUsbInterfaceAsyncRead19SetAlternateSettingEt:
+0000000000003260	pushq	%rbp
+0000000000003261	movq	%rsp, %rbp
+0000000000003264	pushq	%r15
+0000000000003266	pushq	%r14
+0000000000003268	pushq	%r12
+000000000000326a	pushq	%rbx
+000000000000326b	subq	$0x10, %rsp
+000000000000326f	movl	%esi, %r14d
+0000000000003272	movq	%rdi, %rbx
+0000000000003275	movw	$0x0, 0x130(%rbx)
+000000000000327e	movw	$0x0, 0x12c(%rbx)
+0000000000003287	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+000000000000328c	movl	%eax, %r15d
+000000000000328f	testl	%r15d, %r15d
+0000000000003292	jne	0x32e5
+0000000000003294	testw	%r14w, %r14w
+0000000000003298	je	0x32e5
+000000000000329a	movb	$0x1, -0x28(%rbp)
+000000000000329e	movw	$0xffff, -0x26(%rbp)    ## imm = 0xFFFF
+00000000000032a4	movb	$-0x1, -0x24(%rbp)
+00000000000032a8	movb	$0x1, -0x27(%rbp)
+00000000000032ac	movq	0x88(%rbx), %rdi
+00000000000032b3	movq	(%rdi), %rax
+00000000000032b6	leaq	-0x28(%rbp), %rdx
+00000000000032ba	xorl	%esi, %esi
+00000000000032bc	callq	*0x880(%rax)
+00000000000032c2	movl	$0xe00002bc, %r12d      ## imm = 0xE00002BC
+00000000000032c8	movq	%rax, 0xc0(%rbx)
+00000000000032cf	testq	%rax, %rax
+00000000000032d2	je	0x32ef
+00000000000032d4	movq	(%rax), %rcx
+00000000000032d7	movq	%rax, %rdi
+00000000000032da	callq	*0x20(%rcx)
+00000000000032dd	movw	%r14w, 0x130(%rbx)
+00000000000032e5	xorl	%eax, %eax
+00000000000032e7	testl	%r15d, %r15d
+00000000000032ea	movl	%r15d, %r12d
+00000000000032ed	je	0x3309
+00000000000032ef	movq	%rbx, %rdi
+00000000000032f2	xorl	%esi, %esi
+00000000000032f4	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+00000000000032f9	testl	%eax, %eax
+00000000000032fb	jne	0x3306
+00000000000032fd	movw	$0x0, 0x130(%rbx)
+0000000000003306	movl	%r12d, %eax
+0000000000003309	addq	$0x10, %rsp
+000000000000330d	popq	%rbx
+000000000000330e	popq	%r12
+0000000000003310	popq	%r14
+0000000000003312	popq	%r15
+0000000000003314	popq	%rbp
+0000000000003315	retq
+__ZN32MaudioShDrRayUsbInterfaceService19SetAlternateSettingEt:
+000000000000445e	pushq	%rbp
+000000000000445f	movq	%rsp, %rbp
+0000000000004462	pushq	%r15
+0000000000004464	pushq	%r14
+0000000000004466	pushq	%rbx
+0000000000004467	subq	$0x28, %rsp
+000000000000446b	movl	%esi, %ebx
+000000000000446d	movq	%rdi, %r14
+0000000000004470	cmpw	$0xff, %bx
+0000000000004475	jne	0x448f
+0000000000004477	cmpl	$0x2, 0x2c(%r14)
+000000000000447c	je	0x44fc
+000000000000447e	movq	(%r14), %rax
+0000000000004481	leaq	0x48(%r14), %rcx
+0000000000004485	movq	%r14, %rdi
+0000000000004488	movl	$0x2, %esi
+000000000000448d	jmp	0x44ad
+000000000000448f	cmpl	$0xfe, %ebx
+0000000000004495	jne	0x44c2
+0000000000004497	cmpl	$0x1, 0x2c(%r14)
+000000000000449c	je	0x44fc
+000000000000449e	movq	(%r14), %rax
+00000000000044a1	leaq	0x48(%r14), %rcx
+00000000000044a5	movq	%r14, %rdi
+00000000000044a8	movl	$0x1, %esi
+00000000000044ad	movl	$0x1, %edx
+00000000000044b2	callq	*0x120(%rax)
+00000000000044b8	movl	%eax, %r15d
+00000000000044bb	testl	%r15d, %r15d
+00000000000044be	jne	0x450f
+00000000000044c0	jmp	0x44fc
+00000000000044c2	movq	0x10(%r14), %rdi
+00000000000044c6	movl	$0xe00002bc, %r15d      ## imm = 0xE00002BC
+00000000000044cc	testq	%rdi, %rdi
+00000000000044cf	je	0x450f
+00000000000044d1	movzbl	0x28(%r14), %esi
+00000000000044d6	movq	(%rdi), %rax
+00000000000044d9	movzwl	%bx, %edx
+00000000000044dc	leaq	-0x38(%rbp), %rcx
+00000000000044e0	callq	*0xd08(%rax)
+00000000000044e6	testb	%al, %al
+00000000000044e8	je	0x450f
+00000000000044ea	movl	-0x30(%rbp), %edx
+00000000000044ed	movl	-0x2c(%rbp), %esi
+00000000000044f0	cmpl	0x2c(%r14), %esi
+00000000000044f4	jne	0x451d
+00000000000044f6	cmpl	0x30(%r14), %edx
+00000000000044fa	jne	0x451d
+00000000000044fc	movq	0x20(%r14), %rdi
+0000000000004500	movq	(%rdi), %rax
+0000000000004503	movzwl	%bx, %esi
+0000000000004506	callq	*0x890(%rax)
+000000000000450c	movl	%eax, %r15d
+000000000000450f	movl	%r15d, %eax
+0000000000004512	addq	$0x28, %rsp
+0000000000004516	popq	%rbx
+0000000000004517	popq	%r14
+0000000000004519	popq	%r15
+000000000000451b	popq	%rbp
+000000000000451c	retq
+000000000000451d	movq	(%r14), %rax
+0000000000004520	leaq	0x48(%r14), %rcx
+0000000000004524	movq	%r14, %rdi
+0000000000004527	jmp	0x44b2
+0000000000004529	nop
+__ZN9RayEngine19SetAlternateSettingEt:
+000000000000c312	pushq	%rbp
+000000000000c313	movq	%rsp, %rbp
+000000000000c316	pushq	%r15
+000000000000c318	pushq	%r14
+000000000000c31a	pushq	%r13
+000000000000c31c	pushq	%r12
+000000000000c31e	pushq	%rbx
+000000000000c31f	subq	$0x18, %rsp
+000000000000c323	movq	%rdi, %r12
+000000000000c326	leaq	0x178(%r12), %rax
+000000000000c32e	movq	%rax, -0x30(%rbp)
+000000000000c332	xorb	%r15b, %r15b
+000000000000c335	movl	$0xe00002bc, %edx       ## imm = 0xE00002BC
+000000000000c33a	movzwl	%si, %eax
+000000000000c33d	movl	%eax, -0x34(%rbp)
+000000000000c340	movb	$-0x1, %cl
+000000000000c342	cmpb	$0x3, %r15b
+000000000000c346	leaq	0x1176b(%rip), %rax
+000000000000c34d	movl	%edx, %ebx
+000000000000c34f	ja	0xc3b2
+000000000000c351	incb	%cl
+000000000000c353	movl	$0xe00002bc, %ebx       ## imm = 0xE00002BC
+000000000000c358	cmpb	$0x3, %cl
+000000000000c35b	ja	0xc3b2
+000000000000c35d	cmpb	%r15b, (%rax)
+000000000000c360	leaq	0xc(%rax), %rax
+000000000000c364	jne	0xc351
+000000000000c366	cmpb	$0x3, %cl
+000000000000c369	ja	0xc3b2
+000000000000c36b	movq	(%r12), %rcx
+000000000000c36f	movzbl	-0x14(%rax), %r14d
+000000000000c374	movq	%r12, %rdi
+000000000000c377	movl	%r14d, %esi
+000000000000c37a	callq	*0xd00(%rcx)
+000000000000c380	movq	%rax, %r13
+000000000000c383	testq	%r13, %r13
+000000000000c386	je	0xc3b2
+000000000000c388	movq	-0x30(%rbp), %rdi
+000000000000c38c	movl	%r14d, %esi
+000000000000c38f	callq	__ZNK11RayPrefData18IsInterfaceEnabledEh ## RayPrefData::IsInterfaceEnabled(unsigned char) const
+000000000000c394	movq	%r13, %rdi
+000000000000c397	cmpb	$0x1, %al
+000000000000c399	jne	0xc3a0
+000000000000c39b	movl	-0x34(%rbp), %esi
+000000000000c39e	jmp	0xc3a2
+000000000000c3a0	xorl	%esi, %esi
+000000000000c3a2	callq	__ZN32MaudioShDrRayUsbInterfaceService19SetAlternateSettingEt ## MaudioShDrRayUsbInterfaceService::SetAlternateSetting(unsigned short)
+000000000000c3a7	movl	%eax, %ebx
+000000000000c3a9	incb	%r15b
+000000000000c3ac	xorl	%edx, %edx
+000000000000c3ae	testl	%ebx, %ebx
+000000000000c3b0	je	0xc340
+000000000000c3b2	movl	%ebx, %eax
+000000000000c3b4	addq	$0x18, %rsp
+000000000000c3b8	popq	%rbx
+000000000000c3b9	popq	%r12
+000000000000c3bb	popq	%r13
+000000000000c3bd	popq	%r14
+000000000000c3bf	popq	%r15
+000000000000c3c1	popq	%rbp
+000000000000c3c2	retq
+000000000000c3c3	nop
+__ZN35MaudioShDrRayUsbInterfaceAsyncWrite19SetAlternateSettingEt:
+000000000000dfec	pushq	%rbp
+000000000000dfed	movq	%rsp, %rbp
+000000000000dff0	pushq	%r15
+000000000000dff2	pushq	%r14
+000000000000dff4	pushq	%r12
+000000000000dff6	pushq	%rbx
+000000000000dff7	subq	$0x10, %rsp
+000000000000dffb	movl	%esi, %r14d
+000000000000dffe	movq	%rdi, %rbx
+000000000000e001	movw	$0x0, 0x130(%rbx)
+000000000000e00a	movw	$0x0, 0x12c(%rbx)
+000000000000e013	movq	0x220(%rbx), %rdi
+000000000000e01a	testq	%rdi, %rdi
+000000000000e01d	je	0xe024
+000000000000e01f	callq	__ZN38MaudioShDrRayUsbInterfaceAsyncFeedback14UsbPipeReleaseEv ## MaudioShDrRayUsbInterfaceAsyncFeedback::UsbPipeRelease()
+000000000000e024	movzwl	%r14w, %esi
+000000000000e028	movq	%rbx, %rdi
+000000000000e02b	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+000000000000e030	movl	%eax, %r15d
+000000000000e033	testl	%r15d, %r15d
+000000000000e036	jne	0xe0d2
+000000000000e03c	testw	%r14w, %r14w
+000000000000e040	je	0xe0d2
+000000000000e046	movb	$0x1, -0x28(%rbp)
+000000000000e04a	movw	$0xffff, -0x26(%rbp)    ## imm = 0xFFFF
+000000000000e050	movb	$-0x1, -0x24(%rbp)
+000000000000e054	movb	$0x0, -0x27(%rbp)
+000000000000e058	movq	0x88(%rbx), %rdi
+000000000000e05f	movq	(%rdi), %rax
+000000000000e062	leaq	-0x28(%rbp), %rdx
+000000000000e066	xorl	%esi, %esi
+000000000000e068	callq	*0x880(%rax)
+000000000000e06e	movl	$0xe00002bc, %r12d      ## imm = 0xE00002BC
+000000000000e074	movq	%rax, 0xc0(%rbx)
+000000000000e07b	testq	%rax, %rax
+000000000000e07e	je	0xe0dc
+000000000000e080	movq	(%rax), %rcx
+000000000000e083	movq	%rax, %rdi
+000000000000e086	callq	*0x20(%rcx)
+000000000000e089	movb	$0x1, -0x28(%rbp)
+000000000000e08d	movw	$0xffff, -0x26(%rbp)    ## imm = 0xFFFF
+000000000000e093	movb	$-0x1, -0x24(%rbp)
+000000000000e097	leaq	-0x28(%rbp), %rdx
+000000000000e09b	movb	$0x1, -0x27(%rbp)
+000000000000e09f	movq	0x88(%rbx), %rdi
+000000000000e0a6	movq	(%rdi), %rax
+000000000000e0a9	xorl	%esi, %esi
+000000000000e0ab	callq	*0x880(%rax)
+000000000000e0b1	testq	%rax, %rax
+000000000000e0b4	je	0xe0dc
+000000000000e0b6	movq	0x220(%rbx), %rdi
+000000000000e0bd	testq	%rdi, %rdi
+000000000000e0c0	je	0xe0ca
+000000000000e0c2	movq	%rax, %rsi
+000000000000e0c5	callq	__ZN38MaudioShDrRayUsbInterfaceAsyncFeedback13UsbPipeRetainEP9IOUSBPipe ## MaudioShDrRayUsbInterfaceAsyncFeedback::UsbPipeRetain(IOUSBPipe*)
+000000000000e0ca	movw	%r14w, 0x130(%rbx)
+000000000000e0d2	xorl	%eax, %eax
+000000000000e0d4	testl	%r15d, %r15d
+000000000000e0d7	movl	%r15d, %r12d
+000000000000e0da	je	0xe107
+000000000000e0dc	movq	0x220(%rbx), %rdi
+000000000000e0e3	testq	%rdi, %rdi
+000000000000e0e6	je	0xe0ed
+000000000000e0e8	callq	__ZN38MaudioShDrRayUsbInterfaceAsyncFeedback14UsbPipeReleaseEv ## MaudioShDrRayUsbInterfaceAsyncFeedback::UsbPipeRelease()
+000000000000e0ed	movq	%rbx, %rdi
+000000000000e0f0	xorl	%esi, %esi
+000000000000e0f2	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+000000000000e0f7	testl	%eax, %eax
+000000000000e0f9	jne	0xe104
+000000000000e0fb	movw	$0x0, 0x130(%rbx)
+000000000000e104	movl	%r12d, %eax
+000000000000e107	addq	$0x10, %rsp
+000000000000e10b	popq	%rbx
+000000000000e10c	popq	%r12
+000000000000e10e	popq	%r14
+000000000000e110	popq	%r15
+000000000000e112	popq	%rbp
+000000000000e113	retq
+__ZN38MaudioShDrRayUsbInterfaceAdaptiveWrite19SetAlternateSettingEt:
+000000000000eccc	pushq	%rbp
+000000000000eccd	movq	%rsp, %rbp
+000000000000ecd0	pushq	%r15
+000000000000ecd2	pushq	%r14
+000000000000ecd4	pushq	%r12
+000000000000ecd6	pushq	%rbx
+000000000000ecd7	subq	$0x10, %rsp
+000000000000ecdb	movl	%esi, %r14d
+000000000000ecde	movq	%rdi, %rbx
+000000000000ece1	movw	$0x0, 0x130(%rbx)
+000000000000ecea	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+000000000000ecef	movl	%eax, %r15d
+000000000000ecf2	testl	%r15d, %r15d
+000000000000ecf5	jne	0xed4f
+000000000000ecf7	testw	%r14w, %r14w
+000000000000ecfb	je	0xed4f
+000000000000ecfd	movb	$0x1, -0x28(%rbp)
+000000000000ed01	movw	$0xffff, -0x26(%rbp)    ## imm = 0xFFFF
+000000000000ed07	movb	$-0x1, -0x24(%rbp)
+000000000000ed0b	cmpl	$0x0, 0x108(%rbx)
+000000000000ed12	setne	-0x27(%rbp)
+000000000000ed16	movq	0x88(%rbx), %rdi
+000000000000ed1d	movq	(%rdi), %rax
+000000000000ed20	leaq	-0x28(%rbp), %rdx
+000000000000ed24	xorl	%esi, %esi
+000000000000ed26	callq	*0x880(%rax)
+000000000000ed2c	movl	$0xe00002bc, %r12d      ## imm = 0xE00002BC
+000000000000ed32	movq	%rax, 0xc0(%rbx)
+000000000000ed39	testq	%rax, %rax
+000000000000ed3c	je	0xed59
+000000000000ed3e	movq	(%rax), %rcx
+000000000000ed41	movq	%rax, %rdi
+000000000000ed44	callq	*0x20(%rcx)
+000000000000ed47	movw	%r14w, 0x130(%rbx)
+000000000000ed4f	xorl	%eax, %eax
+000000000000ed51	testl	%r15d, %r15d
+000000000000ed54	movl	%r15d, %r12d
+000000000000ed57	je	0xed73
+000000000000ed59	movq	%rbx, %rdi
+000000000000ed5c	xorl	%esi, %esi
+000000000000ed5e	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+000000000000ed63	testl	%eax, %eax
+000000000000ed65	jne	0xed70
+000000000000ed67	movw	$0x0, 0x130(%rbx)
+000000000000ed70	movl	%r12d, %eax
+000000000000ed73	addq	$0x10, %rsp
+000000000000ed77	popq	%rbx
+000000000000ed78	popq	%r12
+000000000000ed7a	popq	%r14
+000000000000ed7c	popq	%r15
+000000000000ed7e	popq	%rbp
+000000000000ed7f	retq
+__ZN37MaudioShDrRayUsbInterfaceAdaptiveRead19SetAlternateSettingEt:
+000000000000f6dc	pushq	%rbp
+000000000000f6dd	movq	%rsp, %rbp
+000000000000f6e0	pushq	%r15
+000000000000f6e2	pushq	%r14
+000000000000f6e4	pushq	%r12
+000000000000f6e6	pushq	%rbx
+000000000000f6e7	subq	$0x10, %rsp
+000000000000f6eb	movl	%esi, %r14d
+000000000000f6ee	movq	%rdi, %rbx
+000000000000f6f1	movw	$0x0, 0x130(%rbx)
+000000000000f6fa	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+000000000000f6ff	movl	%eax, %r15d
+000000000000f702	testl	%r15d, %r15d
+000000000000f705	jne	0xf75f
+000000000000f707	testw	%r14w, %r14w
+000000000000f70b	je	0xf75f
+000000000000f70d	movb	$0x1, -0x28(%rbp)
+000000000000f711	movw	$0xffff, -0x26(%rbp)    ## imm = 0xFFFF
+000000000000f717	movb	$-0x1, -0x24(%rbp)
+000000000000f71b	cmpl	$0x0, 0x108(%rbx)
+000000000000f722	setne	-0x27(%rbp)
+000000000000f726	movq	0x88(%rbx), %rdi
+000000000000f72d	movq	(%rdi), %rax
+000000000000f730	leaq	-0x28(%rbp), %rdx
+000000000000f734	xorl	%esi, %esi
+000000000000f736	callq	*0x880(%rax)
+000000000000f73c	movl	$0xe00002bc, %r12d      ## imm = 0xE00002BC
+000000000000f742	movq	%rax, 0xc0(%rbx)
+000000000000f749	testq	%rax, %rax
+000000000000f74c	je	0xf769
+000000000000f74e	movq	(%rax), %rcx
+000000000000f751	movq	%rax, %rdi
+000000000000f754	callq	*0x20(%rcx)
+000000000000f757	movw	%r14w, 0x130(%rbx)
+000000000000f75f	xorl	%eax, %eax
+000000000000f761	testl	%r15d, %r15d
+000000000000f764	movl	%r15d, %r12d
+000000000000f767	je	0xf783
+000000000000f769	movq	%rbx, %rdi
+000000000000f76c	xorl	%esi, %esi
+000000000000f76e	callq	__ZN25MaudioShDrRayUsbInterface21SetAlternateInterfaceEj ## MaudioShDrRayUsbInterface::SetAlternateInterface(unsigned int)
+000000000000f773	testl	%eax, %eax
+000000000000f775	jne	0xf780
+000000000000f777	movw	$0x0, 0x130(%rbx)
+000000000000f780	movl	%r12d, %eax
+000000000000f783	addq	$0x10, %rsp
+000000000000f787	popq	%rbx
+000000000000f788	popq	%r12
+000000000000f78a	popq	%r14
+000000000000f78c	popq	%r15
+000000000000f78e	popq	%rbp
+000000000000f78f	retq

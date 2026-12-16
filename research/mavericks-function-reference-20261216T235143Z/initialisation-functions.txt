@@ -1,0 +1,318 @@
+__ZN22MaudioShDrRayUsbDevice12initHardwareEP9IOService:
+0000000000004da4	pushq	%rbp
+0000000000004da5	movq	%rsp, %rbp
+0000000000004da8	pushq	%r14
+0000000000004daa	pushq	%rbx
+0000000000004dab	subq	$0x10, %rsp
+0000000000004daf	movq	%rdi, %rbx
+0000000000004db2	movq	0x192e7(%rip), %rax
+0000000000004db9	callq	*0x960(%rax)
+0000000000004dbf	movl	$0xe00002bc, %r14d      ## imm = 0xE00002BC
+0000000000004dc5	testb	%al, %al
+0000000000004dc7	je	0x4f82
+0000000000004dcd	movq	0xe0(%rbx), %rdi
+0000000000004dd4	testq	%rdi, %rdi
+0000000000004dd7	je	0x4e90
+0000000000004ddd	movq	(%rdi), %rax
+0000000000004de0	callq	*0x8f8(%rax)
+0000000000004de6	cmpw	$0x4000, %ax            ## imm = 0x4000
+0000000000004dea	jne	0x4e0b
+0000000000004dec	movq	(%rbx), %rax
+0000000000004def	leaq	0xc984(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Academic11.5.0"
+0000000000004df6	movq	%rbx, %rdi
+0000000000004df9	callq	*0x958(%rax)
+0000000000004dff	movq	(%rbx), %rax
+0000000000004e02	leaq	0xc992(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Academic"
+0000000000004e09	jmp	0x4e87
+0000000000004e0b	movq	0xe0(%rbx), %rdi
+0000000000004e12	testq	%rdi, %rdi
+0000000000004e15	je	0x4e6a
+0000000000004e17	movq	(%rdi), %rax
+0000000000004e1a	callq	*0x920(%rax)
+0000000000004e20	cmpb	$0x1, %al
+0000000000004e22	jne	0x4e43
+0000000000004e24	movq	(%rbx), %rax
+0000000000004e27	leaq	0xc9b3(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Mini11.5.0"
+0000000000004e2e	movq	%rbx, %rdi
+0000000000004e31	callq	*0x958(%rax)
+0000000000004e37	movq	(%rbx), %rax
+0000000000004e3a	leaq	0xc9bd(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Mini"
+0000000000004e41	jmp	0x4e87
+0000000000004e43	movzbl	%al, %eax
+0000000000004e46	cmpl	$0x2, %eax
+0000000000004e49	jne	0x4e6a
+0000000000004e4b	movq	(%rbx), %rax
+0000000000004e4e	leaq	0xc9c0(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Micro11.5.0"
+0000000000004e55	movq	%rbx, %rdi
+0000000000004e58	callq	*0x958(%rax)
+0000000000004e5e	movq	(%rbx), %rax
+0000000000004e61	leaq	0xc9cb(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Micro"
+0000000000004e68	jmp	0x4e87
+0000000000004e6a	movq	(%rbx), %rax
+0000000000004e6d	leaq	0xc942(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 11.5.0"
+0000000000004e74	movq	%rbx, %rdi
+0000000000004e77	callq	*0x958(%rax)
+0000000000004e7d	movq	(%rbx), %rax
+0000000000004e80	leaq	0xc948(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2"
+0000000000004e87	movq	%rbx, %rdi
+0000000000004e8a	callq	*0x960(%rax)
+0000000000004e90	movq	(%rbx), %rax
+0000000000004e93	leaq	0xc9b1(%rip), %rsi      ## literal pool for: "Digidesign"
+0000000000004e9a	movq	%rbx, %rdi
+0000000000004e9d	callq	*0x968(%rax)
+0000000000004ea3	movq	(%rbx), %rax
+0000000000004ea6	movq	%rbx, %rdi
+0000000000004ea9	movl	$0x1, %esi
+0000000000004eae	xorl	%edx, %edx
+0000000000004eb0	callq	*0xa30(%rax)
+0000000000004eb6	movl	%eax, %r14d
+0000000000004eb9	testl	%r14d, %r14d
+0000000000004ebc	jne	0x4f78
+0000000000004ec2	leaq	-0x18(%rbp), %r14
+0000000000004ec6	movq	%r14, %rdi
+0000000000004ec9	xorl	%esi, %esi
+0000000000004ecb	movl	$0x8, %edx
+0000000000004ed0	callq	_memset
+0000000000004ed5	movabsq	$-0xfffeffff, %rax      ## imm = 0xFFFFFFFF00010001
+0000000000004edf	movq	%rax, -0x18(%rbp)
+0000000000004ee3	movq	0xe0(%rbx), %rdi
+0000000000004eea	movq	(%rdi), %rax
+0000000000004eed	xorl	%esi, %esi
+0000000000004eef	movq	%r14, %rdx
+0000000000004ef2	callq	*0x898(%rax)
+0000000000004ef8	movl	$0xe00002bc, %r14d      ## imm = 0xE00002BC
+0000000000004efe	movq	%rax, 0xe8(%rbx)
+0000000000004f05	testq	%rax, %rax
+0000000000004f08	je	0x4f78
+0000000000004f0a	movq	(%rax), %rcx
+0000000000004f0d	movq	%rax, %rdi
+0000000000004f10	callq	*0x20(%rcx)
+0000000000004f13	movl	$0x0, 0xf8(%rbx)
+0000000000004f1d	movq	0xe8(%rbx), %rdi
+0000000000004f24	movq	(%rdi), %rax
+0000000000004f27	leaq	0xc928(%rip), %rsi      ## literal pool for: "bcdDevice"
+0000000000004f2e	callq	*0x2b8(%rax)
+0000000000004f34	testq	%rax, %rax
+0000000000004f37	je	0x4f78
+0000000000004f39	movq	0x19140(%rip), %rcx
+0000000000004f40	movq	(%rcx), %rsi
+0000000000004f43	movq	%rax, %rdi
+0000000000004f46	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+0000000000004f4b	testq	%rax, %rax
+0000000000004f4e	je	0x4f62
+0000000000004f50	movq	(%rax), %rcx
+0000000000004f53	movq	%rax, %rdi
+0000000000004f56	callq	*0x148(%rcx)
+0000000000004f5c	movl	%eax, 0xf8(%rbx)
+0000000000004f62	movq	(%rbx), %rax
+0000000000004f65	movq	%rbx, %rdi
+0000000000004f68	xorl	%esi, %esi
+0000000000004f6a	callq	*0xa38(%rax)
+0000000000004f70	movl	%eax, %r14d
+0000000000004f73	testl	%r14d, %r14d
+0000000000004f76	je	0x4f91
+0000000000004f78	movq	%rbx, %rdi
+0000000000004f7b	xorl	%esi, %esi
+0000000000004f7d	callq	__ZN22MaudioShDrRayUsbDevice17FirmwareHandshakeEb ## MaudioShDrRayUsbDevice::FirmwareHandshake(bool)
+0000000000004f82	testl	%r14d, %r14d
+0000000000004f85	sete	%al
+0000000000004f88	addq	$0x10, %rsp
+0000000000004f8c	popq	%rbx
+0000000000004f8d	popq	%r14
+0000000000004f8f	popq	%rbp
+0000000000004f90	retq
+0000000000004f91	movq	(%rbx), %rax
+0000000000004f94	movq	%rbx, %rdi
+0000000000004f97	movl	$0x6, %esi
+0000000000004f9c	callq	*0xa38(%rax)
+0000000000004fa2	movl	%eax, %r14d
+0000000000004fa5	movq	%rbx, %rdi
+0000000000004fa8	xorl	%esi, %esi
+0000000000004faa	callq	__ZN22MaudioShDrRayUsbDevice17FirmwareHandshakeEb ## MaudioShDrRayUsbDevice::FirmwareHandshake(bool)
+0000000000004faf	testl	%r14d, %r14d
+0000000000004fb2	jne	0x4f82
+0000000000004fb4	movq	(%rbx), %rax
+0000000000004fb7	movq	%rbx, %rdi
+0000000000004fba	callq	*0xa20(%rax)
+0000000000004fc0	movl	%eax, %r14d
+0000000000004fc3	jmp	0x4f82
+0000000000004fc5	nop
+__ZN22MaudioShDrRayUsbEngine12initHardwareEP9IOService:
+00000000000065e6	pushq	%rbp
+00000000000065e7	movq	%rsp, %rbp
+00000000000065ea	pushq	%r14
+00000000000065ec	pushq	%rbx
+00000000000065ed	movq	%rdi, %r14
+00000000000065f0	movq	0x17ab1(%rip), %rax
+00000000000065f7	callq	*0x9f0(%rax)
+00000000000065fd	movb	%al, %bl
+00000000000065ff	testb	%bl, %bl
+0000000000006601	je	0x663e
+0000000000006603	leaq	__ZN22MaudioShDrRayUsbEngine14StartTimerProcEP8OSObjectP18IOTimerEventSource(%rip), %rsi ## MaudioShDrRayUsbEngine::StartTimerProc(OSObject*, IOTimerEventSource*)
+000000000000660a	movq	%r14, %rdi
+000000000000660d	callq	__ZN18IOTimerEventSource16timerEventSourceEP8OSObjectPFvS1_PS_E
+0000000000006612	movq	%rax, 0x170(%r14)
+0000000000006619	xorb	%cl, %cl
+000000000000661b	testq	%rax, %rax
+000000000000661e	je	0x6640
+0000000000006620	movq	$0x0, 0x160(%r14)
+000000000000662b	movq	0xc0(%r14), %rdi
+0000000000006632	movq	(%rdi), %rcx
+0000000000006635	movq	%rax, %rsi
+0000000000006638	callq	*0x140(%rcx)
+000000000000663e	movb	%bl, %cl
+0000000000006640	movb	%cl, %al
+0000000000006642	popq	%rbx
+0000000000006643	popq	%r14
+0000000000006645	popq	%rbp
+0000000000006646	retq
+0000000000006647	nop
+__ZN9RayEngine12initHardwareEP9IOService:
+000000000000b64c	pushq	%rbp
+000000000000b64d	movq	%rsp, %rbp
+000000000000b650	pushq	%r15
+000000000000b652	pushq	%r14
+000000000000b654	pushq	%rbx
+000000000000b655	subq	$0x58, %rsp
+000000000000b659	movq	%rdi, %r14
+000000000000b65c	leaq	__ZTV22MaudioShDrRayUsbEngine(%rip), %rax ## vtable for MaudioShDrRayUsbEngine
+000000000000b663	callq	*0x9f0(%rax)
+000000000000b669	testb	%al, %al
+000000000000b66b	je	0xb85f
+000000000000b671	movq	(%r14), %rax
+000000000000b674	leaq	0x65c4(%rip), %rsi      ## literal pool for: "idProduct"
+000000000000b67b	movq	%r14, %rdi
+000000000000b67e	callq	*0x2b8(%rax)
+000000000000b684	testq	%rax, %rax
+000000000000b687	je	0xb6ba
+000000000000b689	movq	0x129f0(%rip), %rcx
+000000000000b690	movq	(%rcx), %rsi
+000000000000b693	movq	%rax, %rdi
+000000000000b696	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+000000000000b69b	movq	(%rax), %rcx
+000000000000b69e	movq	%rax, %rdi
+000000000000b6a1	callq	*0x148(%rcx)
+000000000000b6a7	cmpl	$0x4000, %eax           ## imm = 0x4000
+000000000000b6ac	jne	0xb6ba
+000000000000b6ae	movq	(%r14), %rax
+000000000000b6b1	leaq	0x60e3(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Academic"
+000000000000b6b8	jmp	0xb6f6
+000000000000b6ba	movq	0x118(%r14), %rdi
+000000000000b6c1	callq	__ZN22MaudioShDrRayUsbDevice13RayDeviceTypeEv ## MaudioShDrRayUsbDevice::RayDeviceType()
+000000000000b6c6	cmpl	$0x2, %eax
+000000000000b6c9	je	0xb6dc
+000000000000b6cb	cmpl	$0x1, %eax
+000000000000b6ce	jne	0xb6e8
+000000000000b6d0	movq	(%r14), %rax
+000000000000b6d3	leaq	0x6124(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Mini"
+000000000000b6da	jmp	0xb6f6
+000000000000b6dc	movq	(%r14), %rax
+000000000000b6df	leaq	0x614d(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2 Micro"
+000000000000b6e6	jmp	0xb6f6
+000000000000b6e8	testl	%eax, %eax
+000000000000b6ea	jne	0xb6ff
+000000000000b6ec	movq	(%r14), %rax
+000000000000b6ef	leaq	0x60d9(%rip), %rsi      ## literal pool for: "Digidesign Mbox 2"
+000000000000b6f6	movq	%r14, %rdi
+000000000000b6f9	callq	*0x9f8(%rax)
+000000000000b6ff	movq	(%r14), %rax
+000000000000b702	leaq	0x6540(%rip), %rsi      ## literal pool for: "IOAudioStreamSampleFormatByteOrder"
+000000000000b709	leaq	0x655c(%rip), %rdx      ## literal pool for: "Little Endian"
+000000000000b710	movq	%r14, %rdi
+000000000000b713	callq	*0x270(%rax)
+000000000000b719	movq	(%r14), %rax
+000000000000b71c	movq	%r14, %rdi
+000000000000b71f	callq	*0xcf0(%rax)
+000000000000b725	movl	%eax, %ebx
+000000000000b727	testl	%ebx, %ebx
+000000000000b729	jne	0xb735
+000000000000b72b	movq	%r14, %rdi
+000000000000b72e	callq	__ZN9RayEngine13CreateStreamsEv ## RayEngine::CreateStreams()
+000000000000b733	movl	%eax, %ebx
+000000000000b735	movq	(%r14), %rax
+000000000000b738	movq	%r14, %rdi
+000000000000b73b	callq	*0xa50(%rax)
+000000000000b741	movq	(%r14), %rax
+000000000000b744	movq	%r14, %rdi
+000000000000b747	callq	*0xb00(%rax)
+000000000000b74d	movl	$0xe00002bc, %r15d      ## imm = 0xE00002BC
+000000000000b753	movq	0xe0(%r14), %rdi
+000000000000b75a	testq	%rdi, %rdi
+000000000000b75d	cmovel	%r15d, %ebx
+000000000000b761	testl	%ebx, %ebx
+000000000000b763	jne	0xb7a0
+000000000000b765	movq	(%rdi), %rax
+000000000000b768	xorl	%esi, %esi
+000000000000b76a	callq	*0x1f8(%rax)
+000000000000b770	leaq	__ZN9RayStream9metaClassE(%rip), %rcx ## RayStream::metaClass
+000000000000b777	movq	(%rcx), %rsi
+000000000000b77a	movq	%rax, %rdi
+000000000000b77d	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+000000000000b782	testq	%rax, %rax
+000000000000b785	movl	$0xe00002bc, %ebx       ## imm = 0xE00002BC
+000000000000b78a	je	0xb7a0
+000000000000b78c	movq	(%r14), %rax
+000000000000b78f	leaq	-0x40(%rbp), %rdx
+000000000000b793	movq	%r14, %rdi
+000000000000b796	xorl	%esi, %esi
+000000000000b798	callq	*0xc28(%rax)
+000000000000b79e	movl	%eax, %ebx
+000000000000b7a0	movq	0xd0(%r14), %rdi
+000000000000b7a7	testq	%rdi, %rdi
+000000000000b7aa	cmovel	%r15d, %ebx
+000000000000b7ae	testl	%ebx, %ebx
+000000000000b7b0	jne	0xb83a
+000000000000b7b6	movq	(%rdi), %rax
+000000000000b7b9	xorl	%esi, %esi
+000000000000b7bb	callq	*0x1f8(%rax)
+000000000000b7c1	leaq	__ZN9RayStream9metaClassE(%rip), %rcx ## RayStream::metaClass
+000000000000b7c8	movq	(%rcx), %rsi
+000000000000b7cb	movq	%rax, %rdi
+000000000000b7ce	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+000000000000b7d3	movl	$0xe00002bc, %ebx       ## imm = 0xE00002BC
+000000000000b7d8	testq	%rax, %rax
+000000000000b7db	je	0xb83a
+000000000000b7dd	movq	(%r14), %rax
+000000000000b7e0	leaq	-0x68(%rbp), %rdx
+000000000000b7e4	movq	%r14, %rdi
+000000000000b7e7	movl	$0x1, %esi
+000000000000b7ec	callq	*0xc28(%rax)
+000000000000b7f2	movl	%eax, %ebx
+000000000000b7f4	testl	%ebx, %ebx
+000000000000b7f6	jne	0xb83a
+000000000000b7f8	movq	(%r14), %rax
+000000000000b7fb	leaq	-0x70(%rbp), %rsi
+000000000000b7ff	movq	%r14, %rdi
+000000000000b802	callq	*0xc88(%rax)
+000000000000b808	movl	%eax, %ebx
+000000000000b80a	testl	%ebx, %ebx
+000000000000b80c	jne	0xb83a
+000000000000b80e	movq	(%r14), %rax
+000000000000b811	leaq	-0x40(%rbp), %rsi
+000000000000b815	leaq	-0x68(%rbp), %rdx
+000000000000b819	leaq	-0x70(%rbp), %rcx
+000000000000b81d	movq	%r14, %rdi
+000000000000b820	callq	*0xc80(%rax)
+000000000000b826	movl	%eax, %ebx
+000000000000b828	testl	%ebx, %ebx
+000000000000b82a	jne	0xb83a
+000000000000b82c	movq	(%r14), %rax
+000000000000b82f	movq	%r14, %rdi
+000000000000b832	callq	*0xc10(%rax)
+000000000000b838	movl	%eax, %ebx
+000000000000b83a	movq	%r14, %rdi
+000000000000b83d	callq	__ZN9RayEngine14CreateControlsEv ## RayEngine::CreateControls()
+000000000000b842	movq	(%r14), %rax
+000000000000b845	movq	%r14, %rdi
+000000000000b848	callq	*0xb08(%rax)
+000000000000b84e	movq	(%r14), %rax
+000000000000b851	movq	%r14, %rdi
+000000000000b854	callq	*0xa58(%rax)
+000000000000b85a	testl	%ebx, %ebx
+000000000000b85c	sete	%al
+000000000000b85f	addq	$0x58, %rsp
+000000000000b863	popq	%rbx
+000000000000b864	popq	%r14
+000000000000b866	popq	%r15
+000000000000b868	popq	%rbp
+000000000000b869	retq

@@ -1,0 +1,79 @@
+__ZN22MaudioShDrRayUsbEngine27ReleaseStreamsAndInterfacesEv:
+00000000000066b8	pushq	%rbp
+00000000000066b9	movq	%rsp, %rbp
+00000000000066bc	pushq	%r15
+00000000000066be	pushq	%r14
+00000000000066c0	pushq	%rbx
+00000000000066c1	pushq	%rax
+00000000000066c2	movq	%rdi, %r14
+00000000000066c5	movq	0x120(%r14), %rdi
+00000000000066cc	testq	%rdi, %rdi
+00000000000066cf	je	0x673e
+00000000000066d1	callq	__ZN20OSCollectionIterator14withCollectionEPK12OSCollection
+00000000000066d6	movq	%rax, %rbx
+00000000000066d9	testq	%rbx, %rbx
+00000000000066dc	je	0x6723
+00000000000066de	movq	(%rbx), %rax
+00000000000066e1	movq	%rbx, %rdi
+00000000000066e4	callq	*0x128(%rax)
+00000000000066ea	leaq	__ZN32MaudioShDrRayUsbInterfaceService9metaClassE(%rip), %rcx ## MaudioShDrRayUsbInterfaceService::metaClass
+00000000000066f1	movq	(%rcx), %r15
+00000000000066f4	jmp	0x670a
+00000000000066f6	movq	%rax, %rdi
+00000000000066f9	callq	__ZN32MaudioShDrRayUsbInterfaceService15StopUsingEngineEv ## MaudioShDrRayUsbInterfaceService::StopUsingEngine()
+00000000000066fe	movq	(%rbx), %rax
+0000000000006701	movq	%rbx, %rdi
+0000000000006704	callq	*0x128(%rax)
+000000000000670a	movq	%rax, %rdi
+000000000000670d	movq	%r15, %rsi
+0000000000006710	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+0000000000006715	testq	%rax, %rax
+0000000000006718	jne	0x66f6
+000000000000671a	movq	(%rbx), %rax
+000000000000671d	movq	%rbx, %rdi
+0000000000006720	callq	*0x28(%rax)
+0000000000006723	movq	0x120(%r14), %rdi
+000000000000672a	movq	(%rdi), %rax
+000000000000672d	callq	*0x158(%rax)
+0000000000006733	movq	$0x0, 0x120(%r14)
+000000000000673e	movq	0x128(%r14), %rdi
+0000000000006745	testq	%rdi, %rdi
+0000000000006748	je	0x67c9
+000000000000674a	callq	__ZN20OSCollectionIterator14withCollectionEPK12OSCollection
+000000000000674f	movq	%rax, %rbx
+0000000000006752	testq	%rbx, %rbx
+0000000000006755	je	0x67ae
+0000000000006757	movq	(%rbx), %rax
+000000000000675a	movq	%rbx, %rdi
+000000000000675d	callq	*0x118(%rax)
+0000000000006763	movq	(%rbx), %rax
+0000000000006766	movq	%rbx, %rdi
+0000000000006769	callq	*0x128(%rax)
+000000000000676f	leaq	__ZN22MaudioShDrRayUsbStream9metaClassE(%rip), %rcx ## MaudioShDrRayUsbStream::metaClass
+0000000000006776	movq	(%rcx), %r15
+0000000000006779	jmp	0x6795
+000000000000677b	movq	(%rax), %rcx
+000000000000677e	movq	%rax, %rdi
+0000000000006781	xorl	%esi, %esi
+0000000000006783	callq	*0x600(%rcx)
+0000000000006789	movq	(%rbx), %rax
+000000000000678c	movq	%rbx, %rdi
+000000000000678f	callq	*0x128(%rax)
+0000000000006795	movq	%rax, %rdi
+0000000000006798	movq	%r15, %rsi
+000000000000679b	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+00000000000067a0	testq	%rax, %rax
+00000000000067a3	jne	0x677b
+00000000000067a5	movq	(%rbx), %rax
+00000000000067a8	movq	%rbx, %rdi
+00000000000067ab	callq	*0x28(%rax)
+00000000000067ae	movq	0x128(%r14), %rdi
+00000000000067b5	movq	(%rdi), %rax
+00000000000067b8	callq	*0x158(%rax)
+00000000000067be	movq	$0x0, 0x128(%r14)
+00000000000067c9	addq	$0x8, %rsp
+00000000000067cd	popq	%rbx
+00000000000067ce	popq	%r14
+00000000000067d0	popq	%r15
+00000000000067d2	popq	%rbp
+00000000000067d3	retq

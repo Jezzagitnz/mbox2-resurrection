@@ -1,0 +1,142 @@
+__ZN9RayEngine13CreateStreamsEv:
+000000000000b86a	pushq	%rbp
+000000000000b86b	movq	%rsp, %rbp
+000000000000b86e	pushq	%r15
+000000000000b870	pushq	%r14
+000000000000b872	pushq	%r13
+000000000000b874	pushq	%r12
+000000000000b876	pushq	%rbx
+000000000000b877	subq	$0x18, %rsp
+000000000000b87b	movq	%rdi, %r12
+000000000000b87e	movl	$0x1c0, %edi            ## imm = 0x1C0
+000000000000b883	callq	__ZN8OSObjectnwEm
+000000000000b888	movq	%rax, %rbx
+000000000000b88b	movq	%rbx, %rdi
+000000000000b88e	callq	__ZN9RayStreamC1Ev      ## RayStream::RayStream()
+000000000000b893	movl	$0xe00002bd, %r14d      ## imm = 0xE00002BD
+000000000000b899	testq	%rbx, %rbx
+000000000000b89c	movl	%r14d, %r13d
+000000000000b89f	je	0xb8f2
+000000000000b8a1	movq	(%rbx), %rax
+000000000000b8a4	xorl	%r15d, %r15d
+000000000000b8a7	movq	%rbx, %rdi
+000000000000b8aa	movq	%r12, %rsi
+000000000000b8ad	xorl	%edx, %edx
+000000000000b8af	callq	*0xba8(%rax)
+000000000000b8b5	movl	$0xe00002bc, %r13d      ## imm = 0xE00002BC
+000000000000b8bb	testb	%al, %al
+000000000000b8bd	cmovnel	%r15d, %r13d
+000000000000b8c1	je	0xb8f2
+000000000000b8c3	movq	(%r12), %rax
+000000000000b8c7	movq	%r12, %rdi
+000000000000b8ca	movq	%rbx, %rsi
+000000000000b8cd	callq	*0xc40(%rax)
+000000000000b8d3	movl	%eax, %r13d
+000000000000b8d6	testl	%r13d, %r13d
+000000000000b8d9	jne	0xb8f2
+000000000000b8db	movq	0x128(%r12), %rdi
+000000000000b8e3	movq	(%rdi), %rax
+000000000000b8e6	movq	%rbx, %rsi
+000000000000b8e9	callq	*0x1b8(%rax)
+000000000000b8ef	xorl	%r13d, %r13d
+000000000000b8f2	movq	%r12, %r15
+000000000000b8f5	movq	%rbx, -0x40(%rbp)
+000000000000b8f9	movl	$0x1c0, %edi            ## imm = 0x1C0
+000000000000b8fe	callq	__ZN8OSObjectnwEm
+000000000000b903	movq	%rax, %rbx
+000000000000b906	movq	%rbx, -0x38(%rbp)
+000000000000b90a	movq	%rbx, %rdi
+000000000000b90d	callq	__ZN9RayStreamC1Ev      ## RayStream::RayStream()
+000000000000b912	testq	%rbx, %rbx
+000000000000b915	je	0xba38
+000000000000b91b	movq	-0x38(%rbp), %rdi
+000000000000b91f	movq	(%rdi), %rax
+000000000000b922	movq	%r15, %rsi
+000000000000b925	movl	$0x1, %edx
+000000000000b92a	callq	*0xba8(%rax)
+000000000000b930	movl	$0xe00002bc, %r14d      ## imm = 0xE00002BC
+000000000000b936	testb	%al, %al
+000000000000b938	cmovnel	%r13d, %r14d
+000000000000b93c	testl	%r14d, %r14d
+000000000000b93f	jne	0xba38
+000000000000b945	movq	%r15, %rdi
+000000000000b948	movq	(%rdi), %rax
+000000000000b94b	movq	-0x38(%rbp), %rsi
+000000000000b94f	callq	*0xc40(%rax)
+000000000000b955	movl	%eax, %r14d
+000000000000b958	testl	%r14d, %r14d
+000000000000b95b	jne	0xba38
+000000000000b961	movq	0x128(%r15), %rdi
+000000000000b968	movq	(%rdi), %rax
+000000000000b96b	movq	-0x38(%rbp), %rsi
+000000000000b96f	callq	*0x1b8(%rax)
+000000000000b975	movb	$-0x1, %al
+000000000000b977	leaq	0x12136(%rip), %r12
+000000000000b97e	incb	%al
+000000000000b980	cmpb	$0x3, %al
+000000000000b982	ja	0xba0a
+000000000000b988	movb	%al, -0x29(%rbp)
+000000000000b98b	cmpl	$0x0, (%r12)
+000000000000b990	movq	-0x38(%rbp), %rbx
+000000000000b994	cmoveq	-0x40(%rbp), %rbx
+000000000000b999	movzbl	-0x4(%r12), %esi
+000000000000b99f	movq	(%r15), %rax
+000000000000b9a2	movq	%r15, %rdi
+000000000000b9a5	callq	*0xd00(%rax)
+000000000000b9ab	movq	%rax, %r13
+000000000000b9ae	testq	%r13, %r13
+000000000000b9b1	movl	$0x0, %r14d
+000000000000b9b7	movl	$0xe00002bc, %eax       ## imm = 0xE00002BC
+000000000000b9bc	cmovel	%eax, %r14d
+000000000000b9c0	je	0xba38
+000000000000b9c2	movq	0x118(%r15), %rdi
+000000000000b9c9	callq	__ZN22MaudioShDrRayUsbDevice13RayDeviceTypeEv ## MaudioShDrRayUsbDevice::RayDeviceType()
+000000000000b9ce	testl	%eax, %eax
+000000000000b9d0	je	0xb9de
+000000000000b9d2	cmpb	$0x5, 0x28(%r13)
+000000000000b9d7	jne	0xb9de
+000000000000b9d9	movb	$0x1, 0x61(%r13)
+000000000000b9de	addq	$0xc, %r12
+000000000000b9e2	movq	(%rbx), %rax
+000000000000b9e5	movq	%rbx, %rdi
+000000000000b9e8	movq	%r13, %rsi
+000000000000b9eb	callq	*0xb18(%rax)
+000000000000b9f1	testb	%al, %al
+000000000000b9f3	movl	$0xe00002bc, %eax       ## imm = 0xE00002BC
+000000000000b9f8	cmovel	%eax, %r14d
+000000000000b9fc	testl	%r14d, %r14d
+000000000000b9ff	movb	-0x29(%rbp), %al
+000000000000ba02	je	0xb97e
+000000000000ba08	jmp	0xba38
+000000000000ba0a	movq	%r15, %rdi
+000000000000ba0d	movq	(%rdi), %rax
+000000000000ba10	movq	%rdi, %rbx
+000000000000ba13	movq	-0x40(%rbp), %rsi
+000000000000ba17	callq	*0xa00(%rax)
+000000000000ba1d	movl	%eax, %r14d
+000000000000ba20	testl	%r14d, %r14d
+000000000000ba23	jne	0xba38
+000000000000ba25	movq	%rbx, %rdi
+000000000000ba28	movq	(%rdi), %rax
+000000000000ba2b	movq	-0x38(%rbp), %rsi
+000000000000ba2f	callq	*0xa00(%rax)
+000000000000ba35	movl	%eax, %r14d
+000000000000ba38	movq	-0x40(%rbp), %rdi
+000000000000ba3c	testq	%rdi, %rdi
+000000000000ba3f	je	0xba47
+000000000000ba41	movq	(%rdi), %rax
+000000000000ba44	callq	*0x28(%rax)
+000000000000ba47	movq	-0x38(%rbp), %rdi
+000000000000ba4b	testq	%rdi, %rdi
+000000000000ba4e	je	0xba56
+000000000000ba50	movq	(%rdi), %rax
+000000000000ba53	callq	*0x28(%rax)
+000000000000ba56	movl	%r14d, %eax
+000000000000ba59	addq	$0x18, %rsp
+000000000000ba5d	popq	%rbx
+000000000000ba5e	popq	%r12
+000000000000ba60	popq	%r13
+000000000000ba62	popq	%r14
+000000000000ba64	popq	%r15
+000000000000ba66	popq	%rbp
+000000000000ba67	retq

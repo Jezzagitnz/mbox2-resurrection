@@ -1,0 +1,197 @@
+__ZN22MaudioShDrRayUsbStream26TransferToOutputInterfacesEPKvPvjj:
+00000000000098fe	pushq	%rbp
+00000000000098ff	movq	%rsp, %rbp
+0000000000009902	pushq	%r15
+0000000000009904	pushq	%r14
+0000000000009906	pushq	%r13
+0000000000009908	pushq	%r12
+000000000000990a	pushq	%rbx
+000000000000990b	subq	$0x48, %rsp
+000000000000990f	movl	%ecx, -0x50(%rbp)
+0000000000009912	movq	%rsi, -0x60(%rbp)
+0000000000009916	movq	%rdi, -0x40(%rbp)
+000000000000991a	movq	0x150(%rdi), %rdi
+0000000000009921	movl	$0xe00002bc, %eax       ## imm = 0xE00002BC
+0000000000009926	testq	%rdi, %rdi
+0000000000009929	je	0x9b9b
+000000000000992f	movl	%r8d, -0x58(%rbp)
+0000000000009933	callq	__ZN20OSCollectionIterator14withCollectionEPK12OSCollection
+0000000000009938	movq	%rax, %r15
+000000000000993b	movl	$0xe00002bc, %eax       ## imm = 0xE00002BC
+0000000000009940	movq	%r15, -0x68(%rbp)
+0000000000009944	testq	%r15, %r15
+0000000000009947	je	0x9b9b
+000000000000994d	movq	(%r15), %rax
+0000000000009950	movq	%r15, %rdi
+0000000000009953	callq	*0x118(%rax)
+0000000000009959	movq	(%r15), %rax
+000000000000995c	movq	%r15, %rdi
+000000000000995f	callq	*0x128(%rax)
+0000000000009965	leaq	__ZN32MaudioShDrRayUsbInterfaceService9metaClassE(%rip), %rcx ## MaudioShDrRayUsbInterfaceService::metaClass
+000000000000996c	movq	(%rcx), %r12
+000000000000996f	movq	%r12, -0x70(%rbp)
+0000000000009973	movq	%rax, %rdi
+0000000000009976	movq	%r12, %rsi
+0000000000009979	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+000000000000997e	movq	%rax, %rbx
+0000000000009981	movl	$0xe00002bc, %r14d      ## imm = 0xE00002BC
+0000000000009987	testq	%rbx, %rbx
+000000000000998a	je	0x9b8f
+0000000000009990	xorl	%r13d, %r13d
+0000000000009993	movl	$0xe00002bc, %r14d      ## imm = 0xE00002BC
+0000000000009999	jmp	0x9b51
+000000000000999e	movq	-0x40(%rbp), %r15
+00000000000099a2	movl	0xb0(%r15), %eax
+00000000000099a9	imull	-0x50(%rbp), %eax
+00000000000099ad	movl	%r13d, -0x54(%rbp)
+00000000000099b1	movl	%r13d, %r12d
+00000000000099b4	addq	%rax, %r12
+00000000000099b7	movq	%rbx, %rdi
+00000000000099ba	callq	__ZNK32MaudioShDrRayUsbInterfaceService15GetChannelCountEv ## MaudioShDrRayUsbInterfaceService::GetChannelCount() const
+00000000000099bf	movq	%r15, %rdi
+00000000000099c2	movzbl	%al, %edx
+00000000000099c5	movl	0xb0(%rdi), %r8d
+00000000000099cc	movb	$0x0, -0x49(%rbp)
+00000000000099d0	movl	%r8d, %ecx
+00000000000099d3	subl	%edx, %ecx
+00000000000099d5	jb	0x99da
+00000000000099d7	movb	%cl, -0x49(%rbp)
+00000000000099da	movq	%rbx, -0x38(%rbp)
+00000000000099de	movl	-0x58(%rbp), %esi
+00000000000099e1	jb	0x99e6
+00000000000099e3	movb	%al, %r8b
+00000000000099e6	movq	-0x60(%rbp), %rax
+00000000000099ea	leaq	(%rax,%r12,4), %r15
+00000000000099ee	movzbl	%r8b, %r13d
+00000000000099f2	leal	(,%r13,4), %ecx
+00000000000099fa	movl	$0xc80, %eax            ## imm = 0xC80
+00000000000099ff	xorl	%edx, %edx
+0000000000009a01	divl	%ecx
+0000000000009a03	movl	%eax, %ecx
+0000000000009a05	cmpl	%esi, %ecx
+0000000000009a07	jae	0x9abb
+0000000000009a0d	movzbl	-0x49(%rbp), %r11d
+0000000000009a12	movq	%r11, -0x48(%rbp)
+0000000000009a16	movl	-0x50(%rbp), %r9d
+0000000000009a1a	movl	%esi, %edx
+0000000000009a1c	movl	%edx, -0x2c(%rbp)
+0000000000009a1f	movq	0x1b0(%rdi), %rsi
+0000000000009a26	testl	%ecx, %ecx
+0000000000009a28	movq	%r15, %rax
+0000000000009a2b	movl	%ecx, %edi
+0000000000009a2d	movq	%rsi, %rcx
+0000000000009a30	movl	%edi, %edx
+0000000000009a32	movl	%edi, %r10d
+0000000000009a35	je	0x9a66
+0000000000009a37	movw	$0x1, %di
+0000000000009a3b	testb	%r8b, %r8b
+0000000000009a3e	je	0x9a5e
+0000000000009a40	leal	0x1(%rdi), %ebx
+0000000000009a43	movss	(%rax), %xmm0
+0000000000009a47	movss	%xmm0, (%rcx)
+0000000000009a4b	addq	$0x4, %rax
+0000000000009a4f	addq	$0x4, %rcx
+0000000000009a53	movzwl	%di, %edi
+0000000000009a56	cmpl	%r13d, %edi
+0000000000009a59	movw	%bx, %di
+0000000000009a5c	jb	0x9a40
+0000000000009a5e	leaq	(%rax,%r11,4), %rax
+0000000000009a62	decl	%edx
+0000000000009a64	jne	0x9a37
+0000000000009a66	movq	-0x38(%rbp), %rdi
+0000000000009a6a	movl	%r10d, %r14d
+0000000000009a6d	movl	%r14d, %edx
+0000000000009a70	movl	%r9d, %ecx
+0000000000009a73	movl	%r8d, %ebx
+0000000000009a76	movl	%r9d, %r12d
+0000000000009a79	callq	__ZN32MaudioShDrRayUsbInterfaceService13TransferAudioEPfjj ## MaudioShDrRayUsbInterfaceService::TransferAudio(float*, unsigned int, unsigned int)
+0000000000009a7e	movl	%r12d, %r9d
+0000000000009a81	movl	%ebx, %r8d
+0000000000009a84	testl	%eax, %eax
+0000000000009a86	movl	-0x2c(%rbp), %edx
+0000000000009a89	jne	0x9b19
+0000000000009a8f	movq	-0x40(%rbp), %rdi
+0000000000009a93	movl	0xb0(%rdi), %eax
+0000000000009a99	imull	%r14d, %eax
+0000000000009a9d	addl	%r14d, %r9d
+0000000000009aa0	leaq	(%r15,%rax,4), %r15
+0000000000009aa4	subl	%r14d, %edx
+0000000000009aa7	xorl	%eax, %eax
+0000000000009aa9	cmpl	%r14d, %edx
+0000000000009aac	movl	%r14d, %ecx
+0000000000009aaf	movq	-0x48(%rbp), %r11
+0000000000009ab3	ja	0x9a1c
+0000000000009ab9	jmp	0x9ac4
+0000000000009abb	movl	-0x50(%rbp), %r9d
+0000000000009abf	movl	%esi, %edx
+0000000000009ac1	movl	%r14d, %eax
+0000000000009ac4	testl	%edx, %edx
+0000000000009ac6	je	0x9b19
+0000000000009ac8	movzbl	-0x49(%rbp), %r10d
+0000000000009acd	movq	-0x40(%rbp), %rcx
+0000000000009ad1	movq	0x1b0(%rcx), %rsi
+0000000000009ad8	movq	%rsi, %rcx
+0000000000009adb	movl	%edx, %eax
+0000000000009add	movw	$0x1, %di
+0000000000009ae1	testb	%r8b, %r8b
+0000000000009ae4	je	0x9b05
+0000000000009ae6	leal	0x1(%rdi), %ebx
+0000000000009ae9	movss	(%r15), %xmm0
+0000000000009aee	movss	%xmm0, (%rcx)
+0000000000009af2	addq	$0x4, %r15
+0000000000009af6	addq	$0x4, %rcx
+0000000000009afa	movzwl	%di, %edi
+0000000000009afd	cmpl	%r13d, %edi
+0000000000009b00	movw	%bx, %di
+0000000000009b03	jb	0x9ae6
+0000000000009b05	leaq	(%r15,%r10,4), %r15
+0000000000009b09	decl	%eax
+0000000000009b0b	jne	0x9add
+0000000000009b0d	movq	-0x38(%rbp), %rdi
+0000000000009b11	movl	%r9d, %ecx
+0000000000009b14	callq	__ZN32MaudioShDrRayUsbInterfaceService13TransferAudioEPfjj ## MaudioShDrRayUsbInterfaceService::TransferAudio(float*, unsigned int, unsigned int)
+0000000000009b19	movl	%eax, %r14d
+0000000000009b1c	movq	-0x38(%rbp), %rdi
+0000000000009b20	callq	__ZNK32MaudioShDrRayUsbInterfaceService15GetChannelCountEv ## MaudioShDrRayUsbInterfaceService::GetChannelCount() const
+0000000000009b25	movzbl	%al, %r13d
+0000000000009b29	addl	-0x54(%rbp), %r13d
+0000000000009b2d	movq	-0x68(%rbp), %r15
+0000000000009b31	movq	(%r15), %rax
+0000000000009b34	movq	%r15, %rdi
+0000000000009b37	callq	*0x128(%rax)
+0000000000009b3d	movq	%rax, %rdi
+0000000000009b40	movq	-0x70(%rbp), %r12
+0000000000009b44	movq	%r12, %rsi
+0000000000009b47	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+0000000000009b4c	movq	%rax, %rbx
+0000000000009b4f	jmp	0x9b8a
+0000000000009b51	movq	%rbx, %rdi
+0000000000009b54	callq	__ZNK32MaudioShDrRayUsbInterfaceService11IsStreamingEv ## MaudioShDrRayUsbInterfaceService::IsStreaming() const
+0000000000009b59	cmpb	$0x1, %al
+0000000000009b5b	jne	0x9b6d
+0000000000009b5d	movq	%rbx, %rdi
+0000000000009b60	callq	__ZNK32MaudioShDrRayUsbInterfaceService8IsActiveEv ## MaudioShDrRayUsbInterfaceService::IsActive() const
+0000000000009b65	testb	%al, %al
+0000000000009b67	jne	0x999e
+0000000000009b6d	movq	(%r15), %rax
+0000000000009b70	movq	%r15, %rdi
+0000000000009b73	callq	*0x128(%rax)
+0000000000009b79	movq	%rax, %rdi
+0000000000009b7c	movq	%r12, %rsi
+0000000000009b7f	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+0000000000009b84	movq	%rax, %rbx
+0000000000009b87	xorl	%r14d, %r14d
+0000000000009b8a	testq	%rbx, %rbx
+0000000000009b8d	jne	0x9b51
+0000000000009b8f	movq	(%r15), %rax
+0000000000009b92	movq	%r15, %rdi
+0000000000009b95	callq	*0x28(%rax)
+0000000000009b98	movl	%r14d, %eax
+0000000000009b9b	addq	$0x48, %rsp
+0000000000009b9f	popq	%rbx
+0000000000009ba0	popq	%r12
+0000000000009ba2	popq	%r13
+0000000000009ba4	popq	%r14
+0000000000009ba6	popq	%r15
+0000000000009ba8	popq	%rbp
+0000000000009ba9	retq
