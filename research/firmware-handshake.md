@@ -178,3 +178,14 @@ A community firmware-update investigation reports that one device at firmware 1.
 The pure protocol layer now models the Linux poll outcomes and the 646-byte descriptor gate separately from the Mavericks classifier. CI protocol tests passed for this change. See `research/linux-boot-firmware-version-and-tusb3200-crosscheck-2026-12-16.md` and `research/mavericks-handshake-response-classification-2026-12-15.md`.
 
 No further USB request or hardware operation was performed or authorised.
+
+
+## 16 December 2026 — request-pair correction and modern macOS implication
+
+A parameter-order audit of Linux `snd_usb_ctl_msg()` corrected the earlier comparison: Linux's Mbox boot poll is `bmRequestType=0xC0`, `bRequest=0x85`, `wValue=1`, `wIndex=0`, `wLength=18`. The Linux helper takes `request` before `requesttype`; it is incorrect to read its arguments as bmRequestType 0x85 / bRequest 0xc0.
+
+This is the same request-type/request pair as the Mavericks `FirmwareHandshake(bool)` routine, which uses `wIndex=1` and `wLength=1`. The shared pair suggests related device-specific boot/status operations, but the index and length differences, plus the differing response logic, prevent us from treating them as interchangeable. The outstanding static question is what the device selects with `wIndex=0` versus `wIndex=1`, and whether the one-byte Mac routine runs after the Linux-style boot-ready stage.
+
+The modern macOS observation is relevant: AudioStreaming interfaces 2–5 exist and have `usbaudiod` clients, but the queried interface objects are all at alternate setting 0 and Core Audio reports no valid formats or channels. Linux performs a device-specific boot-ready poll before resetting configuration and setting sample rates. This makes an incomplete device boot state a plausible explanation for the empty Apple audio inventory, but it remains a hypothesis—not a confirmed diagnosis.
+
+No new USB request, configuration reset, interface operation, or hardware test was performed. The previously recorded runtime poll failure remains a stop condition until a separately reviewed and approved plan exists.
