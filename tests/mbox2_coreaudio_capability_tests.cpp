@@ -14,12 +14,15 @@ int main() {
     // Channels without stream objects are not sufficient evidence of a usable backend.
     assert(classify({true, 2, 2, 0, 0, 1, 1}) == BackendVerdict::NoUsableStreams);
 
-    // Identity gate: reject generic vendor names, other Mbox models and non-USB devices.
-    assert(isMbox2USBDevice(true, "Digidesign Mbox 2"));
-    assert(isMbox2USBDevice(true, "DIGIDESIGN MBOX 2"));
-    assert(!isMbox2USBDevice(false, "Digidesign Mbox 2"));
-    assert(!isMbox2USBDevice(true, "Digidesign Mbox Mini"));
-    assert(!isMbox2USBDevice(true, "Avid Audio Interface"));
-    std::puts("Core Audio capability and identity tests: 11 tests passed");
+    // Require the exact Apple USB Audio UID identity, not just a matching display name.
+    constexpr auto uid = "AppleUSBAudioEngine:Digidesign:Mbox 2:123456:2,4,5";
+    assert(isMbox2USBDevice(true, "Mbox 2", uid));
+    assert(isMbox2USBDevice(true, "DIGIDESIGN MBOX 2", uid));
+    assert(!isMbox2USBDevice(false, "Mbox 2", uid));
+    assert(!isMbox2USBDevice(true, "Mbox 2 Mini", uid));
+    assert(!isMbox2USBDevice(true, "Mbox 2", "USB:Digidesign:Mbox 2:123:2,4"));
+    assert(!isMbox2USBDevice(true, "Mbox 2", "AppleUSBAudioEngine:Avid:Mbox 2:123:2,4"));
+    assert(!isMbox2USBDevice(true, "Avid Audio Interface", uid));
+    std::puts("Core Audio capability and identity tests: 13 tests passed");
     return 0;
 }
