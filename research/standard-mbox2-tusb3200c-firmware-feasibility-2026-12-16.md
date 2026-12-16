@@ -198,3 +198,28 @@ Source files:
 - https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/descriptors.c
 - https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/audio.h
 - https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/audio.c
+
+
+## 8. Mandatory 24-bit capture acceptance gate
+
+**A firmware route that exposes only 16-bit capture is not acceptable for the standard Mbox 2. Genuine 24-bit capture is a hard go/no-go requirement.** Do not present the Mini firmware's current capture implementation as a candidate solution unless its 16-bit restriction is removed and validated for the target silicon and board.
+
+The Mini source's 16-bit choice is explicitly tied to its author's statement that the codec port cannot byte-reverse 24-bit input. That is a concrete implementation warning, but it is not yet proof that the standard Mbox 2 cannot deliver 24-bit capture:
+
+- The TUSB3200/TUSB3200A documentation describes a 24-bit receive shift register for each I2S SDIN and explicitly lists 16-, 18-, 20- and 24-bit transfers.
+- The DMA time-slot high-byte register includes BPTS, with `10b` selecting 3 bytes per time slot; the DMA time-slot map is independently programmable for each channel.
+- The codec-port `BYOR` control reverses each audio sample's byte order when DMA moves data between the endpoint buffer and codec port. The manual documents this as a control bit, but the Mini author reports a practical limitation for 24-bit input on their TUSB3200A setup. The exact failing condition—silicon behaviour, selected mode, byte packing, slot configuration or firmware implementation—has not yet been isolated.
+- The standard device is reported to use TUSB3200C, not TUSB3200A. A package/revision label alone does not establish that the relevant DMA/BYOR behaviour differs.
+
+**Required proof before firmware feasibility can be called a GO:**
+1. Establish from the standard board and silicon documentation whether its TUSB3200C can receive 24 serial bits per channel on the relevant SDIN pin(s) in the selected codec-port mode.
+2. Establish a correct 24-bit DMA transfer configuration, including BPTS=3 where appropriate, slot masks, byte order and USB sample packing. Do not assume BYOR works identically for 24-bit samples just because the register is documented.
+3. Establish that the CS5361 path and CS8427 S/PDIF receive path can each feed the required 24-bit samples into the selected TUSB inputs without truncation. This needs board-level net tracing and codec-format/clock configuration evidence.
+4. Establish that the USB descriptors advertise 24-bit subframes and that the actual packet payload preserves all 24 meaningful bits per sample. A 24-bit descriptor or a 3-byte DMA setting alone is not proof of end-to-end 24-bit resolution.
+5. If static evidence cannot settle this, require a non-destructive bench proof on a sacrificial/recoverable target before approving any firmware write to the user's working device. A suitable proof must capture known 24-bit patterns or a high-resolution analog test signal and demonstrate that the low eight bits are not zeroed, discarded or fabricated by sign extension.
+
+Until these conditions are met, classify the firmware route as **UNPROVEN / NO-GO FOR IMPLEMENTATION**, not as a viable fallback. Continue static research only. The user’s working 1.38 unit remains protected; no firmware build, flash, EEPROM operation or experimental USB transaction is authorised by this research note.
+
+TI documentation references:
+- TUSB3200 I2S 24-bit receive shift registers and supported word widths: https://www.keil.com/dd/docs/datashts/ti/tusb3200.pdf
+- TUSB3200A DMA BPTS and byte-order register descriptions: https://www.ti.com/lit/ds/sles018b/sles018b.pdf
