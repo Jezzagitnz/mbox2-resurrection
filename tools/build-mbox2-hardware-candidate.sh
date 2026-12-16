@@ -34,17 +34,17 @@ OUTPUT_DIR=$(cd "$OUTPUT_DIR" && pwd) || exit 2
   git -C "$ROOT" status --short --branch 2>&1 || true
 } > "$OUTPUT_DIR/host-and-source.txt" 2>&1
 
-echo "[1/4] Build USB ownership probe"
+echo "[1/5] Build USB ownership probe"
 if ! clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundation "$ROOT/tools/mbox2-usb-ownership-probe.cpp" -o "$OUTPUT_DIR/mbox2-usb-ownership-probe" > "$OUTPUT_DIR/build-usb.log" 2>&1; then
   echo "USB build failed; see build-usb.log" >&2; exit 1
 fi
 
-echo "[2/4] Build Core Audio inventory"
+echo "[2/5] Build Core Audio inventory"
 if ! clang++ -std=c++17 -Wall -Wextra -framework CoreAudio -framework CoreFoundation "$ROOT/tools/mbox2-coreaudio-readonly-inventory.cpp" -o "$OUTPUT_DIR/mbox2-coreaudio-inventory" > "$OUTPUT_DIR/build-coreaudio-inventory.log" 2>&1; then
   echo "Core Audio inventory build failed; see build-coreaudio-inventory.log" >&2; exit 1
 fi
 
-echo "[3/4] Build backend gate and run offline classifier tests"
+echo "[3/5] Build backend gate and run offline classifier tests"
 if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tools/mbox2-coreaudio-backend-gate.cpp" -framework CoreAudio -framework CoreFoundation -o "$OUTPUT_DIR/mbox2-coreaudio-backend-gate" > "$OUTPUT_DIR/build-coreaudio-gate.log" 2>&1; then
   echo "Core Audio gate build failed; see build-coreaudio-gate.log" >&2; exit 1
 fi
@@ -53,8 +53,13 @@ if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tests/mbox2
 fi
 "$OUTPUT_DIR/mbox2-coreaudio-capability-tests" > "$OUTPUT_DIR/coreaudio-capability-tests.txt" || exit 1
 
+echo "[4/5] Compile-check app-process IOUSBHost isochronous API (no USB access)"
+if ! clang++ -std=c++17 -Wall -Wextra -Werror -fobjc-arc -fblocks -x objective-c++ "$ROOT/tools/mbox2-iousbhost-isoch-api-smoke.mm" -framework Foundation -framework IOKit -framework IOUSBHost -o "$OUTPUT_DIR/mbox2-iousbhost-isoch-api-smoke" > "$OUTPUT_DIR/build-iousbhost-isoch-smoke.log" 2>&1; then
+  echo "IOUSBHost isoch API compile check failed; see build-iousbhost-isoch-smoke.log" >&2; exit 1
+fi
+
 if [ "$BUILD_ONLY" -eq 0 ]; then
-  echo "[4/4] Run bounded ownership probe and read-only Core Audio checks"
+  echo "[5/5] Run bounded ownership probe and read-only Core Audio checks"
   set +e
   "$OUTPUT_DIR/mbox2-usb-ownership-probe" > "$OUTPUT_DIR/usb-ownership.txt" 2>&1
   USB_STATUS=$?
@@ -75,7 +80,8 @@ fi
   shasum -a 256 * > SHA256SUMS.txt
 )
 echo "Candidate complete: $OUTPUT_DIR"
-echo "Offline capability tests: passed"
+echo "Offline capability and identity tests: passed"
+echo "IOUSBHost asynchronous isochronous API surface: compile-checked"
 if [ "$BUILD_ONLY" -eq 0 ]; then
   echo "USB probe status: $USB_STATUS; Core Audio inventory: $CORE_STATUS; backend gate: $GATE_STATUS"
   echo "No USB interface was opened; no control request, IOProc, stream start, or device setting change occurred."
