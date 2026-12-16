@@ -269,3 +269,20 @@ The Mini source also says capture runs continuously from boot and warns that res
 **Updated assessment:** the BYOR-off observation still shows that the receive path can produce complete 3-byte samples in a different byte order under the Mini author's tested conditions, but it does not yet provide a practical simultaneous full-duplex 24-bit solution. A software-compensation design must account for the shared BYOR bit and both data directions. The mandatory 24-bit gate remains NO-GO until that is demonstrated end-to-end on the standard TUSB3200C architecture.
 
 Primary source: `ItsMeATaco/mbox2-mini-open-firmware`, current `firmware/src/audio.c` lines 1–30, 93–99, 427–444, 536–553. Controller reference: TI TUSB3200 Data Manual, CPTCNF2.BYOR definition.
+
+
+### 9.2 Codec and controller identity cross-check
+
+Two additional primary-source checks help narrow the hardware question without proving the Mbox board routing:
+
+- Cirrus Logic's CS5361 datasheet states that the ADC generates 24-bit left/right values in serial form and supports both I2S and left-justified formats. Its serial interface has 24 data bits per channel. This confirms the analogue ADC itself is not inherently limited to 16-bit output; it does not prove that all bits reach the TUSB controller or USB host.
+- TI's package addendum distinguishes the orderable `TUSB3200CPAH` from `TUSB3200ACPAH`. Distributor/manufacturer records identify the former as the TUSB3200 and the latter as the TUSB3200A family. This supports treating the original TUSB3200 and TUSB3200A as distinct controller variants, but it does not identify the exact chip fitted to the user's Mbox board. A board marking or BOM is still required before assigning the standard device to a specific silicon revision/package.
+
+The CS5361 serial-format capability makes the next board-level questions concrete: its I2S/LJ strap, M/S clock role, SDOUT connection, and the TUSB codec-port LRCK/SCLK source must all agree. If the CS5361 is configured as a slave, the controller or another clock master must supply MCLK, LRCK and SCLK; if it is master, the TUSB codec-port clock-direction settings must instead be compatible. No schematic or measured standard-board netlist currently proves which arrangement Digidesign used.
+
+Sources:
+- Cirrus Logic CS5361 datasheet: https://www.cirrus.com/docs/ds/cs5361-datasheet.pdf
+- TI TUSB3200 package option addendum: https://pdf.dzsc.com/TUS/TUSB3200.pdf#page=93
+- TI TUSB3200CPAH product record: https://www.digikey.com/en/products/detail/texas-instruments/TUSB3200CPAH/381898
+
+**Status:** analogue conversion hardware is capable of producing 24-bit serial samples, and the TUSB3200 family documents 24-bit I2S receive. The remaining proof is the real board wiring/clock configuration plus an intact three-byte DMA path and compatible simultaneous playback. No end-to-end 24-bit capture claim is made.
