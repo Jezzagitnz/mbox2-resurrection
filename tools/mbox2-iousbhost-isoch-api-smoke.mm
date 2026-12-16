@@ -1,10 +1,11 @@
-// Compile-only API surface check for app-process IOUSBHost isochronous I/O.
-// This file deliberately does not instantiate IOUSBHost objects or access USB.
+// Compile-only API surface checks for app-process IOUSBHost isochronous I/O.
+// These functions are never called: no IOUSBHost objects or USB transfers occur.
 #import <Foundation/Foundation.h>
 #import <IOUSBHost/IOUSBHost.h>
 
+// Original per-frame-list API (macOS 10.15+).
 __attribute__((used))
-static BOOL Mbox2CompileOnlyIsochronousEnqueue(
+static BOOL Mbox2CompileOnlyFrameListEnqueue(
     IOUSBHostPipe *pipe,
     NSMutableData *data,
     IOUSBHostIsochronousFrame *frameList,
@@ -21,7 +22,27 @@ static BOOL Mbox2CompileOnlyIsochronousEnqueue(
     }];
 }
 
+// Newer transaction-list API (macOS 12+).
+__attribute__((used))
+static BOOL Mbox2CompileOnlyTransactionListEnqueue(
+    IOUSBHostPipe *pipe,
+    NSMutableData *data,
+    IOUSBHostIsochronousTransaction *transactionList,
+    NSError **error) {
+    return [pipe enqueueIORequestWithData:data
+                          transactionList:transactionList
+                     transactionListCount:1
+                         firstFrameNumber:1
+                                  options:IOUSBHostIsochronousTransferOptionsNone
+                                     error:error
+                         completionHandler:^(IOReturn status,
+                                             IOUSBHostIsochronousTransaction *completedTransactions) {
+        (void)status;
+        (void)completedTransactions;
+    }];
+}
+
 int main(void) {
-    // API compile check only. The function above is never called.
+    // Compile check only. Neither function is called.
     return 0;
 }
