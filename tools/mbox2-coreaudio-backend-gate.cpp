@@ -69,12 +69,13 @@ int main() {
                                    &bytes, ids.data()) != noErr) return 2;
     unsigned matched = 0;
     for (auto id : ids) {
-        char name[512]{};
+        char name[512]{}, uid[1024]{};
         UInt32 transport = 0;
         if (!stringProperty(id, kAudioObjectPropertyName, name, sizeof(name)) ||
+            !stringProperty(id, kAudioDevicePropertyDeviceUID, uid, sizeof(uid)) ||
             !transportType(id, transport)) continue;
         const bool isUSB = transport == kAudioDeviceTransportTypeUSB;
-        if (!mbox2::coreaudio::isMbox2USBDevice(isUSB, name)) continue;
+        if (!mbox2::coreaudio::isMbox2USBDevice(isUSB, name, uid)) continue;
         ++matched;
         const unsigned inCh = channels(id, kAudioObjectPropertyScopeInput);
         const unsigned outCh = channels(id, kAudioObjectPropertyScopeOutput);
@@ -82,7 +83,8 @@ int main() {
         const auto out = streams(id, kAudioObjectPropertyScopeOutput);
         mbox2::coreaudio::CapabilitySnapshot s{true, inCh, outCh, in.count, out.count,
                                                in.formats, out.formats};
-        std::printf("DEVICE=%s\nAudioDeviceID=%u\nTRANSPORT=USB\n", name, id);
+        std::printf("DEVICE=%s\nDEVICE_UID=%s\nAudioDeviceID=%u\nTRANSPORT=USB\n",
+                    name, uid, id);
         std::printf("INPUT_CHANNELS=%u\nOUTPUT_CHANNELS=%u\n", inCh, outCh);
         std::printf("INPUT_STREAMS=%u\nOUTPUT_STREAMS=%u\n", in.count, out.count);
         std::printf("INPUT_PHYSICAL_FORMATS=%u\nOUTPUT_PHYSICAL_FORMATS=%u\n",
