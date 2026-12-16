@@ -223,3 +223,28 @@ Until these conditions are met, classify the firmware route as **UNPROVEN / NO-G
 TI documentation references:
 - TUSB3200 I2S 24-bit receive shift registers and supported word widths: https://www.keil.com/dd/docs/datashts/ti/tusb3200.pdf
 - TUSB3200A DMA BPTS and byte-order register descriptions: https://www.ti.com/lit/ds/sles018b/sles018b.pdf
+
+
+## 9. Exact Mini capture-DMA failure mode and a possible software byte-swap experiment
+
+A closer line-by-line review of the Mini author's current `firmware/src/audio.c` materially sharpens the 24-bit question. The source comment records measured behaviour, not just a generic limitation:
+
+- The Mini configures codec-port I2S with 24 data bits per slot and enables `BYOR` for the shared codec-port configuration.
+- On capture DMA channel 1, the author reports garbled output (described as a word mixing two samples or one byte appearing three times).
+- With `BYOR` enabled, 3- and 4-byte capture samples repeat one byte; 2-byte capture works.
+- With `BYOR` disabled, complete samples are received, but in big-endian byte order.
+- The implemented workaround therefore selects DMA channel 2 and transfers only the top 16 bits of each 24-bit ADC sample.
+- The Mini's own ADC wiring is pin 39 / SDIN2; its pin 38 / SDIN1 is unconnected and pin 40 is held low.
+
+**New candidate to investigate:** the reported `BYOR off` result suggests the 24-bit receive shift register and DMA may preserve all three bytes, with the failure confined to hardware byte reversal (and possibly DMA channel choice), rather than an absolute inability to receive 24-bit samples. A firmware implementation could potentially receive complete 3-byte samples in big-endian order and reverse the three bytes per sample in software before placing them in the USB IN packet. This is only a hypothesis: the Mini source does not implement or validate that workaround, and its observed channel-1 corruption must be distinguished from channel-2 behaviour.
+
+The next static/bench questions are now specific:
+1. Does TUSB3200C (the standard Mbox controller) exhibit the same BYOR-on 3-byte capture defect, or does the original TUSB3200 silicon behave differently from TUSB3200A?
+2. Does channel 2 with `BYOR` disabled deliver three stable, correctly aligned bytes for every left/right sample, with no missing or duplicated low byte?
+3. Can the 8051 firmware copy/byte-swap the capture payload at 48 kHz within the available frame-time and code/data-memory constraints, without missing USB isochronous deadlines?
+4. Can the codec-port configuration keep the playback path's required byte order while capture uses the no-reversal path? If BYOR is a shared port setting, determine whether software correction is viable without disturbing playback.
+5. Confirm the same behaviour independently for the standard board's CS5361 and CS8427 capture inputs; the Mini has only the CS5361 route.
+
+This is a meaningful lead, not a pass: it identifies a possible route to genuine 24-bit capture that the Mini firmware author did not implement. The mandatory acceptance gate remains unchanged. No 16-bit fallback is acceptable, and no firmware implementation or device experiment is authorised until the standard-silicon path and safe recovery plan are established.
+
+Primary source reviewed: `ItsMeATaco/mbox2-mini-open-firmware`, revision `73a0d66e646c79b3ff3a406618f5b32c05aebe04`, `firmware/src/audio.c` lines 1–30 and 427–444; `firmware/src/descriptors.c` lines 21–22 and 69–75.
