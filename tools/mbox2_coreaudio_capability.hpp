@@ -13,13 +13,19 @@ struct CapabilitySnapshot {
     unsigned outputStreams{0};
     unsigned inputFormats{0};
     unsigned outputFormats{0};
+    bool inputSupports44100{false};
+    bool inputSupports48000{false};
+    bool outputSupports44100{false};
+    bool outputSupports48000{false};
 };
 
 enum class BackendVerdict {
     DeviceNotFound,
     NoUsableStreams,
     IncompleteDuplex,
+    IncompleteTopology,
     MissingFormats,
+    NoCommonSupportedSampleRate,
     CandidateForIOProcTest
 };
 
@@ -53,8 +59,15 @@ inline BackendVerdict classify(const CapabilitySnapshot &s) {
     const bool hasOutput = s.outputChannels > 0 && s.outputStreams > 0;
     if (!hasInput && !hasOutput) return BackendVerdict::NoUsableStreams;
     if (!hasInput || !hasOutput) return BackendVerdict::IncompleteDuplex;
+    // Standard Mbox 2 topology: four input channels and two output channels.
+    if (s.inputChannels < 4 || s.outputChannels < 2)
+        return BackendVerdict::IncompleteTopology;
     if (s.inputFormats == 0 || s.outputFormats == 0)
         return BackendVerdict::MissingFormats;
+    const bool common44100 = s.inputSupports44100 && s.outputSupports44100;
+    const bool common48000 = s.inputSupports48000 && s.outputSupports48000;
+    if (!common44100 && !common48000)
+        return BackendVerdict::NoCommonSupportedSampleRate;
     return BackendVerdict::CandidateForIOProcTest;
 }
 
@@ -63,7 +76,9 @@ inline const char *verdictName(BackendVerdict v) {
         case BackendVerdict::DeviceNotFound: return "DEVICE_NOT_FOUND";
         case BackendVerdict::NoUsableStreams: return "NO_USABLE_STREAMS";
         case BackendVerdict::IncompleteDuplex: return "INCOMPLETE_DUPLEX";
+        case BackendVerdict::IncompleteTopology: return "INCOMPLETE_MBOX2_CHANNEL_TOPOLOGY";
         case BackendVerdict::MissingFormats: return "MISSING_FORMATS";
+        case BackendVerdict::NoCommonSupportedSampleRate: return "NO_COMMON_SUPPORTED_SAMPLE_RATE";
         case BackendVerdict::CandidateForIOProcTest: return "CANDIDATE_FOR_IOPROC_TEST";
     }
     return "UNKNOWN";
