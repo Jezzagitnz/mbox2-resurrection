@@ -5,13 +5,19 @@ on:
     paths:
       - "tools/build-mbox2-hardware-candidate.sh"
       - "tools/mbox2-usb-ownership-probe.cpp"
-      - "tools/mbox2-coreaudio-readonly-inventory.cpp"\n      - "tools/mbox2-coreaudio-backend-gate.cpp"\n      - "tools/mbox2_coreaudio_capability.hpp"\n      - "tests/mbox2_coreaudio_capability_tests.cpp"
+      - "tools/mbox2-coreaudio-readonly-inventory.cpp"
+      - "tools/mbox2-coreaudio-backend-gate.cpp"
+      - "tools/mbox2_coreaudio_capability.hpp"
+      - "tests/mbox2_coreaudio_capability_tests.cpp"
       - ".github/workflows/hardware-readiness-candidate.yml"
   pull_request:
     paths:
       - "tools/build-mbox2-hardware-candidate.sh"
       - "tools/mbox2-usb-ownership-probe.cpp"
       - "tools/mbox2-coreaudio-readonly-inventory.cpp"
+      - "tools/mbox2-coreaudio-backend-gate.cpp"
+      - "tools/mbox2_coreaudio_capability.hpp"
+      - "tests/mbox2_coreaudio_capability_tests.cpp"
       - ".github/workflows/hardware-readiness-candidate.yml"
   workflow_dispatch:
 
@@ -22,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check script syntax
         run: bash -n tools/build-mbox2-hardware-candidate.sh
-      - name: Build both diagnostics without accessing hardware
+      - name: Build diagnostics and run offline capability tests
         run: |
           bash tools/build-mbox2-hardware-candidate.sh \
             --build-only \
