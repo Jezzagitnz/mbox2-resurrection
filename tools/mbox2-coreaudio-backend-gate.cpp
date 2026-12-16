@@ -1,11 +1,10 @@
-// Read-only Core Audio backend gate for the Digidesign Mbox 2.
+// Read-only Core Audio backend gate for the standard Digidesign Mbox 2.
 // No IOProc creation/start, no device setting changes, no USB access.
 #include <CoreAudio/CoreAudio.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include "mbox2_coreaudio_capability.hpp"
 #include <cstdio>
 #include <cstddef>
-#include <cstring>
 #include <vector>
 
 static bool propertySize(AudioObjectID id, AudioObjectPropertySelector sel,
@@ -21,6 +20,13 @@ static bool stringProperty(AudioObjectID id, AudioObjectPropertySelector sel,
     if (AudioObjectGetPropertyData(id, &a, 0, nullptr, &n, &s) != noErr || !s) return false;
     bool ok = CFStringGetCString(s, out, cap, kCFStringEncodingUTF8);
     CFRelease(s); return ok;
+}
+static bool transportType(AudioDeviceID id, UInt32 &transport) {
+    AudioObjectPropertyAddress a{kAudioDevicePropertyTransportType,
+                                 kAudioObjectPropertyScopeGlobal,
+                                 kAudioObjectPropertyElementMain};
+    UInt32 n = sizeof(transport);
+    return AudioObjectGetPropertyData(id, &a, 0, nullptr, &n, &transport) == noErr;
 }
 static unsigned channels(AudioDeviceID id, AudioObjectPropertyScope scope) {
     UInt32 n = 0;
@@ -61,20 +67,22 @@ int main() {
                                  kAudioObjectPropertyElementMain};
     if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, nullptr,
                                    &bytes, ids.data()) != noErr) return 2;
-    bool found = false;
+    unsigned matched = 0;
     for (auto id : ids) {
         char name[512]{};
-        if (!stringProperty(id, kAudioObjectPropertyName, name, sizeof(name))) continue;
-        if (!std::strstr(name, "Mbox") && !std::strstr(name, "Digidesign") &&
-            !std::strstr(name, "Avid")) continue;
-        found = true;
+        UInt32 transport = 0;
+        if (!stringProperty(id, kAudioObjectPropertyName, name, sizeof(name)) ||
+            !transportType(id, transport)) continue;
+        const bool isUSB = transport == kAudioDeviceTransportTypeUSB;
+        if (!mbox2::coreaudio::isMbox2USBDevice(isUSB, name)) continue;
+        ++matched;
         const unsigned inCh = channels(id, kAudioObjectPropertyScopeInput);
         const unsigned outCh = channels(id, kAudioObjectPropertyScopeOutput);
         const auto in = streams(id, kAudioObjectPropertyScopeInput);
         const auto out = streams(id, kAudioObjectPropertyScopeOutput);
         mbox2::coreaudio::CapabilitySnapshot s{true, inCh, outCh, in.count, out.count,
                                                in.formats, out.formats};
-        std::printf("DEVICE=%s\nAudioDeviceID=%u\n", name, id);
+        std::printf("DEVICE=%s\nAudioDeviceID=%u\nTRANSPORT=USB\n", name, id);
         std::printf("INPUT_CHANNELS=%u\nOUTPUT_CHANNELS=%u\n", inCh, outCh);
         std::printf("INPUT_STREAMS=%u\nOUTPUT_STREAMS=%u\n", in.count, out.count);
         std::printf("INPUT_PHYSICAL_FORMATS=%u\nOUTPUT_PHYSICAL_FORMATS=%u\n",
@@ -82,9 +90,8 @@ int main() {
         std::printf("BACKEND_VERDICT=%s\n",
                     mbox2::coreaudio::verdictName(mbox2::coreaudio::classify(s)));
     }
-    if (!found) {
-        std::puts("BACKEND_VERDICT=DEVICE_NOT_FOUND");
-    }
+    std::printf("MATCHED_DEVICES=%u\n", matched);
+    if (matched == 0) std::puts("BACKEND_VERDICT=DEVICE_NOT_FOUND");
     std::puts("IOPROC_CREATED=NO");
     std::puts("IO_STARTED=NO");
     std::puts("USB_ACCESSED=NO");
