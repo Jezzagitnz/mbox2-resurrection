@@ -199,3 +199,77 @@ The best no-dext path is therefore not to force a custom engine onto interfaces 
 - If the only way to expose audio is to inhibit Apple's driver and claim interfaces 2/4/5, the custom user-space AudioServerPlugIn route is blocked under the present no-dext/no-seize/no-eviction constraints. At that point, firmware replacement that presents a class-compliant device becomes the practical alternative, subject to the strict genuine-24-bit-capture and safe-recovery gates.
 
 No live device state was changed and no additional USB request was sent for this analysis.
+
+
+## 11. Apple-platform research pass — 16 December 2026
+
+This section deliberately prioritises Apple's own current documentation over Linux implementation details.
+
+### 11.1 Apple confirms the hard limit on a custom AudioServerPlugIn
+
+Apple TN3190 says a custom AudioServerPlugIn without a dext must still install a **codeless dext** to set `InhibitAudioClassDriver=true`. That property is attached to the device service and prevents Apple USB Audio from loading/providing audio services. There is no documented AudioServerPlugIn-only switch that allows the plug-in to coexist with AppleUSBAudio while taking over its streaming interfaces.
+
+This confirms the architecture boundary: under the agreed no-DriverKit/no-dext constraint, we cannot build a custom AudioServerPlugIn that directly claims interfaces 2, 4 and 5 while Apple owns them. Do not spend further time trying to bypass this with a different HAL plug-in arrangement.
+
+Apple recommends using its built-in USB Audio class driver where possible. Therefore the remaining user-space avenue should be reframed as **AppleUSBAudio owns audio; our ordinary user-space helper handles only the Mbox-specific control/bootstrap functions that can be accessed without disturbing the audio interfaces.**
+
+### 11.2 Promising control-path distinction: interface session versus device session
+
+Apple's IOUSBHost documentation distinguishes device sessions from interface sessions:
+
+- `IOUSBHostDevice.Open` opens a device-level session; only one IOUSBHostDevice object at a time may hold that session.
+- Child `IOUSBHostInterface` objects may hold simultaneous sessions.
+- `IOUSBHostInterface.DeviceRequest` sends a request to the device's default control endpoint (EP0), not to an interface endpoint.
+- The IOUSBHost framework exposes the same general user-space model for accessing custom/non-class-compliant interfaces.
+
+Mbox interface 6 is vendor-specific and was previously observed without an Apple audio owner. This raises a concrete, Apple-native hypothesis: open **only interface 6** through IOUSBHost and issue an explicitly reviewed device-recipient control request through that interface's EP0 request method, while leaving Apple-owned interfaces 1–5 untouched.
+
+This is materially different from opening IOUSBHostDevice, claiming interfaces 2/4/5, changing configuration, or selecting alternate settings. It could provide the narrow control channel needed to complete a Mbox-specific boot/status handshake while Apple's class driver retains the audio streaming interfaces.
+
+Important limitations:
+- Apple's documentation establishes that interface-scoped DeviceRequest uses EP0; it does not explicitly guarantee that arbitrary device-recipient vendor requests from interface 6 will coexist with every AppleUSBAudio transaction on the same EP0.
+- EP0 is physically shared. Control requests must be serialized and restricted to the exact, justified request; no reset/configuration/alternate-setting/sample-rate writes in this experiment.
+- The previously failed live poll remains a stop condition. This is a research hypothesis, not authorisation to repeat it.
+- Device-level open is not the same as interface-6 open. Do not accidentally use an IOUSBHostDevice session as a shortcut.
+
+### 11.3 macOS Tahoe 26 changes the inventory strategy
+
+Apple TN3190 now states that, beginning with macOS Tahoe 26, Apple no longer publishes the legacy IOAudioFamily IORegistry services `AppleUSBAudioEngine`, `AppleUSBAudioDevice`, and `AppleUSBAudioStream`. Apple explicitly warns developers who depend on these services to update their software, and recommends contacting Apple Developer Support for guidance associating a Core Audio AudioObjectID with its USB `io_service_t`.
+
+This matters because our earlier read-only inventory work used the legacy IORegistry view as an important source of stream details. On Tahoe 26, absence of those legacy services is expected and must not be mistaken for AppleUSBAudio failing to attach. The probe must be revised to use Core Audio's public AudioObject APIs for device, stream, format and channel enumeration, then use only supported association techniques to correlate the Core Audio device with USB identity. Legacy IORegistry properties may be logged opportunistically but cannot be a required input.
+
+The next code task is therefore to make the inventory report two independent layers:
+1. Core Audio public API: device exists, input/output streams exist, stream formats, channels, nominal rate and available rates.
+2. USB service inventory: device/interface ownership and descriptors, without assuming deprecated AppleUSBAudio IOAudioFamily service nodes exist.
+
+### 11.4 Apple USB Audio compatibility checklist for this descriptor
+
+Apple TN3190 documents full support for input/output terminals and common Feature Unit mute/volume controls, but says Processing Units, Extension Units and Effect Units are unsupported and remain at defaults; Mixer Units are not manipulated by Apple's driver. For the Mbox descriptor, the next static task is to parse the actual AudioControl entity graph and check whether any unsupported unit is in the active path. The fact that an AudioStreaming interface is matched and marked ready does not prove its terminal-to-terminal path is publishable.
+
+Apple TN3190 also recommends conforming to the relevant USB Audio Device Class specification. The Mbox PCM descriptors advertise Type-I, stereo, three-byte/24-bit samples, but we have not yet completed an Apple-specific descriptor conformance audit of:
+- AudioControl header and total class-specific descriptor lengths;
+- terminal IDs, source links and channel cluster consistency;
+- Feature Unit descriptor lengths/control bitmaps and channel count;
+- endpoint synchronization/usage attributes and feedback relationship;
+- Type-I format descriptor consistency, sample-frequency encoding and alternate-setting endpoint maximum packet sizes;
+- any class-specific request AppleUSBAudio may issue during initialisation.
+
+The audit must compare the captured raw bytes against UAC1 and Apple's published support rules, not infer validity merely from Linux accepting the device.
+
+### 11.5 Updated priority
+
+1. Rework the read-only inventory for Tahoe 26 using public Core Audio APIs, and keep the USB registry scan separate.
+2. Complete a byte-accurate UAC1 descriptor/entity graph audit against Apple's published support rules.
+3. Map the exact original Mac driver's boot/control calls and determine whether interface-6 EP0 requests are sufficient, without device-level open or audio-interface ownership.
+4. Only after a written request-by-request safety review and explicit user approval should any live control transfer be considered. No control request is authorised by this research update.
+
+### Apple references
+
+- TN3190, USB audio device design considerations: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+- IOUSBHost framework: https://developer.apple.com/documentation/iousbhost
+- IOUSBHostInterface: https://developer.apple.com/documentation/iousbhost/iousbhostinterface
+- IOUSBHostDevice: https://developer.apple.com/documentation/iousbhost/iousbhostdevice
+- IOUSBHostInterface DeviceRequest (default control endpoint): https://developer.apple.com/documentation/usbdriverkit/iousbhostinterface/devicerequest
+- IOUSBHostDevice Open session semantics: https://developer.apple.com/documentation/usbdriverkit/iousbhostdevice/open
+
+No USB transaction or device state change was performed during this research pass.
