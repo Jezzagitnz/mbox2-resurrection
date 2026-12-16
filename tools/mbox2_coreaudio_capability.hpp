@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cctype>
+#include <string_view>
 
 namespace mbox2::coreaudio {
 
@@ -21,6 +23,25 @@ enum class BackendVerdict {
     MissingFormats,
     CandidateForIOProcTest
 };
+
+// Require both the exact Mbox 2 model name and USB transport. A generic
+// "Digidesign", "Avid", or "Mbox" substring is not sufficient identity.
+inline bool isMbox2USBDevice(bool usbTransport, std::string_view name) {
+    if (!usbTransport) return false;
+    constexpr std::string_view target = "mbox 2";
+    for (std::size_t i = 0; i + target.size() <= name.size(); ++i) {
+        bool match = true;
+        for (std::size_t j = 0; j < target.size(); ++j) {
+            const auto ch = static_cast<unsigned char>(name[i + j]);
+            if (static_cast<char>(std::tolower(ch)) != target[j]) {
+                match = false;
+                break;
+            }
+        }
+        if (match) return true;
+    }
+    return false;
+}
 
 inline BackendVerdict classify(const CapabilitySnapshot &s) {
     if (!s.deviceFound) return BackendVerdict::DeviceNotFound;
