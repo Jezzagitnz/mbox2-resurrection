@@ -286,3 +286,24 @@ Sources:
 - TI TUSB3200CPAH product record: https://www.digikey.com/en/products/detail/texas-instruments/TUSB3200CPAH/381898
 
 **Status:** analogue conversion hardware is capable of producing 24-bit serial samples, and the TUSB3200 family documents 24-bit I2S receive. The remaining proof is the real board wiring/clock configuration plus an intact three-byte DMA path and compatible simultaneous playback. No end-to-end 24-bit capture claim is made.
+
+
+### 9.3 CS8427 can provide 24-bit PCM on its serial output — 16 December
+
+The separate CS8427 datasheet review closes one component-level uncertainty for the S/PDIF capture path:
+
+- Data Flow Control register 03h selects the AES3/S/PDIF receiver as the Serial Audio Output source with `SPD[1:0] = 10b`.
+- Serial Audio Output register 06h supports ordinary 24-bit output with `SORES[1:0] = 00b`.
+- The output port can be configured as a slave, accepting OLRCK and OSCLK from an external clock master.
+- The special direct-copy setting (`SORES=11b`) is not ordinary 24-bit PCM; it exposes raw received NRZ subframe data, including V/U/C bits, and requires output clocking from the recovered AES3 clock.
+
+This makes a candidate TUSB3200C mode-6 mapping technically credible at the converter level: CS5361 stereo analogue capture on one SDIN, CS8427 stereo S/PDIF capture on another SDIN, and CS4392 playback from SDOUT1. It does not prove the actual Mbox PCB connects those pins or that the clock domains can be reconciled. In particular, the CS8427 warns that its receiver-recovered clock and externally supplied slave-mode serial clocks must be synchronous; external S/PDIF sync behaviour remains a key board/firmware question.
+
+The full evidence and clocking analysis is in [CS8427-to-TUSB3200C 24-bit S/PDIF capture feasibility](cs8427-tusb3200c-24bit-spdif-capture-feasibility-2026-12-16.md).
+
+Sources:
+- CS8427 datasheet DS477F5: https://www.mouser.com/datasheet/2/76/CS8427_F5-30495.pdf
+- Linux ALSA CS8427 register definitions: https://github.com/torvalds/linux/blob/master/include/sound/cs8427.h
+- Linux ALSA CS8427 initialisation: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/8934827db5403eae57d4537114a9ff88b0a8460f/sound/i2c/cs8427.c
+
+**Assessment:** positive component capability evidence for S/PDIF capture, but no change to the mandatory end-to-end 24-bit gate. The standard board netlist, clocking, TUSB DMA byte order and USB payload still require proof. No firmware was built or run and no hardware was accessed.
