@@ -18,12 +18,12 @@ The build script compiles three standalone macOS diagnostics, one host-independe
 3. **Core Audio backend gate**
    - Identifies the standard Mbox 2 published by Apple's USB Audio class driver using USB transport, exact display name and Apple's documented AppleUSBAudioEngine:Digidesign:Mbox 2: device UID prefix.
    - Reports device alive state, nominal sample rate, current/ranged buffer size, active/inactive stream counts, input/output stream objects, channel counts and available physical formats.
-   - Requires the actual Mbox 2 topology (at least four input channels and two output channels), physical Linear PCM formats, and at least one common supported rate (44.1 or 48 kHz) across input and output before returning CANDIDATE_FOR_IOPROC_TEST.
+   - Requires the actual Mbox 2 topology (exactly four input channels and two output channels), physical Linear PCM formats, and at least one common supported rate (44.1 or 48 kHz) across every input and output stream before returning CANDIDATE_FOR_IOPROC_TEST.
    - A candidate verdict is still not proof that an IOProc can start or that data flows.
    - Does not create/start an IOProc, start/stop a device, change settings, or access USB.
 
 4. **Offline capability and identity tests**
-   - Tests device identity, duplex availability, exact Mbox 2 channel topology, common sample-rate support and format availability.
+   - Tests device identity, duplex availability, exact Mbox 2 channel topology, common sample-rate support across every stream and format availability.
    - Rejects misleading device-name/UID matches such as Mbox 2 Mini, non-USB devices and unrelated manufacturer identities.
    - Runs without connected hardware.
 
