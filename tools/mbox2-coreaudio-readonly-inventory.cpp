@@ -140,15 +140,15 @@ static void PrintAvailableFormats(AudioStreamID stream,
                                     const char *label) {
     UInt32 size = 0;
     if (!GetPropertySize(stream, selector, kAudioObjectPropertyScopeGlobal, size)) {
-        std::printf("      %s: <unavailable>\\n", label);
+        std::printf("      %s: <unavailable>\n", label);
         return;
     }
     if (size == 0) {
-        std::printf("      %s: <none reported>\\n", label);
+        std::printf("      %s: <none reported>\n", label);
         return;
     }
     if (size % sizeof(AudioStreamRangedDescription) != 0) {
-        std::printf("      %s: <unexpected property size %u>\\n", label, size);
+        std::printf("      %s: <unexpected property size %u>\n", label, size);
         return;
     }
 
@@ -158,15 +158,15 @@ static void PrintAvailableFormats(AudioStreamID stream,
                                        kAudioObjectPropertyElementMain};
     if (AudioObjectGetPropertyData(stream, &address, 0, nullptr, &size,
                                    formats.data()) != noErr) {
-        std::printf("      %s: <query failed>\\n", label);
+        std::printf("      %s: <query failed>\n", label);
         return;
     }
 
-    std::printf("      %s: %zu format(s)\\n", label, formats.size());
+    std::printf("      %s: %zu format(s)\n", label, formats.size());
     for (const auto &entry : formats) {
         const auto &format = entry.mFormat;
         std::printf("        %.0f–%.0f Hz, %u ch, %u bits, format 0x%08x, "
-                    "bytes/frame %u, flags 0x%08x\\n",
+                    "bytes/frame %u, flags 0x%08x\n",
                     entry.mSampleRateRange.mMinimum,
                     entry.mSampleRateRange.mMaximum,
                     format.mChannelsPerFrame, format.mBitsPerChannel,
