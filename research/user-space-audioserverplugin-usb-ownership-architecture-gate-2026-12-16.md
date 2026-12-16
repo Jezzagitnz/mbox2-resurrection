@@ -23,7 +23,7 @@ The 19 November 2026 IORegistry capture recorded `UsbExclusiveOwner = "pid 84971
 
 The owner PID and state are historical, not current. The Mac is currently unavailable, so a fresh owner read has not been possible. The first next-host check remains a read-only inspection of `UsbExclusiveOwner` for interfaces 2, 4 and 5. If any required interface still names `usbaudiod`, no open attempt should be made.
 
-The original IOUSBFamily source also shows that ordinary interface open is exclusive. Seize is a separate force-close path and remains prohibited. No process termination, service eviction, reset, re-enumeration, SIP change or DriverKit detour is an acceptable workaround.
+The original IOUSBFamily source and Matt Housley's direct explanation of the Eleven Rack implementation clarify two distinct operations: an ordinary device-level open can succeed even when another driver owns an interface, but an ordinary open of an owned interface is exclusive. Seize is not a guaranteed force-close; it requests that the current owner close and can still fail if the owner does not release the interface. The project does not need or permit that fallback. No process termination, service eviction, reset, re-enumeration, SIP change or DriverKit detour is an acceptable workaround.
 
 ## 3. Apple's AudioServerPlugIn requirement changes the architecture assessment
 
@@ -34,6 +34,8 @@ Apple's current TN3190 states:
 The `InhibitAudioClassDriver` property is attached to the `IOUSBHostDevice` service; when true, Apple's USB Audio driver will not load or provide audio services for the device.
 
 This is directly relevant: a custom AudioServerPlugIn without the corresponding inhibit-matching dext does not get to assume it owns the USB audio interfaces. The user's standing decision excludes the DriverKit/dext path, paid Apple developer membership route, and weakened macOS security. We must preserve that decision rather than quietly make the dext a prerequisite.
+
+Matt's 14 December reply on the Eleven Rack project is an especially useful comparison. His architecture uses the same broad pattern (HAL plug-in + ordinary user-space USB engine + shared memory), and he confirms that plain interface opens work because the Eleven Rack's audio-streaming interfaces are vendor-specific and no Apple audio driver matches them. He explicitly warns that if AppleUSBAudio matches the Mbox's audio-streaming interfaces, that is the real problem and seize is not the solution. This is the key hardware-specific difference: the Eleven Rack precedent validates the user-space plumbing, but it does not prove the Mbox 2 can obtain its audio interfaces. See https://github.com/Matt-Housley/eleven-rack-driver/issues/2#issuecomment-7697458821.
 
 Apple also documents that macOS Tahoe 26 and later no longer publish the old IOAudioFamily-based `AppleUSBAudioEngine`, `AppleUSBAudioDevice`, and `AppleUSBAudioStream` IORegistry services. The Mbox target host is reported as macOS 27. Therefore old IOAudioFamily registry inspection is not a valid modern-host success test. Use Core Audio object/stream/format inventory and current IOUSBHost ownership data instead.
 
@@ -98,6 +100,7 @@ The user's acceptance gate remains strict: genuine 24-bit capture, including val
 
 - Apple TN3190, especially `InhibitAudioClassDriver` and macOS Tahoe 26 IOAudioFamily changes: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
 - Apple IOUSBHostInterface open/session documentation: https://developer.apple.com/documentation/usbdriverkit/iousbhostinterface/open
+- Matt Housley's explanation of device-open vs interface-open and why Eleven Rack differs: https://github.com/Matt-Housley/eleven-rack-driver/issues/2#issuecomment-7697458821
 - Original IOUSBFamily ordinary-open/seize distinction: https://github.com/opensource-apple/IOUSBFamily/blob/master/IOUSBUserClient/Classes/IOUSBInterfaceUserClient.cpp
 - Project ownership evidence: `research/modern-usb-interface-ownership-feasibility-gate-2026-12-15.md`
 - Project default stream topology: `research/standard-mbox2-default-alt3-endpoint-map-2026-12-15.md`
