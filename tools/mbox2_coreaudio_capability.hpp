@@ -60,7 +60,7 @@ inline BackendVerdict classify(const CapabilitySnapshot &s) {
     if (!hasInput && !hasOutput) return BackendVerdict::NoUsableStreams;
     if (!hasInput || !hasOutput) return BackendVerdict::IncompleteDuplex;
     // Standard Mbox 2 topology: four input channels and two output channels.
-    if (s.inputChannels < 4 || s.outputChannels < 2)
+    if (s.inputChannels != 4 || s.outputChannels != 2)
         return BackendVerdict::IncompleteTopology;
     if (s.inputFormats == 0 || s.outputFormats == 0)
         return BackendVerdict::MissingFormats;
