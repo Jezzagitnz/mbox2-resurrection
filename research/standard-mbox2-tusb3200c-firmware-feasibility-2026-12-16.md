@@ -307,3 +307,22 @@ Sources:
 - Linux ALSA CS8427 initialisation: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/8934827db5403eae57d4537114a9ff88b0a8460f/sound/i2c/cs8427.c
 
 **Assessment:** positive component capability evidence for S/PDIF capture, but no change to the mandatory end-to-end 24-bit gate. The standard board netlist, clocking, TUSB DMA byte order and USB payload still require proof. No firmware was built or run and no hardware was accessed.
+
+
+### 9.4 TI TUSB3200A errata check — no published 24-bit BYOR capture erratum found
+
+I checked TI's official TUSB3200A errata (SLEZ016, March 2011) after the Mini project's report of corrupted 3-byte capture with BYOR enabled.
+
+The published errata list several unrelated issues, including:
+- AC'97 2.0 recording below 48 kHz requires uniformly spaced valid input frames;
+- AC'97 valid-tag behaviour when streaming stops;
+- a specific 16-bit mono recording corruption in I2S/general-purpose/AIC modes if DMA is enabled before the controller's soft PLL has locked;
+- AC'97 2.0 limitations with multiple codecs.
+
+The errata do **not** list the Mini project's reported 24-bit/3-byte BYOR capture corruption. The 16-bit mono slot-0 erratum is a different condition and must not be used to explain the Mini result. It does, however, reinforce that controller PLL-lock sequencing can affect capture correctness: recover the standard firmware's clock/PLL-lock and DMA-enable order rather than enabling capture DMA speculatively.
+
+This is not proof that TUSB3200A has no other undocumented silicon issue, and it says nothing definitive about the original TUSB3200C. No public TUSB3200C errata specific to the observed 24-bit capture behaviour was found in this pass.
+
+Source: TI, TUSB3200A Errata SLEZ016: https://www.ti.com/lit/er/slez016/slez016.pdf
+
+**Assessment:** no published TI erratum explains the Mini's 24-bit BYOR capture failure. Keep the root cause open: controller revision, DMA channel selection, codec-port framing/clocking, firmware timing, and the shared BYOR path all remain candidates. The 24-bit gate is unchanged.
