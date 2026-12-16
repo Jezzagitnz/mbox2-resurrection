@@ -127,3 +127,19 @@ No automatic retry may cross one of these boundaries. Any future hardware-changi
 - Project evidence: `research/reconstructed-standard-mbox2-boot-sequence-2026-12-15.md`; `research/usb-configuration-wrapper-and-init-hardware-gates-2026-12-16.md`; `research/milestone-1-usb-startup-2026-12-07.md`; `research/modern-macos-interface-6-endpoint-discovery-2026-11-19.md`; `research/apple-silicon.md`; `research/mbox2-current-source-engine-readiness-audit-2026-12-15.md`.
 
 No proprietary binary or raw disassembly is included in this public note.
+
+
+## Linux's standard Mbox 2 boot and 24-bit USB path — 2026-12-16
+
+Current upstream Linux source provides an independent, device-specific implementation reference for VID:PID 0x0dba:0x3000:
+
+- The Linux quirk defines interface 2 / alternate 2 / endpoint 0x03 as stereo S24_3BE playback at 48 kHz.
+- It defines interface 4 / alternate 2 / endpoint 0x85 as stereo S24_3BE capture at 48 kHz.
+- It ignores interface 5 and treats interface 6 as MIDI.
+- Its boot path checks for a 646-byte pre-boot configuration descriptor, polls a vendor request until BOOT_READY, refreshes the device descriptor, resets configuration, then sends 48 kHz class sample-rate requests for endpoint indices 0x85, 0x86 and 0x03.
+
+This provides a strong independent cross-check for 24-bit stereo USB streaming and useful boot-lifecycle clues. It does not prove that the Linux path exposes four simultaneous capture channels; the device-specific quirk describes one stereo capture stream and ignores interface 5.
+
+Do not execute or port the Linux boot sequence as-is: it performs a configuration reset and control writes, and its boot request tuple (bmRequestType 0x85 / bRequest 0xc0 / 18-byte response) differs from the separately reverse-engineered one-byte firmware handshake (bmRequestType 0xc0 / bRequest 0x85). Reconcile those stages from original-driver call flow before implementation.
+
+Full analysis: [Linux standard Mbox 2 24-bit USB evidence](https://github.com/Jezzagitnz/mbox2-resurrection/blob/research/firmware-class-compliant-parallel/research/standard-mbox2-tusb3200c-firmware-feasibility-2026-12-16.md).
