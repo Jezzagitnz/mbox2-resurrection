@@ -45,7 +45,7 @@ if ! clang++ -std=c++17 -Wall -Wextra -framework CoreAudio -framework CoreFounda
 fi
 
 echo "[3/5] Build backend gate and run offline classifier tests"
-if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tools/mbox2-coreaudio-backend-gate.cpp" -framework CoreAudio -framework CoreFoundation -o "$OUTPUT_DIR/mbox2-coreaudio-backend-gate" > "$OUTPUT_DIR/build-coreaudio-gate.log" 2>&1; then
+if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tools/mbox2-coreaudio-backend-gate.cpp" -framework CoreAudio -framework CoreFoundation -framework AudioToolbox -o "$OUTPUT_DIR/mbox2-coreaudio-backend-gate" > "$OUTPUT_DIR/build-coreaudio-gate.log" 2>&1; then
   echo "Core Audio gate build failed; see build-coreaudio-gate.log" >&2; exit 1
 fi
 if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tests/mbox2_coreaudio_capability_tests.cpp" -o "$OUTPUT_DIR/mbox2-coreaudio-capability-tests" > "$OUTPUT_DIR/build-coreaudio-tests.log" 2>&1; then
