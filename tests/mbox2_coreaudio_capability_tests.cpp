@@ -11,10 +11,8 @@ int main() {
     assert(classify({true, 2, 0, 1, 0, 1, 0}) == BackendVerdict::IncompleteDuplex);
     assert(classify({true, 2, 2, 1, 1, 1, 0}) == BackendVerdict::MissingFormats);
     assert(classify({true, 4, 2, 2, 1, 2, 1}) == BackendVerdict::CandidateForIOProcTest);
-    // Channels without stream objects are not sufficient evidence of a usable backend.
     assert(classify({true, 2, 2, 0, 0, 1, 1}) == BackendVerdict::NoUsableStreams);
 
-    // Require the exact Apple USB Audio UID identity, not just a matching display name.
     constexpr auto uid = "AppleUSBAudioEngine:Digidesign:Mbox 2:123456:2,4,5";
     assert(isMbox2USBDevice(true, "Mbox 2", uid));
     assert(isMbox2USBDevice(true, "DIGIDESIGN MBOX 2", uid));
