@@ -18,6 +18,8 @@ int main() {
            BackendVerdict::IncompleteTopology);
     assert(classify({true, 4, 1, 2, 1, 2, 1, true, true, true, true}) ==
            BackendVerdict::IncompleteTopology);
+    assert(classify({true, 6, 2, 2, 1, 2, 1, true, true, true, true}) ==
+           BackendVerdict::IncompleteTopology);
     assert(classify({true, 4, 2, 2, 1, 2, 1, true, false, false, true}) ==
            BackendVerdict::NoCommonSupportedSampleRate);
     assert(classify({true, 4, 2, 2, 1, 2, 1, true, false, true, false}) ==
@@ -33,6 +35,6 @@ int main() {
     assert(!isMbox2USBDevice(true, "Mbox 2", "USB:Digidesign:Mbox 2:123:2,4"));
     assert(!isMbox2USBDevice(true, "Mbox 2", "AppleUSBAudioEngine:Avid:Mbox 2:123:2,4"));
     assert(!isMbox2USBDevice(true, "Avid Audio Interface", uid));
-    std::puts("Core Audio capability and identity tests: 18 tests passed");
+    std::puts("Core Audio capability and identity tests: 19 tests passed");
     return 0;
 }
