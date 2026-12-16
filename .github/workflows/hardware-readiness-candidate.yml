@@ -1,0 +1,36 @@
+name: Mbox 2 hardware-readiness candidate
+
+on:
+  push:
+    paths:
+      - "tools/build-mbox2-hardware-candidate.sh"
+      - "tools/mbox2-usb-ownership-probe.cpp"
+      - "tools/mbox2-coreaudio-readonly-inventory.cpp"
+      - ".github/workflows/hardware-readiness-candidate.yml"
+  pull_request:
+    paths:
+      - "tools/build-mbox2-hardware-candidate.sh"
+      - "tools/mbox2-usb-ownership-probe.cpp"
+      - "tools/mbox2-coreaudio-readonly-inventory.cpp"
+      - ".github/workflows/hardware-readiness-candidate.yml"
+  workflow_dispatch:
+
+jobs:
+  macos-arm64-build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check script syntax
+        run: bash -n tools/build-mbox2-hardware-candidate.sh
+      - name: Build both diagnostics without accessing hardware
+        run: |
+          tools/build-mbox2-hardware-candidate.sh \
+            --build-only \
+            --output-dir "${RUNNER_TEMP}/mbox2-hardware-readiness-candidate"
+      - name: Upload compiled candidate and build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: mbox2-hardware-readiness-candidate-macos-26
+          path: ${{ runner.temp }}/mbox2-hardware-readiness-candidate/
+          if-no-files-found: error
+          retention-days: 14
