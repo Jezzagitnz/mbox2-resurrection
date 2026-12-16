@@ -135,6 +135,46 @@ static void PrintASBD(AudioStreamID stream,
                 format.mBytesPerPacket);
 }
 
+static void PrintAvailableFormats(AudioStreamID stream,
+                                    AudioObjectPropertySelector selector,
+                                    const char *label) {
+    UInt32 size = 0;
+    if (!GetPropertySize(stream, selector, kAudioObjectPropertyScopeGlobal, size)) {
+        std::printf("      %s: <unavailable>\\n", label);
+        return;
+    }
+    if (size == 0) {
+        std::printf("      %s: <none reported>\\n", label);
+        return;
+    }
+    if (size % sizeof(AudioStreamRangedDescription) != 0) {
+        std::printf("      %s: <unexpected property size %u>\\n", label, size);
+        return;
+    }
+
+    std::vector<AudioStreamRangedDescription> formats(
+        size / sizeof(AudioStreamRangedDescription));
+    AudioObjectPropertyAddress address{selector, kAudioObjectPropertyScopeGlobal,
+                                       kAudioObjectPropertyElementMain};
+    if (AudioObjectGetPropertyData(stream, &address, 0, nullptr, &size,
+                                   formats.data()) != noErr) {
+        std::printf("      %s: <query failed>\\n", label);
+        return;
+    }
+
+    std::printf("      %s: %zu format(s)\\n", label, formats.size());
+    for (const auto &entry : formats) {
+        const auto &format = entry.mFormat;
+        std::printf("        %.0f–%.0f Hz, %u ch, %u bits, format 0x%08x, "
+                    "bytes/frame %u, flags 0x%08x\\n",
+                    entry.mSampleRateRange.mMinimum,
+                    entry.mSampleRateRange.mMaximum,
+                    format.mChannelsPerFrame, format.mBitsPerChannel,
+                    (unsigned)format.mFormatID, format.mBytesPerFrame,
+                    (unsigned)format.mFormatFlags);
+    }
+}
+
 static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
     UInt32 size = 0;
     if (!GetPropertySize(device, kAudioDevicePropertyStreams, scope, size)) {
@@ -163,8 +203,12 @@ static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
                                            kAudioObjectPropertyScopeGlobal, active);
         std::printf("    stream %zu (object %u), active: %s\n", i,
                     streams[i], hasActive ? (active ? "yes" : "no") : "unknown");
-        PrintASBD(streams[i], kAudioStreamPropertyPhysicalFormat, "physical");
-        PrintASBD(streams[i], kAudioStreamPropertyVirtualFormat, "virtual");
+        PrintASBD(streams[i], kAudioStreamPropertyPhysicalFormat, "current physical");
+        PrintASBD(streams[i], kAudioStreamPropertyVirtualFormat, "current virtual");
+        PrintAvailableFormats(streams[i], kAudioStreamPropertyAvailablePhysicalFormats,
+                              "available physical formats");
+        PrintAvailableFormats(streams[i], kAudioStreamPropertyAvailableVirtualFormats,
+                              "available virtual formats");
     }
 }
 
