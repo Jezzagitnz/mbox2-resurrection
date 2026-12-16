@@ -238,3 +238,22 @@ The Linux routine then performs additional class endpoint requests. Those later 
 - Firmware changes that produce a standard, self-describing USB Audio function could bypass both the ownership conflict and Apple's parser limitation: **plausible but entirely unproven**.
 
 The next static pass should inspect the exact Mbox 2 descriptor bytes against Apple's TN3190 requirements, especially the AudioControl topology, terminal links, class-specific descriptors, alternate-setting format descriptors and endpoint synchronization/usage attributes. The 646-byte total and interface class codes alone are not enough to establish USB Audio Class compliance.
+
+
+## 8. Apple ADC1 clock-model limitation is directly relevant to the Mbox 2
+
+Apple TN3190 adds another compatibility risk. The Mbox 2 is a full-speed USB 1.1 device and its AudioStreaming interface protocol fields are zero, consistent with USB Audio Class 1.0 / ADC1 rather than UAC2.
+
+Apple's TN3190 explains that ADC1 does not provide a robust way to describe and resolve clocks for individual audio streams. Clocking information is embedded in each stream's Format Type descriptor and programmed using that stream's data endpoint. Apple's USB Audio driver attempts to infer the clocking model from the sample-rate lists and synchronization type of the data endpoints, but Apple explicitly says this inference is not always possible.
+
+That matters because the Mbox 2 exposes several separate AudioStreaming interfaces, while the recovered legacy driver and Linux quirk do not use the raw descriptors in the same way:
+- The legacy driver selects interfaces 2, 4 and 5 for the ordinary PCM mode.
+- Linux ignores interface 5 and manually constructs a fixed 48 kHz / 24-bit stream on interface 2 (playback) and interface 4 (capture).
+- The hardware descriptors advertise a continuous 8–48 kHz rate range, while the legacy driver's valid-rate table identifies 44.1 and 48 kHz, and Linux pins its quirk to 48 kHz.
+
+This is a plausible reason Apple's generic parser could attach to the interfaces yet fail to publish useful stream formats. It is not yet a proven cause: the exact class-specific AudioControl topology, terminal links, format descriptor bytes, and endpoint synchronization attributes still need a byte-level comparison.
+
+Source:
+https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+
+**Updated interpretation:** the native Apple-driver path remains the cleanest way to avoid interface ownership conflict, but its descriptor/clock inference compatibility is now a serious independent risk. The next static task is not more attempts to open interfaces; it is a full byte-for-byte descriptor audit against ADC1 and Apple's TN3190, especially clocking and endpoint synchronization.
