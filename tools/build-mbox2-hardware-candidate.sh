@@ -1,135 +1,82 @@
 #!/bin/bash
-# Build and run the Mbox 2 hardware-readiness diagnostics.
-# This is NOT an audio driver or a firmware updater.
+# Mbox 2 hardware-readiness diagnostics. Not a driver or firmware updater.
 set -u
 set -o pipefail
 umask 077
-
 BUILD_ONLY=0
 OUTPUT_DIR=""
 while [ "$#" -gt 0 ]; do
-    case "$1" in
-        --build-only) BUILD_ONLY=1; shift ;;
-        --output-dir)
-            if [ "$#" -lt 2 ]; then echo "Missing path after --output-dir" >&2; exit 2; fi
-            OUTPUT_DIR=$2; shift 2 ;;
-        -h|--help)
-            cat <<'USAGE'
-Usage: tools/build-mbox2-hardware-candidate.sh [--build-only] [--output-dir PATH]
-
-Default mode builds both diagnostics, then runs:
-  1. One read-only IORegistry ownership report and one ordinary USBDeviceOpen/
-     USBDeviceClose at device level (no interface open or USB request).
-  2. A Core Audio property-only inventory (no IOProc and no settings changes).
-
-All logs, binaries, metadata and SHA-256 checksums are retained in the output
-directory. --build-only compiles only; it is intended for CI.
-USAGE
-            exit 0 ;;
-        *) echo "Unknown option: $1" >&2; exit 2 ;;
-    esac
+  case "$1" in
+    --build-only) BUILD_ONLY=1; shift ;;
+    --output-dir) [ "$#" -ge 2 ] || { echo "Missing --output-dir path" >&2; exit 2; }; OUTPUT_DIR=$2; shift 2 ;;
+    -h|--help)
+      echo "Usage: $0 [--build-only] [--output-dir PATH]"
+      echo "Builds diagnostics; hardware mode reads USB ownership, performs one ordinary device open/close, and queries Core Audio properties only."
+      exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
 done
-
-if [ "$(uname -s)" != "Darwin" ]; then
-    echo "This candidate requires macOS (Darwin)." >&2
-    exit 2
-fi
-if ! command -v clang++ >/dev/null 2>&1; then
-    echo "clang++ not found; install/use the macOS Xcode Command Line Tools." >&2
-    exit 2
-fi
-
+[ "$(uname -s)" = Darwin ] || { echo "Requires macOS." >&2; exit 2; }
+command -v clang++ >/dev/null 2>&1 || { echo "clang++ not found." >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd) || exit 2
 if [ -z "$OUTPUT_DIR" ]; then
-    STAMP=$(date -u '+%Y%m%dT%H%M%SZ')
-    OUTPUT_DIR="$HOME/Documents/Mbox2/hardware-evidence/$STAMP"
+  OUTPUT_DIR="$HOME/Documents/Mbox2/hardware-evidence/$(date -u '+%Y%m%dT%H%M%SZ')"
 fi
-if [ -e "$OUTPUT_DIR" ]; then
-    echo "Refusing to overwrite existing evidence directory: $OUTPUT_DIR" >&2
-    exit 2
-fi
+[ ! -e "$OUTPUT_DIR" ] || { echo "Refusing to overwrite: $OUTPUT_DIR" >&2; exit 2; }
 mkdir -p "$OUTPUT_DIR" || exit 2
 OUTPUT_DIR=$(cd "$OUTPUT_DIR" && pwd) || exit 2
-
-echo "Mbox 2 hardware-readiness candidate"
-echo "Repository: $ROOT"
-echo "Evidence:   $OUTPUT_DIR"
-
 {
-    echo "UTC: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-    echo "Host: $(uname -a)"
-    echo "Architecture: $(uname -m)"
-    sw_vers
-    echo
-    clang++ --version
-    echo
-    if git -C "$ROOT" rev-parse HEAD >/dev/null 2>&1; then
-        echo "Git commit: $(git -C "$ROOT" rev-parse HEAD)"
-        echo "Git branch: $(git -C "$ROOT" branch --show-current)"
-        echo "Git status:"
-        git -C "$ROOT" status --short --branch
-    else
-        echo "Git metadata: unavailable"
-    fi
+  date -u '+UTC: %Y-%m-%dT%H:%M:%SZ'
+  uname -a
+  uname -m
+  sw_vers
+  clang++ --version
+  git -C "$ROOT" status --short --branch 2>&1 || true
 } > "$OUTPUT_DIR/host-and-source.txt" 2>&1
 
-echo "[1/4] Building USB ownership probe..."
-if ! clang++ -std=c++17 -Wall -Wextra -Werror \
-    -framework IOKit -framework CoreFoundation \
-    "$ROOT/tools/mbox2-usb-ownership-probe.cpp" \
-    -o "$OUTPUT_DIR/mbox2-usb-ownership-probe" \
-    > "$OUTPUT_DIR/build-usb-probe.log" 2>&1; then
-    echo "USB probe build failed. See $OUTPUT_DIR/build-usb-probe.log" >&2
-    shasum -a 256 "$OUTPUT_DIR"/* > "$OUTPUT_DIR/SHA256SUMS.txt" 2>/dev/null || true
-    exit 1
+echo "[1/4] Build USB ownership probe"
+if ! clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundation "$ROOT/tools/mbox2-usb-ownership-probe.cpp" -o "$OUTPUT_DIR/mbox2-usb-ownership-probe" > "$OUTPUT_DIR/build-usb.log" 2>&1; then
+  echo "USB build failed; see build-usb.log" >&2; exit 1
 fi
 
-echo "[2/4] Building Core Audio inventory..."
-if ! clang++ -std=c++17 -Wall -Wextra \
-    -framework CoreAudio -framework CoreFoundation \
-    "$ROOT/tools/mbox2-coreaudio-readonly-inventory.cpp" \
-    -o "$OUTPUT_DIR/mbox2-coreaudio-inventory" \
-    > "$OUTPUT_DIR/build-coreaudio-inventory.log" 2>&1; then
-    echo "Core Audio inventory build failed. See $OUTPUT_DIR/build-coreaudio-inventory.log" >&2
-    shasum -a 256 "$OUTPUT_DIR"/* > "$OUTPUT_DIR/SHA256SUMS.txt" 2>/dev/null || true
-    exit 1
+echo "[2/4] Build Core Audio inventory"
+if ! clang++ -std=c++17 -Wall -Wextra -framework CoreAudio -framework CoreFoundation "$ROOT/tools/mbox2-coreaudio-readonly-inventory.cpp" -o "$OUTPUT_DIR/mbox2-coreaudio-inventory" > "$OUTPUT_DIR/build-coreaudio-inventory.log" 2>&1; then
+  echo "Core Audio inventory build failed; see build-coreaudio-inventory.log" >&2; exit 1
 fi
+
+echo "[3/4] Build backend gate and run offline classifier tests"
+if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tools/mbox2-coreaudio-backend-gate.cpp" -framework CoreAudio -framework CoreFoundation -o "$OUTPUT_DIR/mbox2-coreaudio-backend-gate" > "$OUTPUT_DIR/build-coreaudio-gate.log" 2>&1; then
+  echo "Core Audio gate build failed; see build-coreaudio-gate.log" >&2; exit 1
+fi
+if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tests/mbox2_coreaudio_capability_tests.cpp" -o "$OUTPUT_DIR/mbox2-coreaudio-capability-tests" > "$OUTPUT_DIR/build-coreaudio-tests.log" 2>&1; then
+  echo "Core Audio tests build failed; see build-coreaudio-tests.log" >&2; exit 1
+fi
+"$OUTPUT_DIR/mbox2-coreaudio-capability-tests" > "$OUTPUT_DIR/coreaudio-capability-tests.txt" || exit 1
 
 if [ "$BUILD_ONLY" -eq 0 ]; then
-    echo "[3/4] Running the bounded USB ownership/device-open probe once..."
-    set +e
-    "$OUTPUT_DIR/mbox2-usb-ownership-probe" > "$OUTPUT_DIR/usb-ownership.txt" 2>&1
-    USB_STATUS=$?
-    set -e
-    echo "$USB_STATUS" > "$OUTPUT_DIR/usb-ownership.exit-status.txt"
-
-    echo "[5/5] Running read-only Core Audio inventory and backend gate..."
-    set +e
-    "$OUTPUT_DIR/mbox2-coreaudio-inventory" > "$OUTPUT_DIR/coreaudio-inventory.txt" 2>&1
-    CORE_STATUS=$?
-    set -e
-    echo "$CORE_STATUS" > "$OUTPUT_DIR/coreaudio-inventory.exit-status.txt"
+  echo "[4/4] Run bounded ownership probe and read-only Core Audio checks"
+  set +e
+  "$OUTPUT_DIR/mbox2-usb-ownership-probe" > "$OUTPUT_DIR/usb-ownership.txt" 2>&1
+  USB_STATUS=$?
+  "$OUTPUT_DIR/mbox2-coreaudio-inventory" > "$OUTPUT_DIR/coreaudio-inventory.txt" 2>&1
+  CORE_STATUS=$?
+  "$OUTPUT_DIR/mbox2-coreaudio-backend-gate" > "$OUTPUT_DIR/coreaudio-backend-gate.txt" 2>&1
+  GATE_STATUS=$?
+  set -e
+  echo "$USB_STATUS" > "$OUTPUT_DIR/usb-ownership.exit-status.txt"
+  echo "$CORE_STATUS" > "$OUTPUT_DIR/coreaudio-inventory.exit-status.txt"
+  echo "$GATE_STATUS" > "$OUTPUT_DIR/coreaudio-backend-gate.exit-status.txt"
 else
-    echo "Build-only mode: hardware diagnostics were not run."
+  echo "Build-only: no hardware diagnostics run."
 fi
 
 (
-    cd "$OUTPUT_DIR" || exit 1
-    for file in host-and-source.txt build-usb-probe.log build-coreaudio-inventory.log \
-        mbox2-usb-ownership-probe mbox2-coreaudio-inventory \
-        usb-ownership.txt usb-ownership.exit-status.txt \
-        coreaudio-inventory.txt coreaudio-inventory.exit-status.txt; do
-        if [ -f "$file" ]; then shasum -a 256 "$file"; fi
-    done
-) > "$OUTPUT_DIR/SHA256SUMS.txt"
-
-echo
-echo "Candidate build complete."
-echo "Evidence directory: $OUTPUT_DIR"
-echo "Checksums: $OUTPUT_DIR/SHA256SUMS.txt"
+  cd "$OUTPUT_DIR" || exit 1
+  shasum -a 256 * > SHA256SUMS.txt
+)
+echo "Candidate complete: $OUTPUT_DIR"
+echo "Offline capability tests: passed"
 if [ "$BUILD_ONLY" -eq 0 ]; then
-    echo "USB probe exit status: $USB_STATUS (see saved report; nonzero can mean no device/access)"
-    echo "Core Audio inventory exit status: $CORE_STATUS"\n    echo "Core Audio backend gate exit status: $GATE_STATUS"\n    echo "Offline Core Audio classifier tests: passed"
-    echo "No audio stream was started and no USB control/endpoint request was sent."
+  echo "USB probe status: $USB_STATUS; Core Audio inventory: $CORE_STATUS; backend gate: $GATE_STATUS"
+  echo "No USB interface was opened; no control request, IOProc, stream start, or device setting change occurred."
 fi
-exit 0
