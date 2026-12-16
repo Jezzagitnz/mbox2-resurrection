@@ -101,5 +101,47 @@ int main() {
            MBOX2_PLAYBACK_RING_SEQUENCE_EXHAUSTED);
     assert(__atomic_load_n(&slots[1].sequence, __ATOMIC_SEQ_CST) == near_wrap);
 
+    // Model Core Audio's measured per-client WriteMix interleaving: sample-time
+    // ranges from separate clients arrive in non-monotonic call order. The ring
+    // must place each callback at its absolute sample time, not append by arrival.
+    Mbox2TransportRegion interleaved_region{};
+    Mbox2PlaybackSlot interleaved_slots[8]{};
+    interleaved_region.playback_capacity_frames = 8;
+    Mbox2AtomicStoreRelease(&interleaved_region.generation, 5);
+
+    const auto client_a_100 = frame(100, 1.0f, -1.0f);
+    const auto client_b_200 = frame(200, 2.0f, -2.0f);
+    const auto client_a_101 = frame(101, 1.1f, -1.1f);
+    const auto client_b_201 = frame(201, 2.1f, -2.1f);
+    const auto client_a_102 = frame(102, 1.2f, -1.2f);
+    const auto client_a_103 = frame(103, 1.3f, -1.3f);
+    assert(Mbox2PlaybackRingWrite(&interleaved_region, interleaved_slots,
+                                  &client_a_100, 5) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&interleaved_region, interleaved_slots,
+                                  &client_b_200, 5) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&interleaved_region, interleaved_slots,
+                                  &client_a_101, 5) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&interleaved_region, interleaved_slots,
+                                  &client_b_201, 5) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&interleaved_region, interleaved_slots,
+                                  &client_a_102, 5) == MBOX2_PLAYBACK_RING_OK);
+    assert(Mbox2PlaybackRingWrite(&interleaved_region, interleaved_slots,
+                                  &client_a_103, 5) == MBOX2_PLAYBACK_RING_OK);
+
+    // A later callback for an already-published absolute time replaces that
+    // exact time; it must not shift or corrupt adjacent samples.
+    const auto client_a_101_replacement = frame(101, 1.9f, -1.9f);
+    assert(Mbox2PlaybackRingWrite(&interleaved_region, interleaved_slots,
+                                  &client_a_101_replacement, 5) == MBOX2_PLAYBACK_RING_OK);
+    const uint64_t expected_times[] = {100, 101, 102, 103, 200, 201};
+    const float expected_left[] = {1.0f, 1.9f, 1.2f, 1.3f, 2.0f, 2.1f};
+    for (size_t i = 0; i < 6; ++i) {
+        assert(Mbox2PlaybackRingRead(&interleaved_region, interleaved_slots,
+                                     expected_times[i], 5, &out) == MBOX2_PLAYBACK_RING_OK);
+        assert(out.sample_time == expected_times[i]);
+        assert(out.samples[0] == expected_left[i]);
+        assert(out.samples[1] == -expected_left[i]);
+    }
+
     return 0;
 }
