@@ -326,3 +326,34 @@ This is not proof that TUSB3200A has no other undocumented silicon issue, and it
 Source: TI, TUSB3200A Errata SLEZ016: https://www.ti.com/lit/er/slez016/slez016.pdf
 
 **Assessment:** no published TI erratum explains the Mini's 24-bit BYOR capture failure. Keep the root cause open: controller revision, DMA channel selection, codec-port framing/clocking, firmware timing, and the shared BYOR path all remain candidates. The 24-bit gate is unchanged.
+
+
+### 9.5 Linux's standard Mbox 2 quirk explicitly defines 24-bit USB playback and capture
+
+A review of current upstream Linux `sound/usb/quirks-table.h` found a highly relevant standard-device entry for VID:PID `0x0dba:0x3000`:
+
+- Interface 2, alternate setting 2, endpoint `0x03`: `SNDRV_PCM_FMTBIT_S24_3BE`, 2 channels, 48 kHz.
+- Interface 4, alternate setting 2, endpoint `0x85`: `SNDRV_PCM_FMTBIT_S24_3BE`, 2 channels, 48 kHz.
+- Interface 5 is explicitly ignored by this Linux quirk.
+- Interface 6 is treated as MIDI.
+
+This is much stronger than a generic controller capability: Linux has a device-specific definition for the **standard full-size Mbox 2** which exposes 24-bit, three-byte stereo PCM in both USB directions. It is independent of the Mbox 2 Mini's TUSB3200A firmware experiment.
+
+The precise scope matters. The Linux quirk defines one stereo playback stream and one stereo capture stream, not four simultaneous capture channels. The Mbox 2's additional S/PDIF inputs may be selected/routed into the stereo capture stream, or may depend on the separate interface 5 path which this Linux driver ignores. This source alone does not establish four simultaneous USB capture channels, nor does a format declaration prove the analogue converter's low eight bits are nonzero in every mode. However, it is strong evidence that 24-bit transport on the standard Mbox 2 is not merely hypothetical.
+
+The Linux boot quirk also documents the stock device's boot/format path:
+- expects the pre-boot configuration descriptor total length to be 646 bytes;
+- polls a vendor control request until the response byte changes from BOOT_LOADING (1) to BOOT_READY (2), waiting 500 ms between polls, with up to ten attempts;
+- refreshes the device descriptor after the boot transition;
+- resets the USB configuration;
+- sends three class-specific 3-byte sample-rate requests for endpoint indices `0x85`, `0x86` and `0x03`, using 48,000 Hz;
+- reports the device as 24-bit / 48 kHz.
+
+**Safety and interpretation:** this is reverse-engineering evidence only. The Linux sequence includes configuration reset and control writes; none of those operations is authorised for the user's working device, and this is not a proposed sequence to execute. The Linux request tuple (`bmRequestType=0x85`, `bRequest=0xc0`, 18-byte response) must not be conflated with the separately reverse-engineered one-byte firmware handshake (`bmRequestType=0xc0`, `bRequest=0x85`). Their purposes and call contexts need to be reconciled from the original boot lifecycle before any code is written.
+
+Sources:
+- Linux device-specific format definition: https://github.com/torvalds/linux/blob/master/sound/usb/quirks-table.h
+- Linux boot and 48/24 setup: https://github.com/torvalds/linux/blob/master/sound/usb/quirks.c
+- Linux upstream mirror, Mbox 2 quirk entry: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/141b164bbe186423e295b139e40e8e2d11cf1341/sound/usb/quirks-table.h
+
+**Assessment update:** this significantly improves confidence that the standard Mbox 2's native USB audio path carries 24-bit PCM. It does not yet prove a replacement class-compliant firmware implementation can preserve all 24 capture bits with full-duplex stability. Keep the end-to-end 24-bit gate open, but raise the firmware path's priority for targeted investigation.
