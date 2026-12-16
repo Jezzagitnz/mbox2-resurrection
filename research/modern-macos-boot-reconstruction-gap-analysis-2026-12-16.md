@@ -143,3 +143,41 @@ This provides a strong independent cross-check for 24-bit stereo USB streaming a
 Do not execute or port the Linux boot sequence as-is: it performs a configuration reset and control writes, and its boot request tuple (bmRequestType 0x85 / bRequest 0xc0 / 18-byte response) differs from the separately reverse-engineered one-byte firmware handshake (bmRequestType 0xc0 / bRequest 0x85). Reconcile those stages from original-driver call flow before implementation.
 
 Full analysis: [Linux standard Mbox 2 24-bit USB evidence](https://github.com/Jezzagitnz/mbox2-resurrection/blob/research/firmware-class-compliant-parallel/research/standard-mbox2-tusb3200c-firmware-feasibility-2026-12-16.md).
+
+
+## 9. 16 December correction: Linux and Mac boot polls share the same request pair
+
+A parameter-order audit of Linux's `snd_usb_ctl_msg()` call exposed an error in the earlier comparison. The Linux helper arguments are ordered as **request, requesttype, value, index, data, size**. Therefore the Mbox call:
+
+```c
+snd_usb_ctl_msg(dev, usb_rcvctrlpipe(dev, 0),
+                0x85, 0xc0, 0x0001, 0x0000,
+                &bootresponse, 0x0012);
+```
+
+means:
+
+- `bmRequestType = 0xC0` (vendor, device-recipient, IN)
+- `bRequest = 0x85`
+- `wValue = 0x0001`
+- `wIndex = 0x0000`
+- `wLength = 18`
+
+This is the **same bmRequestType/bRequest pair** as the separately reconstructed original Mac driver's one-byte `C0/85` handshake. It is not a request with bmRequestType 0x85 and bRequest 0xc0, as the earlier draft stated.
+
+The parameter tuples are still materially different:
+
+| Field | Original Mac handshake | Linux boot poll |
+|---|---:|---:|
+| bmRequestType | 0xC0 | 0xC0 |
+| bRequest | 0x85 | 0x85 |
+| wValue | bool + 1 (1 or 2) | 0x0001 |
+| wIndex | 0x0001 | 0x0000 |
+| wLength | 1 | 18 |
+| Observed response interpretation | byte 0x01 causes retry | first byte 0x02 means BOOT_READY; 0x01 means BOOT_LOADING |
+
+The common request pair strongly suggests related device-specific boot/status functionality, but the different index and transfer length mean we must **not** assume the transactions are interchangeable. The next static task is to recover the original driver's caller context and determine what index 0 versus index 1 selects, and whether the Mac's one-byte handshake is a separate post-boot stage.
+
+This correction is based on static source reading only. No USB request, retry, configuration reset, alternate-setting change or other hardware operation was performed. The previously recorded bounded runtime poll remains a stop condition; do not repeat it based on this finding alone.
+
+Source: Linux `snd_usb_mbox2_boot_quirk()` in https://github.com/torvalds/linux/blob/master/sound/usb/quirks.c and rendered argument labels at https://codebrowser.dev/linux/linux/sound/usb/quirks.c.html (lines 910 onward).
