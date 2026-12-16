@@ -1,0 +1,25 @@
+name: Core Audio read-only inventory build
+
+on:
+  push:
+    paths:
+      - "tools/mbox2-coreaudio-readonly-inventory.cpp"
+      - ".github/workflows/coreaudio-readonly-inventory.yml"
+  pull_request:
+    paths:
+      - "tools/mbox2-coreaudio-readonly-inventory.cpp"
+      - ".github/workflows/coreaudio-readonly-inventory.yml"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Compile read-only inventory
+        run: |
+          clang++ -std=c++17 -Wall -Wextra \
+            -framework CoreAudio -framework CoreFoundation \
+            tools/mbox2-coreaudio-readonly-inventory.cpp \
+            -o /tmp/mbox2-coreaudio-inventory
