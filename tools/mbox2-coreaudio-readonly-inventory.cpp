@@ -67,11 +67,11 @@ static void PrintAvailableSampleRates(AudioObjectID device) {
     UInt32 size = 0;
     if (!GetPropertySize(device, kAudioDevicePropertyAvailableNominalSampleRates,
                          kAudioObjectPropertyScopeGlobal, size)) {
-        std::printf("  available nominal sample rates: <unavailable>\\n");
+        std::printf("  available nominal sample rates: <unavailable>\n");
         return;
     }
     if (size == 0) {
-        std::printf("  available nominal sample rates: <none reported>\\n");
+        std::printf("  available nominal sample rates: <none reported>\n");
         return;
     }
 
@@ -81,7 +81,7 @@ static void PrintAvailableSampleRates(AudioObjectID device) {
                                         kAudioObjectPropertyElementMain};
     if (AudioObjectGetPropertyData(device, &address, 0, nullptr, &size,
                                    ranges.data()) != noErr) {
-        std::printf("  available nominal sample rates: <query failed>\\n");
+        std::printf("  available nominal sample rates: <query failed>\n");
         return;
     }
 
@@ -89,7 +89,7 @@ static void PrintAvailableSampleRates(AudioObjectID device) {
     for (const auto &range : ranges) {
         std::printf(" %.0f–%.0f", range.mMinimum, range.mMaximum);
     }
-    std::printf(" Hz\\n");
+    std::printf(" Hz\n");
 }
 
 static void PrintStreamConfiguration(AudioObjectID device,
@@ -227,7 +227,8 @@ int main() {
             std::printf("  nominal sample rate: <unavailable>\n");
         }
 
-        PrintAvailableSampleRates(devices[i]);\n        PrintStreamConfiguration(devices[i], kAudioObjectPropertyScopeInput);
+        PrintAvailableSampleRates(devices[i]);
+        PrintStreamConfiguration(devices[i], kAudioObjectPropertyScopeInput);
         PrintStreamConfiguration(devices[i], kAudioObjectPropertyScopeOutput);
         PrintStreams(devices[i], kAudioObjectPropertyScopeInput);
         PrintStreams(devices[i], kAudioObjectPropertyScopeOutput);
