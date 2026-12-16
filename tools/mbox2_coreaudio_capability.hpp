@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstddef>
 #include <cctype>
 #include <string_view>
 
@@ -24,26 +23,24 @@ enum class BackendVerdict {
     CandidateForIOProcTest
 };
 
+inline bool equalIgnoringCase(std::string_view a, std::string_view b) {
+    if (a.size() != b.size()) return false;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        const auto ac = static_cast<unsigned char>(a[i]);
+        const auto bc = static_cast<unsigned char>(b[i]);
+        if (std::tolower(ac) != std::tolower(bc)) return false;
+    }
+    return true;
+}
+
 // Identify the physical Mbox 2 published by Apple's USB Audio class driver.
 // TN3190 documents the AppleUSBAudioEngine UID prefix as:
 // AppleUSBAudioEngine:<iManufacturer>:<iProduct>:<serial-or-location>:...
-// Name + USB transport alone could match a similarly named unrelated device.
 inline bool isMbox2USBDevice(bool usbTransport, std::string_view name,
                              std::string_view uid) {
     if (!usbTransport) return false;
-    constexpr std::string_view nameToken = "mbox 2";
-    bool nameMatches = false;
-    for (std::size_t i = 0; i + nameToken.size() <= name.size(); ++i) {
-        bool match = true;
-        for (std::size_t j = 0; j < nameToken.size(); ++j) {
-            const auto ch = static_cast<unsigned char>(name[i + j]);
-            if (static_cast<char>(std::tolower(ch)) != nameToken[j]) {
-                match = false;
-                break;
-            }
-        }
-        if (match) { nameMatches = true; break; }
-    }
+    const bool nameMatches = equalIgnoringCase(name, "Mbox 2") ||
+                             equalIgnoringCase(name, "Digidesign Mbox 2");
     constexpr std::string_view uidPrefix =
         "AppleUSBAudioEngine:Digidesign:Mbox 2:";
     return nameMatches && uid.size() >= uidPrefix.size() &&
