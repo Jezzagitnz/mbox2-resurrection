@@ -37,7 +37,7 @@ The current read-only gate originally used only a name substring. It has now bee
 
 The UID is also printed in the evidence report. This is stronger than a generic Mbox/Avid name match and helps distinguish the physical Apple-managed USB device from virtual or unrelated devices. If the actual device reports a different UID, preserve the raw inventory and investigate the mismatch; do not silently broaden the match.
 
-The native route is viable only if the device publishes the full standard Mbox 2 topology (four input channels and two output channels), input and output streams, physical Linear PCM formats, and at least one common supported rate (44.1 or 48 kHz). The gate also records device-alive state, active stream counts, nominal rate and buffer-size properties. A device entry in Audio MIDI Setup or a USB service match is not enough. These stricter conditions were added after identifying that the previous classifier could incorrectly accept a one-input/one-output device.
+The native route is viable only if the device publishes the full standard Mbox 2 topology (exactly four input channels and two output channels), input and output streams, physical Linear PCM formats, and at least one common supported Linear PCM rate (44.1 or 48 kHz) across every input and output stream. The gate also records device-alive state, active stream counts, nominal rate and buffer-size properties. A device entry in Audio MIDI Setup or a USB service match is not enough. These stricter conditions were added after identifying that the previous classifier could incorrectly accept a one-input/one-output device.
 
 ### Important simplification
 
