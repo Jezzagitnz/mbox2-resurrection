@@ -26,8 +26,8 @@ The build script compiles three standalone macOS diagnostics, one host-independe
    - Runs without connected hardware.
 
 5. **IOUSBHost isochronous API smoke**
-   - Compiles the app-process IOUSBHostPipe asynchronous isochronous enqueue method against the macOS SDK.
-   - The test function is never called; it creates no USB objects and performs no hardware I/O.
+   - Compile-checks both the per-frame-list asynchronous enqueue API (macOS 10.15+) and the transaction-list API (macOS 12+).
+   - Neither compile-check function is called; the test creates no USB objects or pipes and performs no hardware I/O.
    - This verifies the SDK API surface only, not interface ownership, transfer scheduling or actual audio streaming.
 
 ## Build and run on the M1 Pro
@@ -71,4 +71,4 @@ A separate review and explicit approval are required before any live IOProc test
 
 ## Build validation
 
-GitHub Actions builds all three diagnostics and the IOUSBHost API smoke on macOS 26, and runs the host-independent capability/identity tests in build-only mode. That is a compile/API/test check, not a hardware test. The host-independent protocol suite remains separately tested by its own workflow.
+GitHub Actions builds all three diagnostics and both IOUSBHost API compile checks on macOS 26, and runs the host-independent capability/identity tests in build-only mode. That is a compile/API/test check, not a hardware test. The host-independent protocol suite remains separately tested by its own workflow.
