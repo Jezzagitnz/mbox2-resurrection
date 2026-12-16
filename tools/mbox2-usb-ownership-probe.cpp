@@ -11,9 +11,13 @@ namespace {
 constexpr uint16_t kVendorID = 0x0DBA;
 constexpr uint16_t kProductID = 0x3000;
 
-CFStringRef makeUUID(const char *value) {
-    return CFStringCreateWithCString(
+CFUUIDRef makeUUID(const char *value) {
+    CFStringRef text = CFStringCreateWithCString(
         kCFAllocatorDefault, value, kCFStringEncodingASCII);
+    if (!text) return nullptr;
+    CFUUIDRef uuid = CFUUIDCreateFromString(kCFAllocatorDefault, text);
+    CFRelease(text);
+    return uuid;
 }
 
 bool numberProperty(io_service_t service, CFStringRef key, uint64_t &value) {
@@ -109,11 +113,11 @@ void reportInterfaceOwners() {
 IOReturn openAndCloseDeviceOnly(io_service_t service) {
     // These UUIDs match the IOUSBLib device-interface version already used
     // by the project's existing Mbox 2 diagnostic bridge.
-    CFStringRef userClientType =
+    CFUUIDRef userClientType =
         makeUUID("9DC7B780-9EC0-11D4-A54F-000A27052861");
-    CFStringRef interfaceType =
+    CFUUIDRef interfaceType =
         makeUUID("152FC496-4891-11D5-9D52-000A27801E86");
-    CFStringRef pluginType =
+    CFUUIDRef pluginType =
         makeUUID("C244E858-109C-11D4-91D4-0050E4C6426F");
 
     if (!userClientType || !interfaceType || !pluginType) {
