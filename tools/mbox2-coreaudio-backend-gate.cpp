@@ -73,15 +73,21 @@ static StreamInfo streams(AudioDeviceID id, AudioObjectPropertyScope scope) {
         UInt32 bytes = 0;
         if (!propertySize(stream, kAudioStreamPropertyAvailablePhysicalFormats,
                           kAudioObjectPropertyScopeGlobal, bytes) ||
-            bytes == 0 || bytes % sizeof(AudioStreamRangedDescription) != 0)
+            bytes == 0 || bytes % sizeof(AudioStreamRangedDescription) != 0) {
+            result.supports44100 = false;
+            result.supports48000 = false;
             continue;
+        }
         std::vector<AudioStreamRangedDescription> formats(
             bytes / sizeof(AudioStreamRangedDescription));
         AudioObjectPropertyAddress formatAddress{kAudioStreamPropertyAvailablePhysicalFormats,
             kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
         if (AudioObjectGetPropertyData(stream, &formatAddress, 0, nullptr,
-                                       &bytes, formats.data()) != noErr)
+                                       &bytes, formats.data()) != noErr) {
+            result.supports44100 = false;
+            result.supports48000 = false;
             continue;
+        }
         for (const auto &entry : formats) {
             ++result.formats;
             if (entry.mFormat.mFormatID != kAudioFormatLinearPCM) continue;
