@@ -171,3 +171,31 @@ The common request pair strongly suggests related device-specific boot/status fu
 This correction is based on static source reading only. No USB request, retry, configuration reset, alternate-setting change or other hardware operation was performed. The previously recorded bounded runtime poll remains a stop condition; do not repeat it based on this finding alone.
 
 Source: Linux `snd_usb_mbox2_boot_quirk()` in https://github.com/torvalds/linux/blob/master/sound/usb/quirks.c and rendered argument labels at https://codebrowser.dev/linux/linux/sound/usb/quirks.c.html (lines 910 onward).
+
+
+## 10. Refined diagnosis: why does Apple's USB Audio driver publish no formats?
+
+The descriptor evidence narrows the question further. The already-captured 646-byte configuration is not merely a vendor-specific device with opaque audio pipes. It contains:
+
+- AudioControl interface 1 (class 0x01/subclass 0x01).
+- AudioStreaming interfaces 2–5 (class 0x01/subclass 0x02).
+- PCM Type-I format descriptors with two channels, three-byte subframes and 24-bit samples, advertising 8–48 kHz.
+- Streaming alternate settings 2 and 3 for interfaces 2, 4 and 5 (plus interface 3's additional special alternate setting).
+
+Apple's service did match the AudioControl and AudioStreaming interfaces, and the observed interface entries had `AppleUSBAudioStreamPropertiesReady = Yes`. Yet Core Audio exposed no valid formats or channels. The observed interfaces were at alternate setting 0, which is expected while no stream is running and is not by itself evidence of a failure.
+
+This gives us three plausible causes, in priority order:
+
+1. **Device-specific boot stage incomplete.** Linux runs the Mbox-specific 18-byte `C0/85` boot-ready poll before refreshing the device descriptor, resetting configuration and applying its 48 kHz endpoint setup. macOS's generic class driver may match the descriptors but not know this vendor-specific sequence. The no-format symptom is consistent with this, but does not prove it.
+2. **Apple parser rejects a non-standard descriptor/control detail.** Linux has a device-specific quirk, so the device may have a UAC1 deviation that Linux explicitly accommodates and Apple's generic driver does not. The raw descriptor and class-specific fields need byte-for-byte comparison against the USB Audio 1.0 requirements and Linux's parser expectations.
+3. **The device reaches a valid boot state but Apple fails a later class-control or alternate-setting step.** The current logs were too sparse to distinguish this from the first two causes.
+
+The best no-dext path is therefore not to force a custom engine onto interfaces 2/4/5. It is to determine whether the existing Apple class driver can be made to publish the device's already-described 24-bit streams by reaching the correct device state through a separately reviewed, device-recipient control path. The device-level open/close probe is only the first, non-invasive check; it does not send a request or prove that a subsequent control transfer can coexist with `usbaudiod`.
+
+### Decision gate
+
+- If Apple publishes valid 24-bit Core Audio streams after a supported, approved initialisation path, use Apple's driver for audio and retain the user-space process only for any proven non-audio control that is genuinely needed.
+- If Apple still publishes no formats after the device is known to be in the correct state, inspect descriptor/parser incompatibility. Do not assume a custom AudioServerPlugIn can bypass interface ownership.
+- If the only way to expose audio is to inhibit Apple's driver and claim interfaces 2/4/5, the custom user-space AudioServerPlugIn route is blocked under the present no-dext/no-seize/no-eviction constraints. At that point, firmware replacement that presents a class-compliant device becomes the practical alternative, subject to the strict genuine-24-bit-capture and safe-recovery gates.
+
+No live device state was changed and no additional USB request was sent for this analysis.
