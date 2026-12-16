@@ -248,3 +248,24 @@ The next static/bench questions are now specific:
 This is a meaningful lead, not a pass: it identifies a possible route to genuine 24-bit capture that the Mini firmware author did not implement. The mandatory acceptance gate remains unchanged. No 16-bit fallback is acceptable, and no firmware implementation or device experiment is authorised until the standard-silicon path and safe recovery plan are established.
 
 Primary source reviewed: `ItsMeATaco/mbox2-mini-open-firmware`, revision `73a0d66e646c79b3ff3a406618f5b32c05aebe04`, `firmware/src/audio.c` lines 1–30 and 427–444; `firmware/src/descriptors.c` lines 21–22 and 69–75.
+
+
+### 9.1 Critical qualification: BYOR is shared with playback
+
+The Mini source's full top-of-file explanation adds an important constraint to the software byte-swap hypothesis:
+
+- Its playback path requires `BYOR` ON; the author says playback with `BYOR` off is garbage.
+- Its capture path with `BYOR` ON repeats a byte for 3- and 4-byte samples.
+- With `BYOR` OFF, capture returns complete samples in big-endian order.
+- The firmware defines one codec-port format value containing `CPTCNF3_BYOR`, and applies that codec-port configuration to the shared port. The TI TUSB3200 manual defines BYOR as a bit in the codec-port configuration register (CPTCNF2), applying to data moved to/from the USB endpoint buffer; it is not a per-DMA-channel byte-order control.
+
+Therefore, simply clearing BYOR is not a viable drop-in fix: it fixes the observed capture byte ordering but breaks the Mini's measured playback path. The earlier proposed software byte swap remains possible only if the firmware can compensate for both directions without missing real-time deadlines. Candidate approaches requiring separate proof include:
+1. CPU pre-processing of playback OUT packets into the byte order expected by the DAC before DMA consumes them, while capture DMA runs with BYOR off.
+2. A different controller mode/port configuration that separates the directions, if the silicon actually supports it (not established by the manuals reviewed).
+3. A TUSB3200C-specific difference that avoids the Mini's observed defect while retaining BYOR for both directions.
+
+The Mini source also says capture runs continuously from boot and warns that restarting capture DMA at run time can break recording until reboot. Its DMA channel 2 is configured for two-byte capture; playback uses DMA channel 0 with three-byte slots. The source's measured capture workaround is therefore not just a descriptor choice: it is tied to DMA channel selection, shared codec-port format and lifecycle behaviour.
+
+**Updated assessment:** the BYOR-off observation still shows that the receive path can produce complete 3-byte samples in a different byte order under the Mini author's tested conditions, but it does not yet provide a practical simultaneous full-duplex 24-bit solution. A software-compensation design must account for the shared BYOR bit and both data directions. The mandatory 24-bit gate remains NO-GO until that is demonstrated end-to-end on the standard TUSB3200C architecture.
+
+Primary source: `ItsMeATaco/mbox2-mini-open-firmware`, current `firmware/src/audio.c` lines 1–30, 93–99, 427–444, 536–553. Controller reference: TI TUSB3200 Data Manual, CPTCNF2.BYOR definition.
