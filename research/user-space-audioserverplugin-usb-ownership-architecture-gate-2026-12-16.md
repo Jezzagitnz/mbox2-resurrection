@@ -1,0 +1,107 @@
+# User-space driver feasibility gate: modern macOS USB-audio ownership and AudioServerPlugIn — 16 December 2026
+
+## Executive finding
+
+The original Mbox 2 boot sequence is now substantially reconstructed. The largest unresolved user-space hurdle is not missing protocol knowledge: it is the macOS ownership boundary for the three interfaces required by the original engine (2 playback, 4 and 5 capture), combined with Apple's documented requirement for an inhibit-matching dext when an AudioServerPlugIn replaces the built-in USB Audio class driver.
+
+This is a genuine architecture gate under the project's current constraints. The project must not claim that a plain AudioServerPlugIn plus a separate user-space USB process can simply take over interfaces 2/4/5 while Apple's `usbaudiod` owns them.
+
+## 1. Confirmed original Mbox 2 topology
+
+The original driver defaults to Internal clock, AC3 off, alternate setting 3:
+
+- Interface 2: playback OUT endpoint 0x03 and 3-byte feedback IN endpoint 0x83.
+- Interface 4: capture IN endpoint 0x85.
+- Interface 5: capture IN endpoint 0x86.
+- Interface 3 remains disabled in the standard default mode.
+
+This yields 2 output channels and 4 input channels in the original driver model. The USB configuration descriptor and original driver's stream/alternate tables have already been decoded; this is not a discovery task to repeat.
+
+## 2. What modern macOS ownership evidence says
+
+The 19 November 2026 IORegistry capture recorded `UsbExclusiveOwner = "pid 84971, usbaudiod"` on interfaces 1–5, including all three required audio interfaces 2/4/5. Interface 6 had no owner property and ordinary access to that vendor-specific interface was previously demonstrated for read-only descriptor work.
+
+The owner PID and state are historical, not current. The Mac is currently unavailable, so a fresh owner read has not been possible. The first next-host check remains a read-only inspection of `UsbExclusiveOwner` for interfaces 2, 4 and 5. If any required interface still names `usbaudiod`, no open attempt should be made.
+
+The original IOUSBFamily source also shows that ordinary interface open is exclusive. Seize is a separate force-close path and remains prohibited. No process termination, service eviction, reset, re-enumeration, SIP change or DriverKit detour is an acceptable workaround.
+
+## 3. Apple's AudioServerPlugIn requirement changes the architecture assessment
+
+Apple's current TN3190 states:
+
+> If your driver is an AudioServerPlugin with no dext, you must provide and install a codeless dext to inhibit loading of the Apple USB audio driver.
+
+The `InhibitAudioClassDriver` property is attached to the `IOUSBHostDevice` service; when true, Apple's USB Audio driver will not load or provide audio services for the device.
+
+This is directly relevant: a custom AudioServerPlugIn without the corresponding inhibit-matching dext does not get to assume it owns the USB audio interfaces. The user's standing decision excludes the DriverKit/dext path, paid Apple developer membership route, and weakened macOS security. We must preserve that decision rather than quietly make the dext a prerequisite.
+
+Apple also documents that macOS Tahoe 26 and later no longer publish the old IOAudioFamily-based `AppleUSBAudioEngine`, `AppleUSBAudioDevice`, and `AppleUSBAudioStream` IORegistry services. The Mbox target host is reported as macOS 27. Therefore old IOAudioFamily registry inspection is not a valid modern-host success test. Use Core Audio object/stream/format inventory and current IOUSBHost ownership data instead.
+
+## 4. Remaining no-dext user-space options
+
+Only two no-dext possibilities deserve continued investigation:
+
+### A. Let Apple's built-in USB Audio path carry audio
+
+The read-only Core Audio inventory utility has been repaired and its macOS compile workflow passed. It reports device identity, input/output stream objects, channel counts, sample rates, physical and virtual formats, active state, and hog PID. It does not start an IOProc, change formats, or open USB interfaces.
+
+The saved modern inventory found no valid formats and no usable input/output channels. That makes this path currently unproven and apparently nonfunctional, but it needs a fresh Core Audio inventory on the target Mac before final rejection. The Mbox 2's legacy descriptors/firmware may not present a profile Apple's current class driver can use.
+
+### B. Keep a separate user-space USB process for non-audio control only
+
+Interface 6 is the one demonstrated ordinary-access path and is vendor-specific/MIDI-related in the Linux quirk. It may be useful for device-specific control if the exact protocol is established. It does not replace the need for an audio transport on interfaces 2/4/5.
+
+A user-space process cannot use interface 6 to submit the original engine's playback/capture isochronous streams on interfaces it does not own. This is a control-plane helper possibility, not a complete audio-driver solution.
+
+## 5. Consequence for the current user-space route
+
+The current software work remains valuable and should continue:
+
+- Preserve the decoded boot/configuration/stream topology and exact default alt-3 endpoint profile.
+- Finish static reconstruction of the original interface service and transfer lifecycle, including the remaining power-state/stop and transfer details.
+- Keep the AudioServerPlugIn ABI, shared-memory transport, time-addressed playback ring, and capture ring host-independent and testable.
+- Resolve the WriteMix single-writer contract before wiring the playback ring into a real-time callback. Matt's Eleven Rack measurements prove interleaved client sample-time ranges; they do not prove simultaneous callback execution.
+- Keep the Core Audio inventory read-only and run it on the Mac when available.
+- Do not implement an audio-interface open/transfer path until a supported ownership route is demonstrated.
+
+The architecture is therefore **not yet cleared for hardware integration**. This is an honest gate, not a reason to discard the protocol, ring, or HAL scaffolding.
+
+## 6. How firmware could change the picture
+
+A firmware replacement that presents a genuinely class-compliant USB Audio device may allow Apple's built-in class driver to own and stream the audio interfaces without a custom AudioServerPlugIn taking over those interfaces. This could bypass the no-dext ownership conflict and may ultimately be a simpler end-user experience.
+
+There is now independent Linux source evidence that the standard Mbox 2 (VID:PID 0x0dba:0x3000) already has a 24-bit, three-byte stereo playback and capture path. That is encouraging, but it is not proof that a replacement firmware can expose the complete desired 2-out/4-in topology or that all low capture bits are valid.
+
+The user's acceptance gate remains strict: genuine 24-bit capture, including valid low bits, is mandatory. A 16-bit-only capture mode is not an acceptable fallback. Firmware investigation remains static/research-only; no flash, EEPROM write, bootloader entry or experimental request is authorised.
+
+## 7. Decision table
+
+| Question | Current evidence | Status |
+|---|---|---|
+| Is original Mbox boot/configuration sequence understood? | Main stages, default preferences, interfaces, alternates, endpoints and rate targets decoded | Substantially reconstructed |
+| Can the custom user-space engine ordinarily open required interfaces today? | Historical owner property names `usbaudiod` on 2/4/5; current owner state not refreshed | Blocked pending supported ownership path / fresh read |
+| Can plain AudioServerPlugIn inhibit Apple's USB class driver without a dext? | TN3190 says no; a codeless dext is required | Conflicts with current project constraints |
+| Does Apple's built-in class driver expose usable Mbox streams? | Saved Core Audio inventory reports no valid formats/channels; needs fresh target-host run | Unproven, currently negative |
+| Can interface 6 alone provide audio? | It is vendor-specific/MIDI-related; audio endpoints are on 2/4/5 | No |
+| Is 24-bit standard-device USB streaming plausible? | Linux quirk explicitly declares S24_3BE playback and capture | Strongly supported, not end-to-end validated |
+| Is firmware replacement safe to attempt now? | No verified backup/recovery path or confirmed board silicon/routing | No; research only |
+
+## 8. Next work in priority order
+
+1. Continue static user-space driver reconstruction: original `performPowerStateChange` / `performStop`, service acquisition/unwind, and actual isochronous transfer implementation.
+2. Audit the current AudioServerPlugIn and USB bridge code for any hidden assumption that interfaces 2/4/5 can be opened despite the ownership gate. Keep all live USB operations out of the implementation until the gate is cleared.
+3. Keep the read-only Core Audio inventory ready for the next Mac session; use current Core Audio APIs, not removed IOAudioFamily registry services.
+4. Investigate whether there is any supported, no-dext, no-seize, no-eviction way to use the built-in class-driver streams while retaining interface-6 control. If none exists, state the route's limitation plainly.
+5. Keep firmware feasibility moving in parallel, focusing on standard-board TUSB silicon identification, actual PCB routing/clocking, and proof of 24-bit capture end-to-end.
+
+## Sources
+
+- Apple TN3190, especially `InhibitAudioClassDriver` and macOS Tahoe 26 IOAudioFamily changes: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+- Apple IOUSBHostInterface open/session documentation: https://developer.apple.com/documentation/usbdriverkit/iousbhostinterface/open
+- Original IOUSBFamily ordinary-open/seize distinction: https://github.com/opensource-apple/IOUSBFamily/blob/master/IOUSBUserClient/Classes/IOUSBInterfaceUserClient.cpp
+- Project ownership evidence: `research/modern-usb-interface-ownership-feasibility-gate-2026-12-15.md`
+- Project default stream topology: `research/standard-mbox2-default-alt3-endpoint-map-2026-12-15.md`
+- Project modern boot reconstruction: `research/modern-macos-boot-reconstruction-gap-analysis-2026-12-16.md`
+- Standard-device Linux 24-bit evidence: `research/standard-mbox2-tusb3200c-firmware-feasibility-2026-12-16.md`
+
+No USB operation, interface open, device reset, firmware operation, system-driver manipulation, or security change was performed for this report.
