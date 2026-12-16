@@ -17,12 +17,14 @@ The build script compiles three standalone macOS diagnostics, one host-independe
 
 3. **Core Audio backend gate**
    - Identifies the standard Mbox 2 published by Apple's USB Audio class driver using USB transport, exact display name and Apple's documented AppleUSBAudioEngine:Digidesign:Mbox 2: device UID prefix.
-   - Reports input/output stream objects, channel counts and available physical-format counts.
-   - Emits a backend verdict. CANDIDATE_FOR_IOPROC_TEST means only that both directions advertise streams, channels and formats; it is not proof that an IOProc can start.
+   - Reports device alive state, nominal sample rate, current/ranged buffer size, active/inactive stream counts, input/output stream objects, channel counts and available physical formats.
+   - Requires the actual Mbox 2 topology (at least four input channels and two output channels), physical Linear PCM formats, and at least one common supported rate (44.1 or 48 kHz) across input and output before returning CANDIDATE_FOR_IOPROC_TEST.
+   - A candidate verdict is still not proof that an IOProc can start or that data flows.
    - Does not create/start an IOProc, start/stop a device, change settings, or access USB.
 
 4. **Offline capability and identity tests**
-   - Tests the verdict classifier and rejects misleading device-name/UID matches such as Mbox 2 Mini, non-USB devices and unrelated manufacturer identities.
+   - Tests device identity, duplex availability, exact Mbox 2 channel topology, common sample-rate support and format availability.
+   - Rejects misleading device-name/UID matches such as Mbox 2 Mini, non-USB devices and unrelated manufacturer identities.
    - Runs without connected hardware.
 
 5. **IOUSBHost isochronous API smoke**
@@ -58,7 +60,8 @@ The script requires macOS and Apple's Command Line Tools. It does not require ad
 
 - If interfaces 2, 4 or 5 report usbaudiod as owner, do not try to open those interfaces. The ordinary device-level open result does not grant isochronous access.
 - If device-level open fails, record the exact result and stop. Do not retry with seize or elevated privileges.
-- If Core Audio still exposes no valid streams/formats/channels, this candidate has not established an audio path. Do not attempt to create an IOProc or start audio.
+- If Core Audio exposes no usable streams, fewer than four input or two output channels, no physical PCM formats, or no common 44.1/48 kHz rate, this candidate has not established an audio path. Do not attempt to create an IOProc or start audio.
+- Active stream count, nominal rate, buffer size and buffer-size range are recorded as additional evidence, not treated as proof of successful I/O.
 - Missing owner properties are not proof that an interface is available.
 - If the strict Apple USB Audio UID identity does not match, inspect the full Core Audio inventory and record the actual UID; do not weaken the matcher to a generic name substring.
 - A successful run validates only the observations printed by these tools. It does not initialise the Mbox, turn on LEDs, establish audio I/O, or validate LUNA.
