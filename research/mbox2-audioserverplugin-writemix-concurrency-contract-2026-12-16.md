@@ -52,3 +52,16 @@ The host-side ring stress tests remain useful, but they are not evidence of Audi
 - Apple macOS 10.9 SDK AudioServerPlugIn.h: https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.9.sdk/System/Library/Frameworks/CoreAudio.framework/Versions/A/Headers/AudioServerPlugIn.h
 - Apple DoIOOperation API reference: https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/doiooperation
 - Apple WillDoIOOperation API reference: https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/willdoiooperation
+
+
+## 5. Upstream empirical evidence — 2026-12-16
+
+A review of Matt Housley's current Eleven Rack source and commit history adds evidence not present in Apple's generic API documentation:
+
+- Matt's diagnostic commit 3716f13d11c93a6b36de127eb0d16e90eb4e417 records that WriteMix calls interleave between client IDs and their sample-time ranges are non-monotonic when a second client opens the device.
+- His later implementation writes each callback at inIOCycleInfo->mOutputTime.mSampleTime in a time-addressed ring. The current plugin source and ring implementation confirm this.
+- His 1.0.2 multi-client fix commit f2f9c65054c30352bb5d27366caafb385ca6feca records successful tests with Music and multiple browser videos.
+
+This demonstrates interleaved per-client callback order, not simultaneous execution of two callbacks on separate threads. The Mbox ring's single-writer requirement is therefore still appropriate as a conservative contract, provided the callback path is serialized; the required behaviour is that writes are placed by absolute sample time and must not assume monotonically increasing callback timestamps.
+
+The Mbox playback tests now include a deterministic interleaved-client sample-time scenario. See [Matt's measured multi-client WriteMix evidence](matt-eleven-rack-multiclient-writemix-evidence-2026-12-16.md). The upstream analysis document still says the fix is not implemented, but that status is stale relative to the later implementation and verification commits; the source and commit history are authoritative.
