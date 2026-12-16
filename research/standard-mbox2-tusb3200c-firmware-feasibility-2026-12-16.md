@@ -177,3 +177,24 @@ Sources:
 - TI TUSB3200 manual, isochronous DMA sample-count semantics and X/Y buffer allocation: https://www.keil.com/dd/docs/datashts/ti/tusb3200.pdf
 - Apple TN3190, synchronous/asynchronous packet cadence and explicit feedback: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
 - Linux Mbox quirk field interpretation in this repository: research/linux-mbox2-quirk-field-semantics-2026-12-15.md
+
+
+### 4.4 Direct cross-check against the public Mbox 2 Mini firmware
+
+The 49-frame interpretation now has a concrete source-code analogue in the public Mini firmware (upstream revision `73a0d66e646c79b3ff3a406618f5b32c05aebe04`):
+
+- `firmware/src/descriptors.c` defines playback `MAX_PACKET` as **294 bytes**, explicitly documented as 49 frames × 2 channels × 3 bytes.
+- The same file defines capture `REC_MAX_PACKET` as **196 bytes**, explicitly documented as 49 frames × 2 channels × 2 bytes.
+- `firmware/src/audio.h` allocates the playback X/Y buffers at **296 bytes each** (at least the 294-byte packet maximum, rounded to an 8-byte multiple), and capture X/Y buffers at **200 bytes each** (at least 196 bytes, also an 8-byte multiple).
+- `firmware/src/audio.c` configures the endpoint bytes-per-sample field from the actual frame width and assigns separate DMA channels to playback and capture.
+
+This is stronger than the arithmetic coincidence alone: the Mini author explicitly uses a 49-frame packet ceiling and rounds the TUSB3200A's buffer allocation up to the next 8-byte unit. It supports the interpretation that the standard Mbox's 296-byte descriptor capacity may reflect a similar 49-frame ceiling plus alignment-sized headroom. It still does not prove the standard firmware uses the same descriptor/buffer convention, and the Mini uses TUSB3200A rather than the standard unit's reported TUSB3200C.
+
+The same source also demonstrates why codec-port mode 6 cannot be mapped from controller capability alone. On the **Mini board**, `audio.c` reports CS5361 capture on pin 39 / SDIN2, pin 38 / SDIN1 unconnected, and pin 40 held low. Its capture DMA uses channel 2 and only the top 16 bits of each ADC sample because the author measured a TUSB3200A DMA/byte-order limitation for 3- and 4-byte capture samples. Those are Mini-specific board and silicon observations; they must not be copied to the standard Mbox 2. The standard board's CS8427/S/PDIF routing and its TUSB3200C capture behaviour remain unverified.
+
+**Revised static target:** when the authentic standard firmware image is available, compare its descriptor constants with the Mini's explicit 49-frame values, then recover the endpoint BPS fields, X/Y sizes and DMA channel/slot assignments. In particular, determine whether standard capture is 24-bit packed data, whether both capture interfaces are fed by separate codec-port inputs, and how S/PDIF is clocked. Do not infer any of those answers from the Mini source.
+
+Source files:
+- https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/descriptors.c
+- https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/audio.h
+- https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/audio.c
