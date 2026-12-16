@@ -58,7 +58,11 @@ static StreamInfo streams(AudioDeviceID id, AudioObjectPropertyScope scope) {
                                  kAudioObjectPropertyElementMain};
     if (AudioObjectGetPropertyData(id, &a, 0, nullptr, &n, ids.data()) != noErr) return result;
     result.count = static_cast<unsigned>(n / sizeof(AudioStreamID));
+    result.supports44100 = result.count > 0;
+    result.supports48000 = result.count > 0;
     for (auto stream : ids) {
+        bool streamSupports44100 = false;
+        bool streamSupports48000 = false;
         UInt32 active = 0, activeSize = sizeof(active);
         AudioObjectPropertyAddress activeAddress{kAudioStreamPropertyIsActive,
             kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
@@ -83,9 +87,11 @@ static StreamInfo streams(AudioDeviceID id, AudioObjectPropertyScope scope) {
             if (entry.mFormat.mFormatID != kAudioFormatLinearPCM) continue;
             const double low = entry.mSampleRateRange.mMinimum;
             const double high = entry.mSampleRateRange.mMaximum;
-            if (low <= 44100.0 && high >= 44100.0) result.supports44100 = true;
-            if (low <= 48000.0 && high >= 48000.0) result.supports48000 = true;
+            if (low <= 44100.0 && high >= 44100.0) streamSupports44100 = true;
+            if (low <= 48000.0 && high >= 48000.0) streamSupports48000 = true;
         }
+        result.supports44100 = result.supports44100 && streamSupports44100;
+        result.supports48000 = result.supports48000 && streamSupports48000;
     }
     return result;
 }
