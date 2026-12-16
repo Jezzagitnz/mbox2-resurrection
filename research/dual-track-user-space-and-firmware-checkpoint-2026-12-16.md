@@ -114,3 +114,52 @@ It does **not** prove that a control request will be permitted or harmless while
 - Existing modern boot gap analysis: `research/modern-macos-boot-reconstruction-gap-analysis-2026-12-16.md`
 
 **Safety statement:** This checkpoint records source analysis only. No physical Mbox request, interface operation, firmware update or hardware state change was performed.
+
+
+## 16 December follow-up — additional static-source conclusions
+
+### A1. Linux's exact post-ready sequence is now confirmed
+
+The current upstream `snd_usb_mbox2_boot_quirk()` source confirms that after the 18-byte `C0/85` poll reaches response `0x02`, Linux:
+1. rereads the USB device descriptor;
+2. copies the refreshed descriptor into the host's device record (subject to its configuration-count check);
+3. calls `usb_reset_configuration()`;
+4. issues three 3-byte class requests associated with endpoint indices `0x85`, `0x86` and `0x03`, selecting 48 kHz;
+5. reports the standard Mbox 2 as 24-bit / 48 kHz.
+
+This is a static source fact, not an instruction to reproduce the sequence on macOS. In particular, the configuration reset and class writes remain outside the approved modern-host test boundary.
+
+### A2. The separate `DigiHandshake::Do()` path is not currently evidence of another USB boot stage
+
+The existing 25 November static-analysis record says the `LatencyProfiler` property handler calls `DigiHandshake::Do(int)`. The inspected `Do` routine performs stage-dependent integer arithmetic and does not itself issue a USB request. Its exact property semantics remain incompletely understood, but it should not be treated as a second firmware-loading or USB handshake stage unless a separate caller proves that relationship.
+
+This narrows the main boot question: prioritise the actual `FirmwareHandshake(false)` caller and its response/state handling, rather than spending time assuming the five-stage `DigiHandshake::Do()` routine performs USB I/O.
+
+### B1. TUSB3200C versus TUSB3200A: firmware porting is not a safe assumption
+
+The firmware parallel branch contains a detailed controller comparison. The reported standard Mbox 2 controller is TUSB3200C; the public Mbox 2 Mini firmware targets TUSB3200A. TI publishes distinct manuals for these variants. Their broad architecture is similar, but binary compatibility, register/errata equivalence and boot-image compatibility have not been established.
+
+The controller-family capabilities are encouraging: USB Audio Class 1.0, four isochronous DMA channels, multiple codec serial inputs/outputs, 24-bit I2S shift registers, and an 8052 boot-ROM path that loads application code from external EEPROM into 8 KiB RAM are documented for the family. These are controller capabilities, not proof of the standard Mbox board's actual pin wiring or firmware.
+
+### B2. A 4-in/2-out class-compliant implementation has a tight endpoint-buffer budget
+
+The standard Mbox descriptor audit records three audio data endpoints at a maximum packet size of 296 bytes (playback OUT `0x03`, capture IN `0x85`, capture IN `0x86`) plus a 3-byte feedback endpoint. With X/Y double buffering rounded to the TUSB3200's 8-byte allocation units, the current firmware-branch estimate is 1,792 bytes for those endpoints. Adding single-buffered 8-byte EP0 IN and OUT would bring the provisional subtotal to 1,808 bytes out of the documented 1,832-byte endpoint data-buffer pool, leaving only 24 bytes. This remains conditional: the original firmware's actual EP0 allocation mode and any reserved buffers/alignment must be recovered.
+
+This makes 48 kHz the credible initial target. The corresponding 96 kHz three-stream double-buffered arrangement exceeds the documented endpoint data-buffer pool under this model. This is a capacity analysis, not a complete USB schedule or proof of implementation.
+
+### B3. Preserve the hard 24-bit capture requirement
+
+The Mini firmware reports a TUSB3200A capture byte-order problem when BYOR is enabled for 3-byte samples, and uses a 16-bit capture workaround. BYOR is shared with playback, so simply disabling it is not a full-duplex fix. A possible software-compensation route remains speculative and would need to preserve 24-bit data in both directions.
+
+The standard-device Linux quirk independently declares S24_3BE playback on interface 2 and S24_3BE capture on interface 4 at 48 kHz. It ignores interface 5, so it does not establish the full four-input simultaneous topology. The firmware path must retain **genuine 24-bit capture** as a hard acceptance gate; a 16-bit-only result is not acceptable.
+
+The detailed TUSB3200C feasibility and buffer analysis remains on the existing parallel branch:
+`research/standard-mbox2-tusb3200c-firmware-feasibility-2026-12-16.md`
+in `research/firmware-class-compliant-parallel`. Keep that branch as the secondary research archive; do not merge experimental firmware implementation into the primary user-space branch.
+
+### Updated immediate work order
+
+1. **Primary:** trace the exact Mavericks `FirmwareHandshake(false)` caller and the `CreateAudioEngines()` failure gates, then map them against Linux's 18-byte status/descriptor-refresh/config-reset sequence.
+2. **Primary:** determine, from Apple API/source evidence, what is actually permitted for a device-recipient endpoint-zero control request while `usbaudiod` owns the audio interfaces. Do not infer permission from device-level open alone.
+3. **Primary:** prepare the corrected read-only Core Audio inventory for the next available M1 Pro session; preserve raw output and checksums.
+4. **Secondary:** retain the TUSB3200C/A distinction, 1,832-byte endpoint-buffer budget and mandatory 24-bit capture gate. Do not start firmware coding until controller identity, board routing and recovery are established.
