@@ -103,7 +103,7 @@ if [ "$BUILD_ONLY" -eq 0 ]; then
     set -e
     echo "$USB_STATUS" > "$OUTPUT_DIR/usb-ownership.exit-status.txt"
 
-    echo "[4/4] Running the Core Audio property inventory..."
+    echo "[5/5] Running read-only Core Audio inventory and backend gate..."
     set +e
     "$OUTPUT_DIR/mbox2-coreaudio-inventory" > "$OUTPUT_DIR/coreaudio-inventory.txt" 2>&1
     CORE_STATUS=$?
@@ -129,7 +129,7 @@ echo "Evidence directory: $OUTPUT_DIR"
 echo "Checksums: $OUTPUT_DIR/SHA256SUMS.txt"
 if [ "$BUILD_ONLY" -eq 0 ]; then
     echo "USB probe exit status: $USB_STATUS (see saved report; nonzero can mean no device/access)"
-    echo "Core Audio inventory exit status: $CORE_STATUS"
+    echo "Core Audio inventory exit status: $CORE_STATUS"\n    echo "Core Audio backend gate exit status: $GATE_STATUS"\n    echo "Offline Core Audio classifier tests: passed"
     echo "No audio stream was started and no USB control/endpoint request was sent."
 fi
 exit 0
