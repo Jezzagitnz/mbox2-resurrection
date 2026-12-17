@@ -30,6 +30,7 @@ def parse_descriptors(data: bytes) -> dict:
     descriptors = []
     interfaces = {}
     current_interface = None
+    configuration = None
     offset = 0
 
     while offset < len(data):
@@ -58,7 +59,7 @@ def parse_descriptors(data: bytes) -> dict:
                 raise DescriptorError(f"Short configuration descriptor at 0x{offset:04x}")
             if offset != 0:
                 raise DescriptorError("Configuration descriptor is not first")
-            if "configuration" in locals():
+            if configuration is not None:
                 raise DescriptorError("More than one configuration descriptor found")
             configuration = {
                 "total_length": int.from_bytes(raw[2:4], "little"),
@@ -120,7 +121,7 @@ def parse_descriptors(data: bytes) -> dict:
 
         offset += length
 
-    if "configuration" not in locals():
+    if configuration is None:
         raise DescriptorError("No configuration descriptor found")
 
     if configuration["total_length"] != len(data):
@@ -232,7 +233,11 @@ def main() -> int:
     )
 
     if args.json:
-        print(json.dumps(report, indent=2))
+        json_report = dict(report)
+        json_report["interfaces"] = [
+            item for _, item in sorted(interfaces.items())
+        ]
+        print(json.dumps(json_report, indent=2))
         return 0
 
     print("Mbox 2 USB configuration descriptor audit")
