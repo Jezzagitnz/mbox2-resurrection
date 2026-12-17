@@ -34,12 +34,12 @@ OUTPUT_DIR=$(cd "$OUTPUT_DIR" && pwd) || exit 2
   git -C "$ROOT" status --short --branch 2>&1 || true
 } > "$OUTPUT_DIR/host-and-source.txt" 2>&1
 
-echo "[1/5] Build USB ownership probe"
+echo "[1/6] Build USB ownership probe"
 if ! clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundation "$ROOT/tools/mbox2-usb-ownership-probe.cpp" -o "$OUTPUT_DIR/mbox2-usb-ownership-probe" > "$OUTPUT_DIR/build-usb.log" 2>&1; then
   echo "USB build failed; see build-usb.log" >&2; exit 1
 fi
 
-echo "[2/5] Build Core Audio inventory"
+echo "[2/6] Build Core Audio inventory"
 if ! clang++ -std=c++17 -Wall -Wextra -framework CoreAudio -framework CoreFoundation "$ROOT/tools/mbox2-coreaudio-readonly-inventory.cpp" -o "$OUTPUT_DIR/mbox2-coreaudio-inventory" > "$OUTPUT_DIR/build-coreaudio-inventory.log" 2>&1; then
   echo "Core Audio inventory build failed; see build-coreaudio-inventory.log" >&2; exit 1
 fi
