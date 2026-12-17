@@ -217,3 +217,60 @@ The earlier statement in section 5 that the clock-source enum meanings were unre
 This resolves the clock-source selector labels and the corresponding alternate-setting choice. It does **not** resolve the numeric `ExternalSampleRateController` enum, the service-level implementation at `0x46dc`, the identity of the engine virtual call at `+0xc30`, or whether an external S/PDIF signal is actually locked.
 
 The earlier selector update and controller-forwarding paths must remain distinct until the `+0xc30` call target and the service method are decoded. No claim is made here that changing the selector directly issues a USB request.
+
+
+## 11. External-controller service forwarding resolved — 17 December 2026
+
+**New evidence from the original Mavericks binary**
+
+The service-level method at `0x46dc` was not displayed by the earlier `otool -tvV` extraction, despite being present in the symbol table. Inspection of the raw `__TEXT,__text` bytes around the address establishes its implementation.
+
+### Service method at 0x46dc
+
+The bytes decode as:
+
+```asm
+00000000000046dc  pushq %rbp
+00000000000046dd  movq  %rsp, %rbp
+00000000000046e0  movq  0x20(%rdi), %rdi
+00000000000046e4  testq %rdi, %rdi
+00000000000046e7  je    0x46ef
+00000000000046e9  popq  %rbp
+00000000000046ea  jmp   0x2296
+00000000000046ef  popq  %rbp
+00000000000046f0  retq
+```
+
+The method obtains the underlying interface pointer from service-object offset `+0x20`. If it is null, it returns. Otherwise it tail-calls `MaudioShDrRayUsbInterface::ActivateExternalSampleRateController(ExternalSampleRateController)` at `0x2296`.
+
+The base method at `0x2296` is:
+
+```asm
+0000000000002296  pushq %rbp
+0000000000002297  movq  %rsp, %rbp
+000000000000229a  movl  %esi, 0x10c(%rdi)
+00000000000022a0  popq  %rbp
+00000000000022a1  retq
+```
+
+It stores the controller enum argument at underlying interface-object offset `+0x10c`.
+
+**Confirmed conclusion:** the service method is a null-checked forwarding wrapper. Together with the previously inspected engine and stream methods, this establishes that the external-controller activation chain propagates a controller-state value through the active asynchronous stream services to the underlying USB-interface objects. The inspected methods in this chain store/forward state; they do not themselves construct or submit a USB request.
+
+### Correction to the +0xc30 vtable-call interpretation
+
+The `RayEngine` vtable symbol is at `0x264b0`; its address point is `0x264c0`. The indirect call at vtable byte offset `+0xc30` reads the entry at `0x270f0`. The eight bytes there are:
+
+```
+e0 c5 00 00 00 00 00 00
+```
+
+This resolves to `RayEngine::GetPreferenceObjectPtr()` at `0xc5e0`, whose body returns the address `RayEngine+0x178`. Therefore the `+0xc30` call in `UcSetPreferenceDataPerform` is a preference-object accessor, not the external-controller activation method and not a USB operation.
+
+The adjacent method `RayEngine::GetExternalSampleRateController()` at `0xc5ee` reads controller-related state from the preference object at `+0x178`; this is a separate method.
+
+### Evidence boundary and remaining work
+
+This resolves the service forwarding behaviour and corrects the earlier unresolved `+0xc30` interpretation. It does not establish what causes the stored controller state to be consumed later, what the enum values mean, or whether a later configuration/stream path sends a USB request in response.
+
+The next investigation should trace reads of the underlying interface object's `+0x10c` controller field and determine where that state changes USB/interface configuration. Do not infer a USB transfer from the forwarding chain alone.
