@@ -119,3 +119,20 @@ The project is not complete merely because:
 - code compiles.
 
 The meaningful outcomes are correct initialisation, genuine two-way USB audio, genuine Core Audio channels, and DAW validation.
+
+
+## 17 December 2026 architecture-gate update — native Apple backend first
+
+This section supersedes any earlier implication that the next implementation step is to open audio interfaces or build a custom HAL transport immediately.
+
+1. **First test the physical Mbox as Apple's native USB Audio device.** Use the read-only Core Audio inventory to establish whether the exact standard Mbox 2 publishes four input channels, two output channels, real input/output stream objects, physical Linear PCM formats, and a common supported 44.1 or 48 kHz rate. A device entry in Audio MIDI Setup alone is insufficient.
+2. **Do not open interfaces 2, 4 or 5 while `usbaudiod` owns them.** There is no supported ownership bypass under the current no-seize/no-eviction/no-dext constraints. If a fresh read-only owner report shows Apple's service owns the required interfaces, the direct USB isochronous engine path remains blocked; stop rather than trying another API wrapper.
+3. **Only if ordinary interface ownership is available**, compare Apple's app-process IOUSBHost asynchronous isochronous APIs (per-frame-list and transaction-list) with IOUSBLib. A compile-only API smoke test is not evidence of ownership or working transfers. The first API probe must not change alternate settings or submit transfers.
+4. **Do not build the virtual AudioServerPlugIn/helper bridge first.** If the physical Core Audio device exposes usable streams, test the physical device directly. A helper IOProc and virtual bridge are later options only after the physical device's IOProc is separately approved and proven.
+5. **If native Core Audio exposes no usable streams and the audio interfaces remain owned**, report the current no-dext/no-seize user-space route as blocked under the agreed constraints. Do not claim a virtual plug-in can create missing hardware transport.
+
+The modern IOUSBHost API comparison is documented in `research/iousbhost-isochronous-user-space-api-review-2026-12-17.md`; the full ownership and backend decision is in `research/user-space-second-pass-review-2026-12-17.md`.
+
+The interface mapping is also clarified: the original driver's default active interfaces are 2, 4 and 5 (Internal clock, AC3 off); interface 3 is the separate alternate output path and is not part of the default set. See the 17 December correction in `research/mbox2-current-source-engine-readiness-audit-2026-12-15.md`.
+
+No USB operation, IOProc start, alternate-setting change, or hardware test is authorised by this roadmap update.
