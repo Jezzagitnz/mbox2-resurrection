@@ -92,11 +92,22 @@ Do not infer its function from the word “Boot” alone.
 
 ## 6. Next static-only analysis
 
-Resolve the indirect IOUSBDevice provider virtual call in the message-3 path against the Mavericks IOUSBFamily class/vtable information, if available. This is the remaining step to identify the exact provider method rather than infer re-enumeration from the caller/callee relationship.
+Resolve the indirect IOUSBDevice provider virtual call in the message-3 path against the Mavericks IOUSBFamily class/vtable information. The IOUSBFamily x86_64 symbol table now confirms `IOUSBDevice::ReEnumerateDevice(unsigned int)` exists at 0x15f0c, but the boot-kext call's vtable slot still needs to be matched before the exact method identity is conclusive.
 
 Do not load this kext on modern macOS, install it, or perform any device operation as part of this analysis.
 
-## 7. Project decision
+## 7. IOUSBFamily symbol cross-check
+
+The Mavericks 10.9.5 `IOUSBFamily.kext/Contents/MacOS/IOUSBFamily` x86_64 symbol table was inspected read-only. It exports:
+
+- `IOUSBDevice::ReEnumerateDevice(unsigned int)` at 0x15f0c.
+- `IOUSBDevice::_ReEnumerateDevice(...)` at 0x15fb8.
+- `IOUSBDevice::ResetDevice()` at 0x15ae2.
+- `IOUSBDevice::ProcessPortReEnumerate(unsigned int)` at 0x1a850.
+
+This is a strong corroborating match for the companion boot kext's message-3 path: that path obtains the IOUSBDevice provider and calls an indirect virtual method with argument 0. Together with Mbox2CS's `MessageId = 3`, the leading interpretation is `IOUSBDevice::ReEnumerateDevice(0)`. **The exact virtual slot has not yet been mapped**, so this remains a high-confidence inference, not a completed proof. The symbol-table match does not establish any firmware upload or LED-control behaviour.
+
+## 8. Project decision
 
 Keep the main audio kext and companion boot kext as separate binaries and evidence tracks. The main kext remains the source for the established `initHardware` / `FirmwareHandshake` / `CreateAudioEngines` findings. The companion boot kext is now a promising, specifically matched re-enumeration investigation target, but its actual behaviour is not yet proven.
 
