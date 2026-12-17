@@ -127,7 +127,7 @@ The AC-3 preference changes more than a simple PCM bit-depth setting:
 
 The live Mavericks interface state observed during earlier inspection had interfaces 2, 4 and 5 at alternate setting 3, while interface 3 was idle at alternate setting 0. This is consistent with the non-AC-3 path described by the static code. The AC-3 alternate-setting-6 path has not yet been validated against a complete live descriptor capture or a hardware test.
 
-The exact interpretation of the clock-source enum values remains unresolved. In particular, do not label value 1 as a specific physical clock source until confirmed.
+The clock-source selector values are now resolved by the `RayEngine::CreateControls()` labels and the preference initialisation path (see `research/standard-mbox2-default-altsetting-and-interface-selection-2026-12-15.md`): value 0 is **Internal** and value 1 is **S/PDIF**. The default preference bytes are zeroed during `RayPrefData::init()`, so the standard Mbox 2 default is Internal clock / AC3 off, selecting alternate setting 3. Changing the clock source to S/PDIF selects alternate setting 2. This identifies the selector labels and alternate-selection behaviour; it does not prove S/PDIF signal lock or successful external-clock tracking.
 
 ## 6. Relationship to device initialisation
 
@@ -202,3 +202,18 @@ The selector-control update in `RayEngine::SetPreferenceData` and the external-c
 ### Next targeted extraction
 
 On the Mavericks reference machine, extract the method using the confirmed symbol address/name, rather than the previously mistyped mangled name. The next method to inspect is `MaudioShDrRayUsbInterfaceService::ActivateExternalSampleRateController(ExternalSampleRateController)` at `0x46dc`. The base interface implementation at `0x2296` is the next comparison point.
+
+
+## 10. Correction — clock-source selector values resolved (17 December 2026)
+
+The earlier statement in section 5 that the clock-source enum meanings were unresolved is superseded by the 15 December vtable/control-label analysis:
+
+- `RayEngine::CreateControls()` creates the selector with labels `Internal` and `S/PDIF`.
+- The selector's value 0 maps to `Internal`; value 1 maps to `S/PDIF`.
+- `RayPrefData::init()` zeroes the two-byte preference structure on the normal engine-init path, so the standard Mbox 2 default is Internal / AC3 off.
+- `RayEngine::GetAlternateSetting()` selects alt 3 for Internal and alt 2 for S/PDIF when AC3 is off.
+- The two-byte preference update path copies the new selector value into byte 0 while preserving byte 1 (the output-AC3 preference).
+
+This resolves the clock-source selector labels and the corresponding alternate-setting choice. It does **not** resolve the numeric `ExternalSampleRateController` enum, the service-level implementation at `0x46dc`, the identity of the engine virtual call at `+0xc30`, or whether an external S/PDIF signal is actually locked.
+
+The earlier selector update and controller-forwarding paths must remain distinct until the `+0xc30` call target and the service method are decoded. No claim is made here that changing the selector directly issues a USB request.
