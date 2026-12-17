@@ -4,6 +4,8 @@ This is a read-only parser for a **previously saved** USB configuration-descript
 
 It does not enumerate USB devices, open interfaces, send control transfers, change alternate settings, reset the device, or capture traffic.
 
+The parser reports standard interface/endpoint descriptors and also preserves otherwise-unparsed descriptors (including Audio Class-specific interface and endpoint descriptors) as raw bytes associated with the current interface alternate setting. It reports the isochronous endpoint synchronization and usage bitfields separately. This is an evidence-preservation aid, not a USB Audio Class conformance validator: it does not infer terminal links, clock entities, channel routing, format compatibility, or whether Apple's driver accepts the configuration.
+
 ## Run
 
 ```bash
