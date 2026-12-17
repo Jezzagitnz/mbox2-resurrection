@@ -147,3 +147,25 @@ All of this can be done statically from the archived installer and existing refe
 | Whether Mbox2CS performs firmware upload or boot-state changes | Unresolved |
 
 This record is an evidence index and research map, not a claim that the legacy boot process has been fully reconstructed.
+
+## 9. Additional Mbox2CS binary identity and class surface
+
+A subsequent read-only inspection of the extracted StartupItem executable on the Mavericks reference system supplied the following binary identity, which was not available when the initial package inventory was written:
+
+- Architecture: Mach-O i386.
+- Size: 38,264 bytes (agrees with the package inventory).
+- SHA-256: `ca440284b5c5acba95e6365e4c97e9f6b5c85e106ae2f809fc7b93d98e59ec87`.
+- Linked libraries/frameworks: Foundation, IOKit, CoreFoundation, CoreServices and libobjc.
+- Objective-C classes identified in the binary: `ConfigurationService`, `MaudioUsbDeviceMonitor`, `RayUsbUserClient`, `RayUserClient`, `RayBootDriver` and `RayPreferences`.
+- `RayUserClient` is a subclass of `RayUsbUserClient`.
+
+The `RayUsbUserClient::Connect` implementation finds the supplied IOKit class/service, calls `IOServiceOpen` with connection type 0, stores the resulting connection, and has an optional pthread-start path. This confirms that the helper contains a real IOKit user-client connection layer; it does not yet establish which user-client class is opened by the normal Mbox 2 device-arrival path or which selectors are invoked there.
+
+The `RayBootDriver` symbol surface includes `CreateBaseMessage`, `SendReenumerateMessage` and `FindBootDriver`. The inspected disassembly contains a registry-property-based re-enumeration path. This is a distinct lead worth tracing, but its presence does not prove that the normal standard-Mbox-2 startup callback invokes it, nor that it uploads firmware.
+
+## 10. Updated next-analysis order and evidence boundary
+
+The next useful static task is now to resolve the Objective-C selector references and the concrete IOKit class name supplied to `RayUsbUserClient::Connect`, then trace callers from `ConfigurationService::DeviceAdded:`. In parallel, trace the `RayBootDriver` message-building and re-enumeration methods independently. Only a proven call edge can connect that path to ordinary device arrival.
+
+The repository currently archives the original DMG and the interpreted inventory in this document. It does **not** contain the expanded proprietary package payload, the Mbox2CS executable, or its raw disassembly. The hash and structural findings above are recorded from the local read-only inspection; they do not make the extracted executable or full instruction listing available for further inspection from GitHub alone. No package script was run and no binary or kext was executed.
+
