@@ -1,0 +1,70 @@
+# Original Mbox 2 boot/configuration re-enumeration path — string and selector confirmation
+
+Date: 2026-12-17
+
+Source: original Mavericks installation, `/Library/StartupItems/Digidesign Mbox 2/Mbox2CS`.
+
+This note records the additional string-table and Objective-C metadata extraction supplied on 2026-12-17. It extends the earlier disassembly notes; it does not claim that the hardware has been initialised or that firmware has been uploaded.
+
+## Decoded strings
+
+The `__TEXT,__cstring` dump maps the relevant virtual addresses:
+
+| Virtual address | String |
+|---|---|
+| `0x5941` | `MessageId` |
+| `0x50ad` | `IOService` |
+| `0x50b7` | `MAudioDriverType` |
+| `0x50c8` | `Boot` |
+| `0x50cd` | `RayUserClientDevice` |
+| `0x5b78` | `IOClass` |
+
+## Confirmed method metadata
+
+Objective-C metadata confirms these methods and implementation addresses:
+
+- `-[ConfigurationService DeviceAdded:]` at `0x2af3`
+- `-[ConfigurationService GetDriverType:]` at `0x2a2b`
+- `-[ConfigurationService ReenumerateDevice:]` at `0x2722`
+- `-[RayBootDriver FindBootDriver]` at `0x42f1`
+- `-[RayBootDriver SendReenumerateMessage]` at `0x4292`
+- `-[RayBootDriver CreateBaseMessage:]` at `0x4206`
+- `-[RayBootDriver SendMessage:]` at `0x41bc`
+- `-[RayBootDriver ReenumerateDevice]` at `0x410a`
+- `-[RayConfigurableDevice FindConfigurationDriver]` at `0x497d`
+- `-[RayConfigurableDevice CreateBaseMessage:]` at `0x48f1`
+
+## Reconstructed flow
+
+1. `ConfigurationService::DeviceAdded:` filters for standard Mbox 2 PID `0x3000` and Academic PID `0x4000`.
+2. It calls `GetDriverType:`. The implementation at `0x2a2b` walks the device's `IOService` registry subtree and retrieves the `MAudioDriverType` property from an entry.
+3. `DeviceAdded:` compares the returned driver-type string with `Boot`. When it matches, a guard prevents repeated handling and the method calls `ReenumerateDevice:`.
+4. The boot helper constructs a base dictionary with `MessageId` as its key. `SendReenumerateMessage` calls `CreateBaseMessage:3`, so the dictionary carries numeric message ID 3.
+5. `RayBootDriver::FindBootDriver` walks the `IOService` registry subtree and finds an entry whose `MAudioDriverType` property equals `Boot`.
+6. `RayBootDriver::SendMessage:` sends the dictionary to that entry using `_IORegistryEntrySetCFProperties`.
+7. The separately installed boot kext's `RayBootDriver::setProperties` recognises message ID 3 and calls a virtual method on its `IOUSBDevice` provider.
+
+The final virtual call is strongly consistent with `IOUSBDevice::ReEnumerateDevice(0)`, based on the earlier disassembly and the IOUSBFamily API. Its exact vtable slot/symbol mapping remains to be independently verified. Therefore describe the final operation as a strongly supported identification, not a symbol-level proof.
+
+## Separate configuration-driver lookup
+
+`RayConfigurableDevice::FindConfigurationDriver` is a different registry search. It looks in the `IOService` plane for an entry whose `IOClass` property equals `RayUserClientDevice`. Do not conflate this with `RayBootDriver::FindBootDriver`, which matches `MAudioDriverType = Boot`.
+
+## What this establishes — and what it does not
+
+Established by the disassembly and decoded strings:
+
+- The original software distinguishes the boot role using `MAudioDriverType = Boot`.
+- The boot helper sends a property dictionary containing `MessageId = 3`.
+- The dictionary is delivered to the boot driver's registry entry through `IORegistryEntrySetCFProperties`.
+- The boot kext handles ID 3 by invoking a method on its USB-device provider.
+- The configuration/user-client registry lookup is separate from the boot-driver lookup.
+
+Not established:
+
+- The exact Objective-C selector names for every call inside `ConfigurationService::ReenumerateDevice:`.
+- The exact vtable slot resolution for the boot kext's USB-provider call.
+- Any firmware-upload transaction in this boot-stage path.
+- That the Mbox 2 has been successfully initialised on modern macOS, or that this sequence alone causes the LEDs to illuminate.
+
+This is a reconstruction of the original boot/configuration re-enumeration path, not a claim of completed hardware initialisation.
