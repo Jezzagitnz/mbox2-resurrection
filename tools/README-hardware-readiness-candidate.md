@@ -31,7 +31,13 @@ The build script compiles four standalone macOS diagnostics, host-independent te
    - Rejects misleading device-name/UID matches such as Mbox 2 Mini, non-USB devices and unrelated manufacturer identities.
    - Runs without connected hardware.
 
-6. **Offline sample-rate request tests**\n   - Checks the original three-byte little-endian sample-rate payloads: 44.1 kHz = `44 AC 00`; 48 kHz = `80 BB 00`.\n   - Checks request fields `0x22/0x01`, `wValue=0x0100`, `wLength=3`, and the standard default data endpoint targets `0x03`, `0x85`, and `0x86`.\n   - Explicitly rejects feedback endpoint `0x83` and unsupported rates.\n   - Pure offline tests only: constructs request metadata and byte arrays; it does not call IOUSBLib, IOUSBHost, or any USB API.\n\n7. **IOUSBHost isochronous API smoke**
+6. **Offline sample-rate request tests**
+   - Checks the original three-byte little-endian sample-rate payloads: 44.1 kHz = `44 AC 00`; 48 kHz = `80 BB 00`.
+   - Checks request fields `0x22/0x01`, `wValue=0x0100`, `wLength=3`, and the standard default data endpoint targets `0x03`, `0x85`, and `0x86`.
+   - Explicitly rejects feedback endpoint `0x83` and unsupported rates.
+   - Pure offline tests only: constructs request metadata and byte arrays; it does not call IOUSBLib, IOUSBHost, or any USB API.
+
+7. **IOUSBHost isochronous API smoke**
    - Compile-checks both the per-frame-list asynchronous enqueue API (macOS 10.15+) and the transaction-list API (macOS 12+).
    - Neither compile-check function is called; the test creates no USB objects or pipes and performs no hardware I/O.
    - This verifies the SDK API surface only, not interface ownership, transfer scheduling or actual audio streaming.
