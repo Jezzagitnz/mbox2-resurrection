@@ -1,10 +1,10 @@
 # Mbox 2 hardware-readiness candidate
 
-This is a consolidated hardware-readiness diagnostic for the current no-dext investigation. It is deliberately a **diagnostic gate**, not a working audio driver.
+This is a consolidated hardware-readiness diagnostic for the current no-dext investigation. It is deliberately a **diagnostic gate**, not a working audio driver. It now also includes an offline model of the original sample-rate endpoint request; that model never sends USB traffic.
 
 ## What it builds
 
-The build script compiles three standalone macOS diagnostics, one host-independent test executable and one compile-only API smoke test:
+The build script compiles three standalone macOS diagnostics, host-independent test executables, offline sample-rate request tests and one compile-only API smoke test:
 
 1. **USB ownership probe**
    - Reads current UsbExclusiveOwner properties for Mbox interfaces 2, 4, 5 and 6.
@@ -27,7 +27,7 @@ The build script compiles three standalone macOS diagnostics, one host-independe
    - Rejects misleading device-name/UID matches such as Mbox 2 Mini, non-USB devices and unrelated manufacturer identities.
    - Runs without connected hardware.
 
-5. **IOUSBHost isochronous API smoke**
+5. **Offline sample-rate request tests**\n   - Checks the original three-byte little-endian sample-rate payloads: 44.1 kHz = `44 AC 00`; 48 kHz = `80 BB 00`.\n   - Checks request fields `0x22/0x01`, `wValue=0x0100`, `wLength=3`, and the standard default data endpoint targets `0x03`, `0x85`, and `0x86`.\n   - Explicitly rejects feedback endpoint `0x83` and unsupported rates.\n   - Pure offline tests only: constructs request metadata and byte arrays; it does not call IOUSBLib, IOUSBHost, or any USB API.\n\n6. **IOUSBHost isochronous API smoke**
    - Compile-checks both the per-frame-list asynchronous enqueue API (macOS 10.15+) and the transaction-list API (macOS 12+).
    - Neither compile-check function is called; the test creates no USB objects or pipes and performs no hardware I/O.
    - This verifies the SDK API surface only, not interface ownership, transfer scheduling or actual audio streaming.
@@ -74,4 +74,4 @@ A separate review and explicit approval are required before any live IOProc test
 
 ## Build validation
 
-GitHub Actions builds all three diagnostics and both IOUSBHost API compile checks on macOS 26, and runs the host-independent capability/identity tests in build-only mode. That is a compile/API/test check, not a hardware test. The host-independent protocol suite remains separately tested by its own workflow.
+GitHub Actions builds all three diagnostics and both IOUSBHost API compile checks on macOS 26, and runs the host-independent capability/identity tests plus the offline sample-rate request tests in build-only mode. That is a compile/API/test check, not a hardware test. The host-independent protocol suite remains separately tested by its own workflow.
