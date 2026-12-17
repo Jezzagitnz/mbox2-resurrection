@@ -81,3 +81,13 @@ This note records static analysis only. No USB request, interface change, reset,
 ## Addendum — default sample-rate targets resolved
 
 The engine's normal sample-rate dispatch is now traced end-to-end in `research/standard-mbox2-default-sample-rate-request-targets-2026-12-15.md`. `RayEngine::SetSampleRate()` iterates active streams; each stream iterates active interface services and calls `SetSampleRate()`. For the standard default alt-3 configuration, the endpoint SET_CUR requests target data endpoints `0x03`, `0x85`, and `0x86`. The AsyncWrite wrapper on interface 2 separately passes external-rate information to its feedback helper for endpoint `0x83`; it does not issue the data-pipe SET_CUR to that feedback endpoint. No explicit LED request was found in the scanned control paths.
+
+## User-observed LED state correction — 17 December 2026
+
+The user's definitive observation on the MacBook is recorded in `research/mbox2-front-panel-leds-and-boot-milestones-2026-12-15.md`:
+
+- With all front-panel buttons disengaged, the green MIC LED is on but very dim.
+- With DI engaged, the DI indicator is orange and very dim.
+- The USB LED is completely off (not dim).
+
+Do not conflate the dim MIC/DI indicators with the dark USB indicator. These observations do not identify a cause and do not establish that software initialisation controls LED state. The manual's USB-power description and the static absence of an explicit LED request are clues only; neither establishes why the USB LED is off on this particular setup. No hardware test or USB operation was performed.
