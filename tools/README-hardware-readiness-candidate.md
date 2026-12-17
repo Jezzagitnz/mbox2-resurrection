@@ -6,10 +6,14 @@ This is a consolidated hardware-readiness diagnostic for the current no-dext inv
 
 The build script compiles three standalone macOS diagnostics, host-independent test executables, offline sample-rate request tests and one compile-only API smoke test:
 
-1. **USB ownership probe**
+1. **Read-only USB ownership inventory**
    - Reads current UsbExclusiveOwner properties for Mbox interfaces 2, 4, 5 and 6.
+   - Does not open the device or any interface, send a USB request, change configuration/alternate settings, reset/re-enumerate, seize/capture, or stop a system service.
+2. **Separate device-level open/close probe**
+   - Built but not run by default.
+   - Only runs when the user explicitly supplies `--device-open-probe`.
    - Makes exactly one ordinary device-level USBDeviceOpen(), immediately followed by USBDeviceClose().
-   - Does not open any interface, send a USB control/endpoint request, change configuration/alternate settings, reset/re-enumerate, seize/capture, or stop a system service.
+   - Does not open any interface or send a USB request. A successful device-level open does not grant access to interfaces 2, 4 or 5.
 
 2. **Core Audio inventory**
    - Reads Core Audio device, stream, channel, sample-rate and format properties.
@@ -68,7 +72,7 @@ The script requires macOS and Apple's Command Line Tools. It does not require ad
 
 ## Explicitly excluded
 
-No vendor request, handshake poll, Linux boot sequence, endpoint request, interface open, alternate-setting change, sample-rate change, USB reset/re-enumeration, firmware update, EEPROM write, bootloader operation, seize, device capture, usbaudiod eviction, DriverKit/dext, or security-setting change.
+No vendor request, handshake poll, Linux boot sequence, endpoint request, interface open, alternate-setting change, sample-rate change, USB reset/re-enumeration, firmware update, EEPROM write, bootloader operation, seize, device capture, usbaudiod eviction, DriverKit/dext, or security-setting change. The device-level open/close probe is excluded from the default run and requires the explicit --device-open-probe option.
 
 A separate review and explicit approval are required before any live IOProc test or state-changing hardware test. The previous failed vendor poll remains a hard stop and is not repeated by this candidate.
 
