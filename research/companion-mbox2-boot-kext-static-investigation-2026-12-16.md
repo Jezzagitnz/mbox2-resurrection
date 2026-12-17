@@ -38,7 +38,7 @@ The x86_64 symbol table identifies the driver's principal implementation methods
 
 The imports include numerous generic IORegistryEntry / IOService property, attachment, and lifecycle methods. The displayed imports do not include obvious named USB control-transfer, pipe, interface, or firmware-download APIs. The string scan returns only `Boot`, `RayBootDriver`, and the bundle identifier among the searched USB/firmware-related terms.
 
-**Evidence boundary:** absence of obvious named USB-transfer imports/strings is not proof that no transfer can occur indirectly or through a provider/vtable call. The decisive code is in the two method bodies, which still require focused disassembly.
+**Evidence boundary:** absence of obvious named USB-transfer imports/strings is not proof that no transfer can occur indirectly or through a provider/vtable call. The method bodies have now been disassembled; the provider call is described below.
 
 ## 3. Relationship to Mbox2CS
 
@@ -50,7 +50,31 @@ Separately, Mbox2CS's `RayBootDriver` helper:
 
 This is evidence for a property-message-driven re-enumeration request. It is not evidence of firmware upload. The companion kext's `setProperties()` is the natural place to trace how that message is handled.
 
-## 4. What is and is not established
+## 4. Disassembly of `RayBootDriver::start()` and `setProperties()`
+
+Read-only x86_64 disassembly on Mavericks, addresses 0x0c10 and 0x0c80:
+
+### `start(IOService*)` at 0x0c10
+
+- Calls a property-setting method on `this` with key `MAudioDriverType` and value `Boot`.
+- Calls the superclass `start(provider)` implementation and returns its Boolean result.
+
+This directly establishes why the service is discoverable by Mbox2CS's `FindBootDriver`: the boot driver marks its registry entry with `MAudioDriverType = Boot` during startup.
+
+### `setProperties(OSObject*)` at 0x0c80
+
+- Rejects a null input and attempts a safe cast to an `OSDictionary`-compatible class.
+- Retrieves the dictionary value for `MessageId`.
+- Safely casts that value to an `OSNumber`-compatible class and reads its numeric value.
+- Compares the value with 3.
+- If the value is 3, obtains the driver's provider, safely casts it to the expected USB-device class, then makes an indirect virtual call with scalar argument 0.
+- If the message is not 3, delegates to the superclass `setProperties` implementation. Invalid/null objects follow the observed error path.
+
+Combined with Mbox2CS's `SendReenumerateMessage` constructing `MessageId = 3`, this is strong evidence that message 3 invokes a USB-device-provider operation with argument 0, consistent with a re-enumeration request. The exact virtual method name/slot has not yet been independently resolved from the IOUSBFamily class definition, so do not present the method name as proven.
+
+There is no evidence in these two method bodies of firmware data transfer, a firmware image, or LED-control commands. The method's message-3 path is a provider call, not an observed upload sequence.
+
+## 5. What is and is not established
 
 **Established:**
 - The companion boot kext exists separately from the main audio kext.
@@ -66,13 +90,13 @@ This is evidence for a property-message-driven re-enumeration request. It is not
 
 Do not infer its function from the word “Boot” alone.
 
-## 5. Next static-only analysis
+## 6. Next static-only analysis
 
-Disassemble the x86_64 implementations at 0x0c10 (`start`) and 0x0c80 (`setProperties`). Resolve every call target, especially any indirect virtual call through the IOUSBDevice provider. Then compare the handler's message key/value handling with Mbox2CS's `MessageId = 3` dictionary.
+Resolve the indirect IOUSBDevice provider virtual call in the message-3 path against the Mavericks IOUSBFamily class/vtable information, if available. This is the remaining step to identify the exact provider method rather than infer re-enumeration from the caller/callee relationship.
 
 Do not load this kext on modern macOS, install it, or perform any device operation as part of this analysis.
 
-## 6. Project decision
+## 7. Project decision
 
 Keep the main audio kext and companion boot kext as separate binaries and evidence tracks. The main kext remains the source for the established `initHardware` / `FirmwareHandshake` / `CreateAudioEngines` findings. The companion boot kext is now a promising, specifically matched re-enumeration investigation target, but its actual behaviour is not yet proven.
 
