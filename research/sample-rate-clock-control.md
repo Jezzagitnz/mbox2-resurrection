@@ -165,3 +165,40 @@ This is a substantial improvement in our understanding of the original driver. I
 5. Determine the meanings of the clock-source and external-controller enum values.
 6. Correlate static findings with observable behaviour on the working Mavericks system, including actual internal/external clock changes and audio streaming.
 7. Only then translate the confirmed behaviour into the modern macOS driver and control-utility design.
+
+
+## 9. Clock-selector preference propagation — 17 December 2026
+
+**New evidence from the original Mavericks binary**
+
+A further disassembly pass traced how the two-byte preference structure reaches the engine's selector control and how the external sample-rate-controller state is forwarded. The following addresses are specific to the inspected 10.3.9f4 x86_64 binary.
+
+### Clock selector update
+
+- `RayEngine::SetPreferenceData(PreferenceData*)` at `0xbb1e` stores the preference-data pointer through `RayPrefData::SetPreferenceDataPtr` at engine offset `+0x178`, obtains the clock-source value through `RayPrefData::GetClockSource`, creates an `OSNumber`, and updates the object at engine offset `+0x190` through a virtual call at vtable offset `+0x980`.
+- The object at `RayEngine+0x190` is created during engine initialisation by `IOAudioSelectorControl::create` at approximately `0xba85`; the returned pointer is stored at `+0x190`.
+- The selector is given the label `Internal`; the standard Mbox 2 path also adds `S/PDIF`.
+- The selector registers `RayUserClientDevice::clockSourceChangeHandler(IOService*, IOAudioControl*, int, int)` as its change handler.
+- `RayUserClientDevice::clockSourceChanged(IOAudioControl*, int, int)` at `0xaa4c` copies the current 16-bit preference word from device offset `+0x158`, replaces its low byte with the new selector value, and invokes the device's virtual method at vtable offset `+0xaa8` with the updated two-byte preference data.
+- `RayUserClientDevice::UcSetPreferenceDataPerform` at `0xa91e` validates a two-byte input, updates the stored preference word at `+0x158`, iterates the engine collection at device offset `+0xb0`, and calls `RayEngine::SetPreferenceData` on each `RayEngine`.
+
+This establishes the preference/selector propagation path in the original driver. It does not, by itself, identify the physical meaning of each clock enum value or prove S/PDIF lock.
+
+### External sample-rate-controller forwarding
+
+The forwarding chain is confirmed at the method level:
+
+1. `RayEngine::ActivateExternalSampleRateController(ExternalSampleRateController)` at `0xbbd0` iterates the stream collection at engine offset `+0x128`, selects `MaudioShDrRayUsbStream` objects, checks `IsAsynchronous()`, and forwards the controller value to qualifying streams.
+2. `MaudioShDrRayUsbStream::ActivateExternalSampleRateController(ExternalSampleRateController)` at `0x9126` iterates the interface-service collection at stream offset `+0x150`, selects `MaudioShDrRayUsbInterfaceService` objects, checks `IsActive()`, and forwards the value to active services.
+3. The exact service method is present in the symbol table as `MaudioShDrRayUsbInterfaceService::ActivateExternalSampleRateController(ExternalSampleRateController)` at `0x46dc`.
+4. The base interface method is also present as `MaudioShDrRayUsbInterface::ActivateExternalSampleRateController(ExternalSampleRateController)` at `0x2296`.
+
+The final service-method body at `0x46dc` has **not yet been captured**. A first extraction attempt used an incorrect mangled symbol spelling and returned no disassembly. A subsequent `nm -an | c++filt` query confirmed the demangled symbol names and addresses above. Therefore, the exact service-level behaviour and whether it performs any USB operation remain open.
+
+### Important distinction
+
+The selector-control update in `RayEngine::SetPreferenceData` and the external-controller forwarding chain are related parts of the clock/rate architecture, but they are not yet proven to be the same operation. In particular, do not infer that changing the selector directly issues a USB request. The earlier analysis of `UcSetPreferenceDataPerform` also identified an indirect engine call at vtable offset `+0xc30`; its identity and relationship to controller activation still need to be mapped.
+
+### Next targeted extraction
+
+On the Mavericks reference machine, extract the method using the confirmed symbol address/name, rather than the previously mistyped mangled name. The next method to inspect is `MaudioShDrRayUsbInterfaceService::ActivateExternalSampleRateController(ExternalSampleRateController)` at `0x46dc`. The base interface implementation at `0x2296` is the next comparison point.
