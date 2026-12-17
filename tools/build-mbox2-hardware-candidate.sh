@@ -44,7 +44,7 @@ if ! clang++ -std=c++17 -Wall -Wextra -framework CoreAudio -framework CoreFounda
   echo "Core Audio inventory build failed; see build-coreaudio-inventory.log" >&2; exit 1
 fi
 
-echo "[3/5] Build backend gate and run offline classifier tests"
+echo "[3/6] Build backend gate and run offline classifier tests"
 if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tools/mbox2-coreaudio-backend-gate.cpp" -framework CoreAudio -framework CoreFoundation -framework AudioToolbox -o "$OUTPUT_DIR/mbox2-coreaudio-backend-gate" > "$OUTPUT_DIR/build-coreaudio-gate.log" 2>&1; then
   echo "Core Audio gate build failed; see build-coreaudio-gate.log" >&2; exit 1
 fi
@@ -53,13 +53,21 @@ if ! clang++ -std=c++17 -Wall -Wextra -Werror -I"$ROOT/tools" "$ROOT/tests/mbox2
 fi
 "$OUTPUT_DIR/mbox2-coreaudio-capability-tests" > "$OUTPUT_DIR/coreaudio-capability-tests.txt" || exit 1
 
-echo "[4/5] Compile-check app-process IOUSBHost isochronous API (no USB access)"
+echo "[4/6] Run offline sample-rate request encoding tests (no USB access)"
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "python3 not found; cannot run offline sample-rate request tests." >&2; exit 1
+fi
+if ! PYTHONPATH="$ROOT/tools" python3 -m unittest "$ROOT/tools/tests/test_mbox2_sample_rate_request.py" -v > "$OUTPUT_DIR/sample-rate-request-tests.txt" 2>&1; then
+  echo "Offline sample-rate request tests failed; see sample-rate-request-tests.txt" >&2; exit 1
+fi
+
+echo "[5/6] Compile-check app-process IOUSBHost isochronous API (no USB access)"
 if ! clang++ -std=c++17 -Wall -Wextra -Werror -fobjc-arc -fblocks -x objective-c++ "$ROOT/tools/mbox2-iousbhost-isoch-api-smoke.mm" -framework Foundation -framework IOKit -framework IOUSBHost -o "$OUTPUT_DIR/mbox2-iousbhost-isoch-api-smoke" > "$OUTPUT_DIR/build-iousbhost-isoch-smoke.log" 2>&1; then
   echo "IOUSBHost isoch API compile check failed; see build-iousbhost-isoch-smoke.log" >&2; exit 1
 fi
 
 if [ "$BUILD_ONLY" -eq 0 ]; then
-  echo "[5/5] Run bounded ownership probe and read-only Core Audio checks"
+  echo "[6/6] Run bounded ownership probe and read-only Core Audio checks"
   set +e
   "$OUTPUT_DIR/mbox2-usb-ownership-probe" > "$OUTPUT_DIR/usb-ownership.txt" 2>&1
   USB_STATUS=$?
@@ -80,7 +88,7 @@ fi
   shasum -a 256 * > SHA256SUMS.txt
 )
 echo "Candidate complete: $OUTPUT_DIR"
-echo "Offline capability and identity tests: passed"
+echo "Offline capability/identity and sample-rate request tests: passed"
 echo "IOUSBHost asynchronous isochronous API surface: compile-checked"
 if [ "$BUILD_ONLY" -eq 0 ]; then
   echo "USB probe status: $USB_STATUS; Core Audio inventory: $CORE_STATUS; backend gate: $GATE_STATUS"
