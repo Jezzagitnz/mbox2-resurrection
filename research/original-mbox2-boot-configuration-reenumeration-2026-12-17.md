@@ -68,3 +68,43 @@ Not established:
 - That the Mbox 2 has been successfully initialised on modern macOS, or that this sequence alone causes the LEDs to illuminate.
 
 This is a reconstruction of the original boot/configuration re-enumeration path, not a claim of completed hardware initialisation.
+
+## Normal-device preference exchange — confirmed 2026-12-17
+
+Further disassembly and Objective-C metadata from the same `Mbox2CS` binary establish the preference path after `DeviceAdded:` has connected to the `RayUserClient` service.
+
+The complete preference structure is:
+
+```c
+struct PreferenceData {
+    unsigned char clockSource;
+    unsigned char isOutputAc3;
+};
+```
+
+The binary's encoded Objective-C type string is `{PreferenceData="clockSource"C"isOutputAc3"C}`. The `RayPreferences` object contains current and comparison copies of this two-byte structure, plus a read-only flag.
+
+Confirmed user-client methods and kernel connection selectors:
+
+| Objective-C method | Implementation | IOConnectCallMethod selector | Direction |
+|---|---:|---:|---|
+| `-[RayUserClient SetPreferenceData:]` | `0x4bf3` | 1002 (`0x3ea`) | Passes a two-scalar structure to the kernel user client |
+| `-[RayUserClient GetPreferenceData:]` | `0x4c62` | 1001 (`0x3e9`) | Requests the two-scalar structure from the kernel user client |
+
+Both wrappers pass a scalar count of 2 to `IOConnectCallMethod`. The Objective-C method metadata independently confirms the argument type as a pointer to `PreferenceData`.
+
+The preference persistence methods are also now understood:
+
+- `LoadPreferences` (`0x46f4`) creates the preference-domain string, synchronises/reads the Core Foundation preference domain, and loads the saved `Ray Clock Source` and `AC3 Output` values into the two-byte structure. If a stored value is absent, it obtains the corresponding current value through the preference object's getter before completing the structure.
+- `SavePreferences` (`0x461d`) writes those two values back to the Core Foundation preference domain and calls `CFPreferencesSynchronize`.
+- `SetPreferences:` (`0x451c`) passes the structure to the connected user client using the `SetPreferenceData:` selector, then updates its comparison copy.
+- `GetPreferences:` (`0x456e`) obtains the structure through the user client's `GetPreferenceData:` method and updates the comparison copy when the call succeeds.
+
+The string table independently contains `AC3 Output`, `Ray Clock Source`, `SetPreferenceData:`, and `GetPreferenceData:`; Objective-C metadata maps the latter two names to the implementation addresses above.
+
+### Evidence boundary
+
+This confirms a real, two-byte preference exchange between the startup service and the kernel user client. It does **not** reveal what the kernel does with the values after receiving them, whether it translates them into USB traffic, or whether this path participates in firmware loading or LED activation. Those questions require analysis of the corresponding `RayUserClient` implementation in the original kernel extension(s).
+
+The method names and selector numbers are confirmed. The precise mapping of the two anonymous selector-reference addresses used inside `RayPreferences` is not needed to establish the exchange because the calls' argument shape, method metadata, and wrapper implementations agree.
+
