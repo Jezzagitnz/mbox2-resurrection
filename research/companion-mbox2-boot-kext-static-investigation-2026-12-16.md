@@ -1,11 +1,11 @@
-# Companion DigidesignMbox2Boot.kext — static investigation target
+# Companion DigidesignMbox2Boot.kext — static investigation
 
-**Research date:** 16 December 2026
-**Reference system:** OS X Mavericks 10.9.5, build 13F1911
-**Evidence source:** Earlier read-only terminal inventory from the user's Mavericks reference installation, preserved in project conversation records.
-**Scope:** Inventory and static analysis planning only. No kext was loaded, unloaded, modified or executed in this work.
+**Research date:** 17 December 2026  
+**Reference system:** OS X Mavericks 10.9.5, build 13F1911  
+**Evidence source:** Read-only metadata, symbol, string, and disassembly inspection on the user's Mavericks reference installation.  
+**Scope:** Static analysis only. No kext was loaded, unloaded, modified or executed in this work.
 
-## 1. Two separate kernel extensions are present
+## 1. Two separate kernel extensions
 
 The Mavericks installation contains both:
 
@@ -18,43 +18,62 @@ Recorded paths:
 - /System/Library/Extensions/DigidesignMbox2.kext/Contents/MacOS/DigidesignMbox2
 - /System/Library/Extensions/DigidesignMbox2Boot.kext/Contents/MacOS/DigidesignMbox2Boot
 
-The main driver binary has already been extensively symbolised and disassembled. The companion DigidesignMbox2Boot binary is separately installed and has a distinct bundle identifier and version.
+## 2. Boot kext matching and binary identity
 
-## 2. What is and is not established
+The companion bundle's Info.plist establishes:
+- Bundle identifier: `com.digidesign.mbox2.boot.driver`
+- Version: `10.3.5f211` (short version `10.3.5.211`)
+- IOKit provider class: `IOUSBDevice`
+- Driver class: `RayBootDriver`
+- Standard personality: vendor 3514 (0x0DBA), product 12288 (0x3000)
+- Academic personality: vendor 3514 (0x0DBA), product 16384 (0x4000)
+- Declared dependencies include `com.apple.iokit.IOUSBFamily` 1.8.7 and kernel KPI libraries.
 
-**Established by the earlier terminal inventory:**
-- The companion boot kext exists on the known-working Mavericks system.
-- It is a separate bundle from the main Mbox 2 driver.
-- Its recorded version, size and SHA-256 are listed above.
+The executable is a universal Mach-O containing i386 and x86_64 slices. Its SHA-256 is `ac9d81dd9fb403fe9598f1acff9c7b55d19660a1a077aed33e10035daaf908a2`.
 
-**Not established yet:**
-- Whether this kext handles USB boot-time enumeration, firmware loading, recovery, device matching, or some other function.
-- Whether it is required for normal standard Mbox 2 startup or is only used for a particular device mode or Pro Tools configuration.
-- Its personality matching rules, dependencies, class names, USB request sequences, and relationship to the main kext.
-- Whether its code is relevant to the firmware-version-dependent Linux 18-byte status request.
+The x86_64 symbol table identifies the driver's principal implementation methods:
+- `RayBootDriver::start(IOService*)` at 0x0c10
+- `RayBootDriver::setProperties(OSObject*)` at 0x0c80
+- constructors/destructors and metaclass support.
 
-Do not infer its function from the word “Boot” in its bundle name.
+The imports include numerous generic IORegistryEntry / IOService property, attachment, and lifecycle methods. The displayed imports do not include obvious named USB control-transfer, pipe, interface, or firmware-download APIs. The string scan returns only `Boot`, `RayBootDriver`, and the bundle identifier among the searched USB/firmware-related terms.
 
-## 3. Why it is a high-value next target
+**Evidence boundary:** absence of obvious named USB-transfer imports/strings is not proof that no transfer can occur indirectly or through a provider/vtable call. The decisive code is in the two method bodies, which still require focused disassembly.
 
-The current main-driver analysis has reconstructed the standard device's startup path through interface rematching, the one-byte Mavericks handshake, and audio-engine creation. Separately, public reports and TI documentation now suggest that the USB controller has an EEPROM-loaded application image and a DFU update path.
+## 3. Relationship to Mbox2CS
 
-A second, separately versioned Digidesign boot kext could contain useful evidence about one of those earlier stages. It may also be unrelated; static inspection is required before drawing any connection.
+Separately, Mbox2CS's `RayBootDriver` helper:
+- finds the boot service in IORegistry using the `MAudioDriverType = Boot` property;
+- constructs a property dictionary containing `MessageId`;
+- sends that dictionary using `_IORegistryEntrySetCFProperties`;
+- its `SendReenumerateMessage` method uses message ID 3.
 
-## 4. Next static-only analysis sequence
+This is evidence for a property-message-driven re-enumeration request. It is not evidence of firmware upload. The companion kext's `setProperties()` is the natural place to trace how that message is handled.
 
-When the binary is available in the working research environment, inspect it in this order:
-1. Read its Info.plist: bundle metadata, IOKit personalities, matching dictionaries, dependencies, and executable architecture.
-2. Record file, lipo -info, nm -arch, and strings output; preserve the exact hash before analysis.
-3. Identify classes, symbols, USB identifiers, request strings, firmware filenames, and references to the main bundle.
-4. Disassemble the startup/matching entry points and map calls to the relevant IOKit USB APIs.
-5. Compare its request fields and state handling with the already documented Mavericks one-byte handshake and Linux 18-byte boot-status request.
-6. Only after the call graph is established, decide whether it belongs in the main boot-sequence model.
+## 4. What is and is not established
 
-Do not load this kext on modern macOS, attempt to install it, or perform any device operation as part of this analysis.
+**Established:**
+- The companion boot kext exists separately from the main audio kext.
+- It matches standard and Academic Mbox 2 USB product IDs.
+- It is a small single-class `RayBootDriver` kext with `start()` and `setProperties()` methods.
+- Mbox2CS sends a `MessageId = 3` registry-property message to a service identified as the Boot driver.
 
-## 5. Project decision
+**Not established:**
+- Whether the boot kext performs USB re-enumeration by calling a specific IOUSBDevice method, or does additional work.
+- Whether it uploads firmware, changes device mode, handles recovery, or merely requests re-enumeration.
+- Whether it is required for every normal startup or only a particular device state.
+- The exact USB requests, if any, made by the boot kext.
 
-Keep the two binaries separate in the research record. The main kext remains the source for the established initHardware / FirmwareHandshake / CreateAudioEngines findings. The companion boot kext is a newly identified static-analysis target, not yet part of the proven startup sequence.
+Do not infer its function from the word “Boot” alone.
 
-No change to the agreed architecture: user-space USB process + Core Audio HAL AudioServerPlugIn + shared-memory audio transport remains the primary implementation path. DriverKit remains parked.
+## 5. Next static-only analysis
+
+Disassemble the x86_64 implementations at 0x0c10 (`start`) and 0x0c80 (`setProperties`). Resolve every call target, especially any indirect virtual call through the IOUSBDevice provider. Then compare the handler's message key/value handling with Mbox2CS's `MessageId = 3` dictionary.
+
+Do not load this kext on modern macOS, install it, or perform any device operation as part of this analysis.
+
+## 6. Project decision
+
+Keep the main audio kext and companion boot kext as separate binaries and evidence tracks. The main kext remains the source for the established `initHardware` / `FirmwareHandshake` / `CreateAudioEngines` findings. The companion boot kext is now a promising, specifically matched re-enumeration investigation target, but its actual behaviour is not yet proven.
+
+No change to the agreed architecture: user-space USB process + Core Audio HAL AudioServerPlugIn + shared-memory audio transport remains primary. DriverKit remains parked.
