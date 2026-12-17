@@ -123,3 +123,25 @@ A further `otool -tvV` extraction of `Mbox2CS` confirms the actual property-mess
 This makes the user-space side of the exchange concrete: it is a dictionary containing `{ MessageId = 3 }` delivered as I/O Registry properties to the boot-driver entry. The success result confirms that the property-setting operation succeeded; it does not by itself prove that the USB device completed re-enumeration.
 
 The next unresolved point is the post-re-enumeration path: how `Mbox2CS` responds when the device returns with its non-boot driver type, and which kernel extension then owns the normal device path. No firmware transfer has been identified in this exchange.
+
+
+## Normal-device arrival branch — selector mapping confirmed 2026-12-17, 15:34 NZDT
+
+A targeted disassembly of the complete `-[ConfigurationService DeviceAdded:]` method (IMP `0x2af3`) and `otool -v -s __OBJC __message_refs` output now resolve the previously anonymous message-reference addresses:
+
+| Message-reference address | Selector |
+|---|---|
+| `0x7024` | `Connect::` |
+| `0x7020` | `LoadPreferences` |
+| `0x701c` | `SetPreferences:` |
+| `0x7028` | `ReenumerateDevice:` |
+| `0x702c` | `GetDriverType:` |
+| `0x7030` | `GetProductId:` |
+
+The normal-device branch in `DeviceAdded:` calls `Connect::` on its user-client wrapper, passing the string at `0x50cd`, decoded as `RayUserClientDevice`, and the callback stored at global `0x601c`. If the call returns zero, the method calls `LoadPreferences` on the preferences object, followed by `SetPreferences:` with the connected user-client object. The nonzero return path skips those preference calls. Temporary Core Foundation objects are then released.
+
+This confirms the normal-device hand-off at the helper level: connect to the service identified by `RayUserClientDevice`, load persisted preferences, and apply them to the connected user client. The string is the service name supplied to `Connect::`; it should not be casually described as the Objective-C class name. The separate string `RayUserClient` also exists in the binary and needs to be interpreted in its own call-site context.
+
+### Evidence boundary
+
+The selector names and branch call order are directly confirmed by Objective-C message-reference metadata and the `DeviceAdded:` disassembly. The successful connection is inferred from the zero-return branch. This does not show what the kernel user client does with the preference values, establish any USB control transfer, or identify a firmware upload or LED activation command.
