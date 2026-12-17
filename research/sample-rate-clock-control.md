@@ -274,3 +274,51 @@ The adjacent method `RayEngine::GetExternalSampleRateController()` at `0xc5ee` r
 This resolves the service forwarding behaviour and corrects the earlier unresolved `+0xc30` interpretation. It does not establish what causes the stored controller state to be consumed later, what the enum values mean, or whether a later configuration/stream path sends a USB request in response.
 
 The next investigation should trace reads of the underlying interface object's `+0x10c` controller field and determine where that state changes USB/interface configuration. Do not infer a USB transfer from the forwarding chain alone.
+
+
+## 12. Normal stream sample-rate path resolved — 17 December 2026
+
+**New evidence from vtable data and disassembly of the original Mavericks binary**
+
+The normal stream-to-USB-interface sample-rate path is now traced through to the concrete interface method. This closes the previously missing method-identity link between the interface service and the USB-interface implementation.
+
+### Confirmed call chain
+
+1. `MaudioShDrRayUsbStream::SetSampleRate(_IOAudioSampleRate const*)` at `0x8cf6` is the stream-level entry point.
+2. `MaudioShDrRayUsbInterfaceService::SetSampleRate(_IOAudioSampleRate const*)` at `0x4342` obtains the underlying interface pointer from service-object offset `+0x20`, checks it for null, and dispatches through the interface vtable at byte offset `+0x8d8`. A null pointer returns `0xe00002bc`.
+3. The interface vtable symbol is at `0x1e220`; its callable address point is `0x1e230` (the two preceding words are vtable metadata).
+4. Adding the dispatch offset gives `0x1e230 + 0x8d8 = 0x1eb08`. The pointer stored at `0x1eb08` is `0x1982`.
+5. The symbol table identifies `0x1982` as `MaudioShDrRayUsbInterface::SetSampleRate(_IOAudioSampleRate const*)`.
+
+The raw `__DATA,__const` bytes around the relevant entries include:
+
+```
+000000000001eaf0 c8 1b 00 00 00 00 00 00 4c 18 00 00 00 00 00 00
+000000000001eb00 4a 19 00 00 00 00 00 00 82 19 00 00 00 00 00 00
+```
+
+The relocation table independently marks the pointer at `0x1eb08` as an unsigned quad relocation against `__TEXT,__text`. This supports the vtable target identification; it is not an inference from the call name alone.
+
+### USB request constructed by the final method
+
+The resolved interface method at `0x1982` constructs the endpoint sampling-frequency request with:
+
+| Field | Value |
+|---|---:|
+| `bmRequestType` | `0x22` |
+| `bRequest` | `0x01` |
+| `wValue` | `0x0100` |
+| `wIndex` | Endpoint address from the endpoint descriptor |
+| `wLength` | 3 bytes |
+
+This is the same request previously identified in section 3. The new result establishes that the service's `+0x8d8` dispatch reaches that exact implementation.
+
+### What is now established, and what is not
+
+**Confirmed in static analysis:** the ordinary stream sample-rate path reaches `MaudioShDrRayUsbInterface::SetSampleRate` at `0x1982`, which constructs the three-byte endpoint sampling-frequency control request described above.
+
+**Still open:** the exact construction/byte order of the three-byte payload must be checked in the method body before attempting to reproduce the request. The endpoint address must also come from the correct live descriptor/alternate-setting context. Static disassembly does not prove that this request succeeds on the user's device or that submitting it through a modern user-space process is safe.
+
+### Next investigation
+
+Inspect the payload-building instructions in `MaudioShDrRayUsbInterface::SetSampleRate` at `0x1982`, including the source fields, integer conversion, byte order, and any bounds/state checks. Then review the existing non-seizing USB access path and descriptor mapping before considering a controlled hardware test. Do not test by claiming/seizing interfaces, evicting `usbaudiod`, resetting the device, or sending a guessed payload.
