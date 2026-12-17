@@ -169,3 +169,41 @@ The next useful static task is now to resolve the Objective-C selector reference
 
 The repository currently archives the original DMG and the interpreted inventory in this document. It does **not** contain the expanded proprietary package payload, the Mbox2CS executable, or its raw disassembly. The hash and structural findings above are recorded from the local read-only inspection; they do not make the extracted executable or full instruction listing available for further inspection from GitHub alone. No package script was run and no binary or kext was executed.
 
+
+
+## 11. StartupItem launch path — additional script evidence
+
+A subsequent read-only inspection of the original Mavericks StartupItem scripts establishes two concrete actions that were not recorded in the initial package inventory:
+
+- The StartupItem launches the helper as `"Mbox2CS" start &`. The process is presented as **“Digidesign Mbox 2 Configuration Service.”**
+- The associated `DigidesignLoader` path loads three separately named kernel extensions: `DigiMem.kext`, `DigiIO.kext`, and `DigiDal.kext`.
+
+This is stronger than merely knowing that the package contains a StartupItem: it confirms that the legacy installation starts Mbox2CS as a background configuration service and has a loader path for the three named kexts.
+
+### What this does not establish
+
+- The command alone does not reveal the order or conditions under which the loader and helper are invoked; that requires the complete StartupItem script and its called helpers to be traced.
+- The three `Digi*.kext` names must not be conflated with the separately inventoried `DigidesignMbox2.kext` and `DigidesignMbox2Boot.kext`. The relationship between the generic DigiMem/DigiIO/DigiDal components and the Mbox-specific bundles remains to be established from bundle identifiers, dependencies, personalities and loader call sites.
+- Launching Mbox2CS does not prove that its normal device-arrival callback sends a boot/re-enumeration message. The `RayBootDriver` methods remain a separate lead until a caller edge connects them to the ordinary standard-Mbox-2 arrival path.
+- No firmware upload, USB boot command, or LED-control operation is established by the StartupItem launch line.
+
+### Updated linkage model
+
+The currently evidenced legacy installation structure is therefore:
+
+1. **StartupItem:** starts the “Digidesign Mbox 2 Configuration Service” process using `Mbox2CS start &`; the loader path also loads `DigiMem.kext`, `DigiIO.kext`, and `DigiDal.kext`.
+2. **Mbox2CS:** monitors IOKit device notifications, filters Digidesign vendor/product identifiers, and contains IOKit user-client and boot-helper classes.
+3. **Mbox-specific kernel bundles:** the package separately contains `DigidesignMbox2.kext` (10.3.9f4) and `DigidesignMbox2Boot.kext` (10.3.5f211). Their exact runtime dependency and division of responsibility remain unresolved.
+4. **Main Mbox audio driver:** its `initHardware()` path and subsequent audio-engine lifecycle are independently reconstructed in the existing Mavericks research.
+
+This is a component/lifecycle map, not yet a proven end-to-end call graph. In particular, the script's loader path and Mbox2CS device-arrival path have not yet been joined to a specific boot-kext method or USB transaction.
+
+### Next discriminating static checks
+
+1. Extract the complete StartupItem script and `DigidesignLoader` helper logic into a private local analysis record; identify exact invocation order, arguments, conditions and exit handling.
+2. Compare the bundle identifiers, IOKit personalities and dependency declarations of `DigiMem.kext`, `DigiIO.kext`, `DigiDal.kext`, `DigidesignMbox2.kext`, and `DigidesignMbox2Boot.kext`.
+3. Resolve the Objective-C selector references in `ConfigurationService::DeviceAdded:` and the concrete class string passed to `RayUsbUserClient::Connect`.
+4. Trace actual callers of `RayUsbUserClient::SendMessage`, `SetProperty`, `GetProperty`, `SetData`, and `GetData`; the wrapper implementations and method indices are known, but selector numbers and buffer sizes alone do not prove which calls occur during normal device arrival.
+5. Trace `RayBootDriver::CreateBaseMessage`, `SendReenumerateMessage`, and `FindBootDriver` independently, then look for a concrete caller edge from the standard Mbox 2 arrival path.
+
+All checks remain static and read-only. Do not run the old StartupItem, load any legacy kext, install the package, or send USB requests.
