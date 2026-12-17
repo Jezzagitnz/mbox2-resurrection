@@ -38,6 +38,28 @@ class Endpoint:
     interval: int
 
     @property
+    def synchronization_type(self) -> Optional[str]:
+        if self.transfer_type != "isochronous":
+            return None
+        return {
+            0: "none",
+            1: "asynchronous",
+            2: "adaptive",
+            3: "synchronous",
+        }[(self.attributes >> 2) & 0x03]
+
+    @property
+    def usage_type(self) -> Optional[str]:
+        if self.transfer_type != "isochronous":
+            return None
+        return {
+            0: "data",
+            1: "feedback",
+            2: "implicit_feedback_data",
+            3: "reserved",
+        }[(self.attributes >> 4) & 0x03]
+
+    @property
     def direction(self) -> str:
         return "IN" if self.address & 0x80 else "OUT"
 
@@ -57,6 +79,13 @@ class Endpoint:
 
 
 @dataclass
+class OpaqueDescriptor:
+    offset: int
+    descriptor_type: int
+    raw_hex: str
+
+
+@dataclass
 class AlternateSetting:
     interface_number: int
     alternate_setting: int
@@ -65,6 +94,7 @@ class AlternateSetting:
     interface_protocol: int
     declared_endpoint_count: int
     endpoints: List[Endpoint]
+    additional_descriptors: List[OpaqueDescriptor]
 
 
 def parse_configuration(data: bytes) -> List[AlternateSetting]:
@@ -115,6 +145,7 @@ def parse_configuration(data: bytes) -> List[AlternateSetting]:
                 interface_protocol=data[offset + 7],
                 declared_endpoint_count=data[offset + 4],
                 endpoints=[],
+                additional_descriptors=[],
             )
             key = (current.interface_number, current.alternate_setting)
             if any((item.interface_number, item.alternate_setting) == key for item in settings):
@@ -133,6 +164,16 @@ def parse_configuration(data: bytes) -> List[AlternateSetting]:
                     attributes=data[offset + 3],
                     max_packet_size_raw=int.from_bytes(data[offset + 4:offset + 6], "little"),
                     interval=data[offset + 6],
+                )
+            )
+        elif current is not None:
+            # Preserve class-specific and other descriptors verbatim. Their
+            # semantics are deliberately not inferred by this generic parser.
+            current.additional_descriptors.append(
+                OpaqueDescriptor(
+                    offset=offset,
+                    descriptor_type=descriptor_type,
+                    raw_hex=data[offset:end].hex(" "),
                 )
             )
         offset = end
@@ -215,8 +256,17 @@ def describe(settings: List[AlternateSetting]) -> dict:
                         "endpoint_number": ep.endpoint_number,
                         "transfer_type": ep.transfer_type,
                         "max_packet_size": ep.max_packet_size,
+                        "synchronization_type": ep.synchronization_type,
+                        "usage_type": ep.usage_type,
                     }
                     for ep in alt.endpoints
+                ],
+                "additional_descriptors": [
+                    {
+                        **asdict(desc),
+                        "descriptor_type_hex": "0x%02X" % desc.descriptor_type,
+                    }
+                    for desc in alt.additional_descriptors
                 ],
             }
             for alt in settings
