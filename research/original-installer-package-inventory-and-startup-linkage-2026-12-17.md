@@ -207,3 +207,37 @@ This is a component/lifecycle map, not yet a proven end-to-end call graph. In pa
 5. Trace `RayBootDriver::CreateBaseMessage`, `SendReenumerateMessage`, and `FindBootDriver` independently, then look for a concrete caller edge from the standard Mbox 2 arrival path.
 
 All checks remain static and read-only. Do not run the old StartupItem, load any legacy kext, install the package, or send USB requests.
+
+
+## 12. Mbox2CS address index — targeted call-graph follow-up
+
+The earlier Mavericks terminal inspection recorded the following symbol/function entry addresses for the 38,264-byte i386 Mbox2CS executable (SHA-256 `ca440284b5c5acba95e6365e4c97e9f6b5c85e106ae2f809fc7b93d98e59ec87`):
+
+| Function / method | Recorded address | Why it matters |
+|---|---:|---|
+| `ConfigurationService::DeviceAdded:` | `0x2af3` | Main product-filtering and device-arrival decision point |
+| `MaudioUsbDeviceMonitor::initWithObserver:` | `0x2d8a` | Notification monitor construction |
+| `_sDeviceAdded` | `0x2e56` | IOKit matching callback |
+| `RayUsbUserClient::Connect` | `0x3bd8` | Resolves a matching service and opens an IOKit user-client connection |
+| `RayUsbUserClient::SendMessage:` | `0x3d69` | Wrapper for scalar user-client method 6 |
+| `RayUsbUserClient::SetProperty:` | `0x3dbf` | Wrapper for scalar user-client method 3 |
+| `RayUsbUserClient::GetProperty:` | `0x3e15` | Wrapper for scalar user-client method 2 |
+| `RayUsbUserClient::Open` | `0x3ed1` | Wrapper for scalar user-client method 0 |
+| `RayUsbUserClient::GetData:` | `0x3f93` | Wrapper for structured-output user-client method 4 |
+
+The address for `RayBootDriver::SendMessage:` was only partially captured in the available terminal excerpt and is deliberately omitted rather than reconstructed from a truncated value.
+
+### What this adds to the call-graph plan
+
+The useful inspection windows are now concrete:
+
+1. Start at `0x2af3` and follow every direct and Objective-C-dispatched call made by `DeviceAdded:`. Resolve the selector references in its metadata and record the exact arguments passed to each callee.
+2. At `0x3bd8`, identify the constant/class string passed into `IOServiceMatching` and follow the returned service to `IOServiceOpen`. This determines which IOKit user-client class the wrapper can connect to; it does not alone prove that `DeviceAdded:` uses it.
+3. At each wrapper address, identify cross-references/callers and capture the actual scalar values, structure bytes, and call order. The method numbers in the wrapper table are not sufficient to infer the kernel-side operation.
+4. Follow the `RayBootDriver` methods separately, then search for a concrete caller edge from the standard-Mbox-2 `DeviceAdded:` branch. Do not join the boot-helper and normal device-arrival paths merely because they reside in the same executable.
+
+### Evidence limits
+
+These addresses are an index to the previously inspected executable, not an archived disassembly. The executable and raw instruction listing are not in the public repository, so the call graph cannot be independently reconstructed from GitHub at this point. The exact Mbox2CS hash ties the address index to a binary identity, but does not substitute for the missing instruction bytes.
+
+No new USB behaviour, runtime sequence, firmware upload, or boot-kext dependency is inferred here. This addendum records only the address-level evidence and the next static cross-reference steps.
