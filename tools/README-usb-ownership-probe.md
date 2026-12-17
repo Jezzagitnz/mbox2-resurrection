@@ -1,44 +1,62 @@
-# Mbox 2 USB ownership probe
+# Mbox 2 USB ownership diagnostics
 
-This is a deliberately bounded diagnostic for the modern macOS Mbox 2 ownership question.
+This directory contains two deliberately separate diagnostics because reading interface ownership and opening the USB device are different operations.
 
-It performs only:
+## Read-only inventory (preferred first step)
 
-1. A read-only IORegistry lookup of `UsbExclusiveOwner` on Mbox 2 interfaces 2, 4, 5 and 6.
-2. One ordinary IOUSBLib `USBDeviceOpen()` followed immediately by `USBDeviceClose()`.
+`mbox2-usb-ownership-inventory.cpp` performs only a read-only IORegistry lookup of `UsbExclusiveOwner` on Mbox 2 interfaces 2, 4, 5 and 6.
 
-It does **not** open any interface, send a USB control or endpoint request, change the configuration or alternate setting, reset/re-enumerate the device, seize/capture it, or stop/terminate any system service.
+It does **not**:
+- call `USBDeviceOpen()` or `USBDeviceClose()`;
+- open any USB interface;
+- send a USB control or endpoint request;
+- change configuration or alternate settings;
+- reset or re-enumerate the device;
+- seize/capture the device or stop any system service.
 
-## Why this test matters
-
-The audio interfaces (2, 4 and 5) have historically been owned by `usbaudiod`, which prevents an ordinary interface open. Matt Housley's Eleven Rack explanation distinguishes device-level `USBDeviceOpen()` from interface-level `USBInterfaceOpen()`: the former can succeed while another driver owns an interface. This probe checks that distinction on the actual Mbox 2/macOS combination.
-
-A successful device-level open does **not** grant access to isochronous audio endpoints on interfaces 2, 4 or 5. It only establishes that the process can obtain a normal device-level session while the ownership properties are observed. A later, separately reviewed decision would be required before sending any vendor request.
-
-## Build and run
-
-From the repository root on the target M1 Mac:
+Build and run from the repository root on the target M1 Mac:
 
 ```sh
 clang++ -std=c++17 -Wall -Wextra -Werror \
   -framework IOKit -framework CoreFoundation \
-  tools/mbox2-usb-ownership-probe.cpp \
-  -o /tmp/mbox2-usb-ownership-probe
+  tools/mbox2-usb-ownership-inventory.cpp \
+  -o /tmp/mbox2-usb-ownership-inventory
 
-/tmp/mbox2-usb-ownership-probe
+/tmp/mbox2-usb-ownership-inventory
 ```
 
-No administrator privileges should be needed for the ordinary diagnostic path. If macOS denies access, record the exact return code and stop; do not try a seize/capture option or run a more privileged workaround.
+A missing `UsbExclusiveOwner` property is not proof that an interface can be opened. The result is a snapshot of the registry at the time of the read.
 
-## Interpretation
+## Separate device-level open/close probe
 
-- If interfaces 2, 4 and 5 name `usbaudiod` and device-level open succeeds, this confirms that device-level control access can coexist with the audio service's interface ownership. It does **not** solve streaming ownership, but it creates a possible path for separately approved, device-recipient control requests.
-- If device-level open fails, the Matt analogy does not carry over to this Mbox/macOS state. Do not attempt to open the audio interfaces.
-- If the owner property is absent, that is not proof that an interface can be opened.
-- If any interface owner differs, record it; do not infer that it is safe to claim the interface.
+`mbox2-usb-ownership-probe.cpp` first reports the interface owner properties, then performs exactly one ordinary IOUSBLib `USBDeviceOpen()` followed immediately by `USBDeviceClose()`.
 
-The tool reports registry properties as observed at run time. It does not claim that an owner is current after the device is unplugged or re-enumerated.
+This is a live device-level operation, not a read-only inventory. It does not open an interface, send a request, change configuration or alternate settings, reset/re-enumerate, seize/capture, or stop a system service.
 
-## Safety boundary
+The distinction matters: a successful device-level open does **not** grant access to isochronous audio endpoints on interfaces 2, 4 or 5. Matt Housley's Eleven Rack explanation distinguishes device-level `USBDeviceOpen()` from interface-level `USBInterfaceOpen()`; whether the device-level open can coexist with Apple's interface ownership must be observed on the actual Mbox/macOS combination.
 
-The tool never calls `USBInterfaceOpen`, `USBInterfaceOpenSeize`, `USBDeviceOpenSeize`, `SetConfiguration`, `DeviceRequest`, reset, or device capture. It does not poll or retry. Close the tool after the one report.
+If macOS denies access, record the exact return code and stop. Do not try a seize/capture option or a more privileged workaround.
+
+## Integrated build script behaviour
+
+From the repository root:
+
+```sh
+bash tools/build-mbox2-hardware-candidate.sh --build-only
+```
+
+Builds and runs offline tests only; no hardware diagnostics.
+
+```sh
+bash tools/build-mbox2-hardware-candidate.sh
+```
+
+Builds the tools, then runs the read-only USB ownership inventory and read-only Core Audio inventories. It does not perform a device-level open.
+
+Only after a separate decision to perform that live operation, use:
+
+```sh
+bash tools/build-mbox2-hardware-candidate.sh --device-open-probe
+```
+
+That option adds the single ordinary device-level open/close probe. It still does not open interfaces or send USB requests. No seize, reset, interface open, vendor request, firmware operation or system-service action is available through this script.
