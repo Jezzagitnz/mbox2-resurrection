@@ -1,0 +1,149 @@
+# Original Mbox 2 installer — package inventory and startup-research linkage
+
+**Research date:** 17 December 2026  
+**Repository branch:** `mbox2-matt-integration`  
+**Scope:** Read-only installer inspection and static reverse-engineering cross-reference. The installer was expanded for inspection; no package scripts were run and no driver was installed.
+
+## 1. Source archive
+
+The original installer disk image is preserved in the repository:
+
+- Path: `research/original-installers/Mbox2USBFamily_10_3_9_Mac_83297.dmg`
+- SHA-256: `6eb31d5cf6c591e7613fe898a49431d38a9d0859944ad5454c320ff384fe7970`
+- Git blob size: 2,237,901 bytes
+- Installer package inside the image: `Mbox 2 Driver 10.3.9.pkg`
+- Package identifier: `com.avid.installer.osx.Mbox2USBDriver`
+- Package version: `10.3.9`
+- PackageInfo reported 92 installed files and 2,776 install kB.
+
+The DMG is the immutable source archive for this inventory. The SHA-256 above is the local file hash recorded when it was archived; the Git blob size is a separate repository fact.
+
+## 2. Expanded package inventory
+
+The package was expanded locally without running Installer. The package payload is a gzip archive; the recorded uncompressed Payload size is 2,727,424 bytes. The package BOM identifies the following relevant components:
+
+| Installer path / component | Recorded size or version | Role in this research |
+|---|---:|---|
+| `System/Library/Extensions/DigidesignMbox2.kext` | 434,424-byte executable; 10.3.9f4 | Main Mbox 2 audio driver; extensively analysed on Mavericks |
+| `System/Library/Extensions/DigidesignMbox2Boot.kext` | 62,160-byte executable; 10.3.5f211 | Separate companion boot kext; purpose and relationship require independent analysis |
+| `Library/StartupItems/Digidesign Mbox 2/Mbox2CS` | 38,264-byte executable; i386 | StartupItem configuration/device-monitor helper; current focus of the callback and user-client analysis |
+| `Library/StartupItems/Digidesign Mbox 2/Digidesign Mbox 2` | script | StartupItem entry script; its exact actions still need to be cross-referenced against the package and runtime configuration |
+| `Library/StartupItems/Digidesign Mbox 2/CheckKextForOs` | script/helper | OS compatibility/startup support; exact behaviour not yet audited |
+| `Library/StartupItems/Digidesign Mbox 2/getCurrentUser` | helper | Startup support; exact behaviour not yet audited |
+| `Library/StartupItems/Digidesign Mbox 2/isJaguar` | helper | OS-version support; exact behaviour not yet audited |
+
+Other package entries include MIDI plug-ins and a preference pane. This is a package-level inventory, not a complete per-file manifest.
+
+**Important archival boundary:** the DMG is in GitHub. The expanded package directory and extracted proprietary payload files were inspected locally but have not been committed as repository files. This document records interpreted metadata only; it does not publish the proprietary kexts, Mbox2CS executable, raw disassembly, or the package payload.
+
+## 3. Binary identity cross-reference
+
+The independently recorded Mavericks reference installation provides these exact identities:
+
+| Binary | Version | Size | SHA-256 |
+|---|---:|---:|---|
+| `DigidesignMbox2` | 10.3.9f4 / 10.3.9.12 | 434,424 | `7dd2fb0d19b80aa3615aa72866c00a98345fbc6e3e375e70d9cbca6411539f9d` |
+| `DigidesignMbox2Boot` | 10.3.5f211 | 62,160 | `ac9d81dd9fb403fe9598f1acff9c7b55d19660a1a077aed33e10035daaf908a2` |
+| `Mbox2CS` | package inventory: i386 | 38,264 | Not yet recorded |
+
+The two kext hashes and versions are recorded in the existing companion-kext investigation. The package BOM sizes agree with the recorded executable sizes for both kexts. A hash for the package's Mbox2CS executable has not yet been captured; do not infer one from its size or architecture.
+
+## 4. How Mbox2CS fits the known startup path
+
+The package shows that the legacy installation did not consist solely of a kernel extension. It also installed a StartupItem and a separate 32-bit helper, Mbox2CS. The helper's presence is now directly confirmed by the original package inventory.
+
+Existing reverse engineering identifies these Mbox2CS classes and methods:
+
+- `ConfigurationService::DeviceAdded:`
+- `MaudioShDrRayUsbDeviceEntry`
+- `MaudioUsbDeviceMonitor::Start:`
+- C callback `_sDeviceAdded`
+- `RayUsbUserClient`
+
+### Device notification and model filtering
+
+The newly captured disassembly establishes this sequence at a structural level:
+
+1. `MaudioUsbDeviceMonitor::Start:` sets up an IOKit matching/notification path and registers `_sDeviceAdded` as a callback.
+2. `_sDeviceAdded` iterates matching IORegistry objects, reads a numeric property, and accepts vendor ID `0x0dba`.
+3. For accepted vendor entries, the callback creates/obtains the corresponding Objective-C device-entry object and forwards it to `ConfigurationService::DeviceAdded:`.
+4. `DeviceAdded:` reads the product ID and accepts `0x3000` (standard Mbox 2) or `0x4000` (Academic variant).
+5. It then obtains a further object and compares a CFString property against a string constructed from a constant. One branch uses the global `isReenumerated` guard and invokes another Objective-C method; the other branch makes additional Objective-C calls using registry-entry fields.
+
+The selector names represented by the Objective-C metadata references in this method have not yet been resolved. Therefore the last two steps must not yet be described as a proven kernel-client open, firmware load, or device initialisation action.
+
+### User-client transport wrapper
+
+The Mbox2CS `RayUsbUserClient` methods provide an IPC wrapper around an IOKit user-client connection. The inspected methods establish:
+
+| Wrapper method | User-client selector | Call form |
+|---|---:|---|
+| `Open` | 0 | scalar method, no inputs |
+| `Close` | 1 | scalar method, no inputs |
+| `GetProperty` | 2 | scalar input and scalar output |
+| `SetProperty` | 3 | two scalar inputs |
+| `SetData` | 3 | structured input, 40-byte structure |
+| `GetData` | 4 | structured output, 40-byte buffer |
+| `SendMessage` | 6 | one scalar input |
+
+The shared selector number 3 is not a contradiction: `SetProperty` uses `IOConnectCallScalarMethod`, while `SetData` uses `IOConnectCallMethod` with structured input. Selector numbers alone do not identify the kernel-side operation names or the meanings of their arguments.
+
+The wrapper methods are confirmed. Their actual call sites, argument values, and order in the device-arrival path remain to be mapped.
+
+## 5. Relationship to the main kext's established initialisation
+
+The main Mavericks driver has a separate, already documented `initHardware()` path:
+
+1. Set USB configuration 1.
+2. Locate the AudioControl interface and read the device revision.
+3. Synchronously rematch interface 0.
+4. Synchronously rematch interface 6, subject to the interface-0 success gate.
+5. Call the one-byte `FirmwareHandshake(false)` polling routine.
+6. Create the Ray audio engines only when both interface rematches succeed.
+
+The engine then creates interface-service objects for streaming interfaces 2, 3, 4 and 5 and performs its own hardware configuration. This main-driver sequence must not be conflated with Mbox2CS's IOKit notification callback.
+
+The current evidence supports a layered legacy architecture:
+
+- **StartupItem / Mbox2CS:** user-space startup and device-notification/configuration helper.
+- **DigidesignMbox2Boot.kext:** separate companion kernel extension, still under investigation.
+- **DigidesignMbox2.kext:** main audio-driver implementation and engine lifecycle.
+
+The exact responsibility boundary between Mbox2CS, the companion boot kext, and the main audio kext is not yet proven. In particular, the name `Mbox2Boot` is not evidence by itself that the companion kext uploads firmware or is required on every normal boot.
+
+## 6. Next static-analysis work, in priority order
+
+1. **Resolve the Mbox2CS Objective-C metadata.** Map the selector references used by `DeviceAdded:` and `_sDeviceAdded` to their actual selector strings and class methods.
+2. **Trace the real call sites of `RayUsbUserClient`.** Establish whether `Open`, `GetProperty`, `SetProperty`, `SetData`, `GetData`, or `SendMessage` are called from device arrival, re-enumeration, or another startup routine. Record exact argument values and call order.
+3. **Audit the StartupItem script.** Determine what process it launches, how it handles startup/shutdown, and whether it loads or communicates with either kext.
+4. **Inspect the companion `DigidesignMbox2Boot.kext`.** Record its personality, dependencies, symbols, strings and USB API call sites. Do not infer its function from its name.
+5. **Correlate the three components.** Build a call/ownership/lifecycle diagram showing which component detects the device, opens the user client, sends any boot/configuration messages, and hands off to the main audio driver.
+6. **Capture the Mbox2CS SHA-256** from the extracted package executable and record architecture/version metadata.
+
+All of this can be done statically from the archived installer and existing reference binaries. Do not execute the old StartupItem, load either kext, run the installer, or send new USB requests as part of this analysis.
+
+## 7. Evidence and related research
+
+- `research/original-installers/Mbox2USBFamily_10_3_9_Mac_83297.dmg` — original installer archive.
+- `research/companion-mbox2-boot-kext-static-investigation-2026-12-16.md` — companion boot-kext identity and open questions.
+- `research/original-driver-offline-analysis-plan-2026-12-15.md` — main kext identity and remaining static-analysis tasks.
+- `research/original-driver-static-collection-packet-2026-12-15.md` — private/static collection targets and evidence rules.
+- `research/reconstructed-standard-mbox2-boot-sequence-2026-12-15.md` — main kext's reconstructed startup and engine sequence.
+- `research/milestone-1-usb-startup-2026-12-07.md` — main kext startup path and modern-macOS observations.
+
+## 8. Confidence summary
+
+| Finding | Status |
+|---|---|
+| Original 10.3.9 DMG is archived in GitHub | Confirmed |
+| Package identifier/version and relevant component inventory | Confirmed from package metadata/BOM inspection |
+| Main and companion kext identities | Confirmed by prior Mavericks binary inventory |
+| Mbox2CS architecture and size | Confirmed by package inventory |
+| Mbox2CS monitors Digidesign vendor ID and filters the two product IDs | Confirmed by inspected disassembly |
+| Mbox2CS has a user-client wrapper with selectors 0, 1, 2, 3, 4 and 6 | Confirmed by inspected wrapper implementations |
+| Which user-client methods are called during device startup | Unresolved |
+| Exact Objective-C selector names and downstream method behaviour in `DeviceAdded:` | Unresolved |
+| Exact role of `DigidesignMbox2Boot.kext` | Unresolved |
+| Whether Mbox2CS performs firmware upload or boot-state changes | Unresolved |
+
+This record is an evidence index and research map, not a claim that the legacy boot process has been fully reconstructed.
