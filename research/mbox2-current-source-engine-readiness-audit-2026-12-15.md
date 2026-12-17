@@ -116,3 +116,28 @@ The ring contract can be prepared independently, but do not claim it is a workin
 - No Mbox implementation source was modified.
 - No build or macOS test was run.
 - No SIP, Startup Security, DriverKit or seize path is proposed.
+
+
+## 17 December 2026 correction — interface list is mode-dependent, not a default-path contradiction
+
+The 15 December section 2.1 correctly recorded that the USB diagnostic service lists interfaces `[2, 4, 5]`, while the topology model contains assignments for interfaces 2–5. Subsequent exact analysis of the original Mavericks driver's `kStreamInterface` table and `RayPrefData::IsInterfaceEnabled()` resolves the apparent discrepancy:
+
+| Interface | Original role | Standard default (Internal, AC3 off) |
+|---:|---|---|
+| 2 | Playback, type 0 | Enabled |
+| 3 | Alternate playback path, type 1 | Disabled |
+| 4 | Capture, type 3 | Enabled |
+| 5 | Capture, type 2 | Enabled |
+
+The original preference logic enables interfaces 2, 4 and 5 when AC3 output is off (mask `0x34`). When AC3 output is on, it enables only interface 3. The standard Mbox 2 initial preference bytes are zero, so the default active set is 2, 4 and 5. The existing diagnostic service's `[2, 4, 5]` list therefore matches the default active set; the topology model's four assignments represent the driver's full set of possible stream-interface records, not four simultaneously active default interfaces.
+
+This is a **documentation/model-semantics gap**, not evidence that the diagnostic list should be expanded. Do not change the service list to include interface 3. The AC3 path's requested alternate setting 6 is not resolvable through the original driver's 12-record `kAltInfo` table and remains unsupported/unimplemented.
+
+Linux's fixed stereo quirk (playback interface 2 and capture interface 4) is a separate configuration and must not be treated as the proprietary driver's complete default topology.
+
+Primary project evidence:
+- `research/standard-mbox2-default-altsetting-and-interface-selection-2026-12-15.md`
+- `research/sample-rate-clock-control.md`
+- `protocol/include/mbox2/engine_boot_sequence.hpp`
+
+No source code or USB behaviour was changed by this correction.
