@@ -43,6 +43,27 @@ class DescriptorAuditTests(unittest.TestCase):
         self.assertTrue(any(item.startswith("REFERENCE MATCH: interface 4") for item in findings))
         self.assertTrue(any("not proof" in item for item in findings))
 
+
+    def test_preserves_class_specific_descriptors_and_isochronous_attributes(self):
+        parts = [
+            bytes([9, 2, 53, 0, 2, 1, 0, 0x80, 50]),
+            bytes([9, 4, 2, 3, 1, 1, 2, 0, 0]),
+            bytes([7, 0x24, 1, 2, 3, 4, 5]),
+            bytes([7, 5, 0x03, 0x0D, 0x28, 0x01, 1]),
+            bytes([5, 0x25, 1, 2, 3]),
+            bytes([9, 4, 4, 3, 1, 1, 2, 0, 0]),
+            bytes([7, 5, 0x85, 0x05, 0x28, 0x01, 1]),
+        ]
+        settings = parse_configuration(b"".join(parts))
+        playback = settings[0]
+        self.assertEqual(len(playback.additional_descriptors), 2)
+        self.assertEqual(playback.additional_descriptors[0].descriptor_type, 0x24)
+        self.assertEqual(playback.additional_descriptors[0].raw_hex, "07 24 01 02 03 04 05")
+        self.assertEqual(playback.additional_descriptors[1].descriptor_type, 0x25)
+        self.assertEqual(playback.endpoints[0].synchronization_type, "synchronous")
+        self.assertEqual(playback.endpoints[0].usage_type, "data")
+        self.assertEqual(settings[1].endpoints[0].synchronization_type, "asynchronous")
+
     def test_rejects_truncated_blob(self):
         with self.assertRaises(DescriptorError):
             parse_configuration(descriptor_blob()[:-1])
