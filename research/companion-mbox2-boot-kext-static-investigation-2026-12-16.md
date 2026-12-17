@@ -112,3 +112,33 @@ This is a strong corroborating match for the companion boot kext's message-3 pat
 Keep the main audio kext and companion boot kext as separate binaries and evidence tracks. The main kext remains the source for the established `initHardware` / `FirmwareHandshake` / `CreateAudioEngines` findings. The companion boot kext is now a promising, specifically matched re-enumeration investigation target, but its actual behaviour is not yet proven.
 
 No change to the agreed architecture: user-space USB process + Core Audio HAL AudioServerPlugIn + shared-memory audio transport remains primary. DriverKit remains parked.
+
+
+## 9. Exact virtual-slot identification — completed 17 December 2026
+
+A further read-only disassembly of the Mavericks 10.9.5 x86_64 IOUSBFamily binary resolves the provider call exactly.
+
+The relevant IOUSBFamily method is:
+
+- `IOUSBDeviceUserClientV2::ReEnumerateDevice(unsigned int)` at 0x2d85a.
+
+Its disassembly checks the stored device provider, loads that provider's vtable, passes the scalar argument in `%esi`, and dispatches through vtable offset `0x990`:
+
+```asm
+000000000002d88c  movq 0xd8(%rbx), %rdi
+000000000002d893  movq (%rdi), %rax
+000000000002d896  movl %r15d, %esi
+000000000002d899  callq *0x990(%rax)
+```
+
+This is the same provider-vtable offset used by `RayBootDriver::setProperties()` in the `MessageId == 3` branch. The companion boot driver supplies scalar argument zero. Apple's own method named `IOUSBDeviceUserClientV2::ReEnumerateDevice(unsigned int)` therefore independently identifies the provider slot at `0x990` as the `IOUSBDevice::ReEnumerateDevice(unsigned int)` dispatch.
+
+The implementation is also present at:
+- `IOUSBDevice::ReEnumerateDevice(unsigned int)` at 0x15f0c.
+- `IOUSBDevice::_ReEnumerateDevice(...)` at 0x15fb8.
+
+**Conclusion (high confidence, exact virtual dispatch identified):** Mbox2CS's `MessageId = 3` is handled by `RayBootDriver::setProperties()`, which invokes `IOUSBDevice::ReEnumerateDevice(0)` on its USB-device provider.
+
+The earlier uncertainty about the virtual slot in sections 4–7 is superseded by this direct same-offset dispatch comparison. The raw vtable byte dump was not needed; the method-to-provider dispatch in IOUSBFamily provides the decisive cross-check.
+
+**Scope remains limited:** this proves the re-enumeration handoff only. It does not show that the companion boot kext uploads firmware, changes firmware, sends LED commands, or performs any other USB control transfer. Those remain open questions requiring separate evidence.
