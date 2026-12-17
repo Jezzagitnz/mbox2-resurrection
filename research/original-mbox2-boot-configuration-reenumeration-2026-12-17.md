@@ -108,3 +108,18 @@ This confirms a real, two-byte preference exchange between the startup service a
 
 The method names and selector numbers are confirmed. The precise mapping of the two anonymous selector-reference addresses used inside `RayPreferences` is not needed to establish the exchange because the calls' argument shape, method metadata, and wrapper implementations agree.
 
+
+
+## Message construction and delivery — confirmed 2026-12-17, 15:29 NZDT
+
+A further `otool -tvV` extraction of `Mbox2CS` confirms the actual property-message construction and delivery:
+
+- `-[RayBootDriver CreateBaseMessage:]` (`0x4206`) creates a mutable Core Foundation dictionary.
+- It creates a `CFNumber` from the method's numeric argument and inserts it under the key at string address `0x5941`, already decoded as `MessageId`.
+- `-[RayBootDriver SendReenumerateMessage]` (`0x4292`) passes the literal value `3` to `CreateBaseMessage:`.
+- `-[RayBootDriver SendMessage:]` (`0x41bc`) lazily obtains and caches the target registry entry if its entry field is null, then calls `IORegistryEntrySetCFProperties` with the message dictionary. It returns true when that I/O Registry call returns `KERN_SUCCESS` (zero).
+- `-[RayBootDriver FindBootDriver]` (`0x42f1`) iterates the `IOService` plane and compares the `MAudioDriverType` property against `Boot`; it releases the iterator and temporary Core Foundation objects on exit.
+
+This makes the user-space side of the exchange concrete: it is a dictionary containing `{ MessageId = 3 }` delivered as I/O Registry properties to the boot-driver entry. The success result confirms that the property-setting operation succeeded; it does not by itself prove that the USB device completed re-enumeration.
+
+The next unresolved point is the post-re-enumeration path: how `Mbox2CS` responds when the device returns with its non-boot driver type, and which kernel extension then owns the normal device path. No firmware transfer has been identified in this exchange.
