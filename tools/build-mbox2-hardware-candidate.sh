@@ -57,7 +57,7 @@ echo "[4/6] Run offline sample-rate request encoding tests (no USB access)"
 if ! command -v python3 >/dev/null 2>&1; then
   echo "python3 not found; cannot run offline sample-rate request tests." >&2; exit 1
 fi
-if ! PYTHONPATH="$ROOT/tools" python3 -m unittest "$ROOT/tools/tests/test_mbox2_sample_rate_request.py" -v > "$OUTPUT_DIR/sample-rate-request-tests.txt" 2>&1; then
+if ! PYTHONPATH="$ROOT/tools" python3 -m unittest discover -s "$ROOT/tools/tests" -p "test_mbox2_sample_rate_request.py" -v > "$OUTPUT_DIR/sample-rate-request-tests.txt" 2>&1; then
   echo "Offline sample-rate request tests failed; see sample-rate-request-tests.txt" >&2; exit 1
 fi
 
