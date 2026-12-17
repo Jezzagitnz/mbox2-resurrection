@@ -38,15 +38,18 @@ The physical USB LED is not a substitute for those software milestones.
 This is documentation-only. No USB request, reset, re-enumeration, alternate-setting change, interface seizure, `usbaudiod` change, or hardware test was performed or authorised.
 
 
-## User-observed LED behaviour — corrected 17 December 2026
+## User-observed LED behaviour — definitive correction, 17 December 2026
 
-The user corrected the earlier description. The observed state is:
+The user's latest clarification supersedes earlier shorthand descriptions. The observed behaviour when connected to the MacBook is:
 
-- **All front-panel buttons disengaged:** the green MIC LED is on, but very dim when the Mbox 2 is connected to the MacBook.
-- **DI engaged:** the DI indicator is orange and also very dim.
-- **USB LED:** does not illuminate at all when connected to the MacBook. The earlier note saying it illuminates dimly was incorrect and is superseded.
-- The user identifies MIC, DI, 48V and MONO indicators as controlled by their corresponding physical front-panel switches. The USB and S/PDIF indicators are understood by the user to be host-related; the manual specifically describes S/PDIF as indicating that S/PDIF is selected as the clock source.
+- **All front-panel buttons disengaged:** the green **MIC** LED is illuminated, but very dim.
+- **DI engaged:** the **DI** indicator is orange and also very dim.
+- **USB:** the USB LED does **not** illuminate at all. It is not merely dim.
+- The user identifies the MIC, DI, 48V and MONO indicators as associated with front-panel switch/control states. The all-buttons-disengaged observation is specifically that MIC is nevertheless the selected/illuminated green indicator in that state; do not infer a one-to-one button/LED mapping beyond what has actually been observed.
+- The S/PDIF and USB indicators are understood by the user to be host-related. The manual specifically describes S/PDIF as indicating selection of S/PDIF as the clock source, and USB as indicating USB power.
 
-These are observations, not diagnoses. In particular, the dark USB LED does not establish that incomplete software initialisation is the cause. The manual describes USB as a USB-power indicator, but neither the manual nor the static driver scan establishes why it remains dark on this MacBook. Do not infer that a software command should turn it on or that starting audio streams is required to illuminate it.
+These are observations, not diagnoses. The dim MIC/DI indicators and the unlit USB indicator must be tracked separately. The dark USB LED does not establish that incomplete software initialisation is the cause. The manual's description of the USB LED as a power indicator does not establish why it remains dark on this MacBook. The original audio-driver static scan found no explicit LED-control request; that is limited evidence about the inspected driver paths, not proof that no firmware or hardware behaviour can affect the LEDs.
 
-Keep the physical-switch indicators and USB/S/PDIF indicators as separate observations in future testing. No hardware test or USB operation was performed as part of this note.
+Do not infer that a software command should turn the USB LED on, or that starting audio streams is required to illuminate it. Do not use LED brightness as a proxy for USB enumeration, firmware acceptance, interface ownership, or Core Audio stream availability.
+
+For future records, preserve these three separate observations verbatim: (1) MIC green, very dim, with all buttons disengaged; (2) DI orange, very dim, when DI is engaged; (3) USB LED completely off. No hardware test or USB operation was performed as part of this note.
