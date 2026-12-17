@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "tools/build-mbox2-hardware-candidate.sh"
+      - "tools/mbox2_sample_rate_request.py"
+      - "tools/tests/test_mbox2_sample_rate_request.py"
       - "tools/mbox2-usb-ownership-probe.cpp"
       - "tools/mbox2-coreaudio-readonly-inventory.cpp"
       - "tools/mbox2-coreaudio-backend-gate.cpp"
