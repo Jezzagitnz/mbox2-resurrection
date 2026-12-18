@@ -211,7 +211,9 @@ The branch now contains `protocol/include/mbox2/feedback_stability.h` and `proto
 
 The model derives the original stability window from `0x100 / bRefresh`; the captured endpoint has `bRefresh=2`, so the window is 128 feedback callback observations. It models separate candidate-rate and candidate-mode countdowns, and the original mode mapping for success versus `kIOReturnNoBandwidth` with or without non-zero feedback. It also includes the original `FeedbackIsValidSampleRate` arithmetic as a helper that takes the packet-size limit explicitly.
 
-The C11 stability/bandwidth test compiled with `-Wall -Wextra -Werror` and passed. This is not yet connected to the actual service callback or the sample-rate-change worker action. The external-sample-rate fallback packet composer remains outstanding.
+The C11 stability/bandwidth test compiled with `-Wall -Wextra -Werror` and passed. This is not yet connected to the actual service callback or the sample-rate-change worker action.
+
+The external-sample-rate fallback composer has now been added to `async_write_batch.h`. It follows the original fields-4/8 rate representation and the two accumulators at offsets `0x228/0x22c`, composing four packed-S24 USB-frame packets transactionally. Tests cover 44.1 kHz's every-tenth-frame extra sample, a carried Q16 fraction, 48 kHz batch composition and over-bandwidth rejection. These tests also pass standalone with `-Wall -Wextra -Werror`.
 
 
 ## 14. Original AsyncWrite request pool reproduced
