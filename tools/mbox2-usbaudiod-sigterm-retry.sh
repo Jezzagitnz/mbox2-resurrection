@@ -16,9 +16,11 @@ job_loaded() { /bin/launchctl print "$LABEL" >/dev/null 2>&1; }
 if [[ "$MODE" == "--watchdog" ]]; then
   OUT="$2"; PARENT="$3"
   : >"$OUT/WATCHDOG_READY"
-  for tick in $(/usr/bin/seq 1 35); do
+  for tick in $(/usr/bin/seq 1 120); do
     [[ -f "$OUT/WATCHDOG_DONE" ]] && exit 0
-    if ! /bin/kill -0 "$PARENT" 2>/dev/null || [[ "$tick" -eq 35 ]]; then
+    # Never intervene while the coordinator is alive. Recovery is permitted
+    # only after an unexpected coordinator exit.
+    if ! /bin/kill -0 "$PARENT" 2>/dev/null; then
       if [[ -z "$(service_pid)" ]] && job_loaded; then
         /bin/launchctl kickstart "$LABEL" >>"$OUT/watchdog-recovery.log" 2>&1 || true
       fi
@@ -34,7 +36,9 @@ if [[ "$MODE" == "--watchdog" ]]; then
     fi
     /bin/sleep 1
   done
-  exit 1
+  # The coordinator is still alive; stop without touching launchd.
+  echo "WATCHDOG_WINDOW_EXPIRED_COORDINATOR_STILL_ALIVE" >>"$OUT/watchdog-recovery.log"
+  exit 0
 fi
 
 if [[ "$MODE" != "--run" ]]; then
@@ -173,7 +177,7 @@ printf '%s\n' "${NEW_PID:-NOT_REPLACED_WITHIN_10S}" >"$OUT/usbaudiod-pid-after-r
 wait "$CLAIM_PID" || true
 CLAIM_RESULT="$(cat "$OUT/CLAIM_RESULT" 2>/dev/null || echo NO_RESULT)"
 /bin/launchctl print "$LABEL" >"$OUT/launchd-after.txt" 2>&1 || true
-/usr/sbin/ioreg -p IOService -r -c IOUSBHostDevice -l -w0 >"$OUT/ownership-after.txt" 2>&1
+/usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-after.txt" 2>&1
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-after.txt"
 
 # Confirm the launchd job and daemon are back. The launchd snapshot is retained
