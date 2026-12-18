@@ -1,0 +1,37 @@
+name: MboxDIY offline build
+
+on:
+  push:
+    branches:
+      - mboxdiy-primary-integration
+    paths:
+      - "src/mboxdiy/**"
+      - "vendor/mboxdiy-upstream/**"
+      - ".github/workflows/mboxdiy-offline-build.yml"
+  pull_request:
+    paths:
+      - "src/mboxdiy/**"
+      - "vendor/mboxdiy-upstream/**"
+      - ".github/workflows/mboxdiy-offline-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate upstream plug-in metadata
+        run: plutil -lint vendor/mboxdiy-upstream/Info.plist
+      - name: Compile adapted AudioServerPlugIn (arm64, no install)
+        run: |
+          mkdir -p "$RUNNER_TEMP/MboxDIY.driver/Contents/MacOS"
+          cp vendor/mboxdiy-upstream/Info.plist "$RUNNER_TEMP/MboxDIY.driver/Contents/Info.plist"
+          clang -O2 -Wall -bundle -arch arm64 -mmacosx-version-min=13.0 \
+            -o "$RUNNER_TEMP/MboxDIY.driver/Contents/MacOS/MboxDIY" \
+            src/mboxdiy/MboxDIY.c \
+            -framework CoreAudio -framework CoreFoundation -framework IOKit
+          file "$RUNNER_TEMP/MboxDIY.driver/Contents/MacOS/MboxDIY"
+      - name: Confirm no installer or hardware action is part of this workflow
+        run: |
+          test ! -e /Library/Audio/Plug-Ins/HAL/MboxDIY.driver
+          echo "Build-only workflow: no installation, Core Audio restart, USB request, or hardware access."
