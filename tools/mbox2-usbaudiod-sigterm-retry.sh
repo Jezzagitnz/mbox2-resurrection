@@ -131,7 +131,8 @@ cat <<'WARNING'
 WARNING — LIVE APPLE USB AUDIO DAEMON RESTART
 This sends ONE SIGTERM to the verified usbaudiod PID. launchd should restart it.
 Other USB audio devices and apps may briefly be interrupted.
-The claimant will check registry ownership and reacquire fresh interface objects\nfor ordinary opens of Mbox interfaces 2 and 4, retrying for up to 12 seconds.
+The claimant will check registry ownership and reacquire fresh interface objects
+for ordinary opens of Mbox interfaces 2 and 4, retrying for up to 12 seconds.
 No vendor control request, SetConfiguration, alternate-setting change, endpoint
 I/O, seize API, launchctl bootout/disable, or SIP change is used.
 A root watchdog is started first and can kickstart the already-loaded job if
