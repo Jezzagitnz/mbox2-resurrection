@@ -54,6 +54,7 @@ struct EngineHealthSnapshot {
     std::uint64_t captureInterface5Frames{0};
     std::uint64_t hardwareSampleTime{0};
     std::uint64_t sampleTimeAdvances{0};
+    bool hasHardwareSampleTime{false};
 
     std::uint32_t latestFeedbackQ16{0};
     EngineFault fault{EngineFault::none};
@@ -192,6 +193,11 @@ public:
     }
 
     void noteHardwareSampleTime(std::uint64_t sampleTime) noexcept {
+        if (!state_.hasHardwareSampleTime) {
+            state_.hardwareSampleTime = sampleTime;
+            state_.hasHardwareSampleTime = true;
+            return;
+        }
         if (sampleTime < state_.hardwareSampleTime) {
             state_.fault = EngineFault::sampleTimeWentBackwards;
             return;
