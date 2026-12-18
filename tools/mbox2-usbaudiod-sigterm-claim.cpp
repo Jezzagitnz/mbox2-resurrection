@@ -138,6 +138,33 @@ bool initialise(Context &ctx,const std::string &logPath) {
   append(logPath,"device opened once; interface services 2 and 4 resolved");
   return true;
 }
+bool diagnoseDeviceQuery(const std::string &logPath) {
+  CFMutableDictionaryRef match=IOServiceMatching("IOUSBDevice");
+  if(!match){append(logPath,"IOServiceMatching failed");return false;}
+  io_iterator_t devices=IO_OBJECT_NULL;
+  IOReturn matching=IOServiceGetMatchingServices(kIOMainPortDefault,match,&devices);
+  if(matching!=KERN_SUCCESS) {
+    append(logPath,"IOServiceGetMatchingServices="+std::to_string((unsigned)matching));
+    return false;
+  }
+  io_service_t dev=IO_OBJECT_NULL;
+  while((dev=IOIteratorNext(devices))!=IO_OBJECT_NULL) {
+    if(isTarget(dev))break;
+    IOObjectRelease(dev);dev=IO_OBJECT_NULL;
+  }
+  IOObjectRelease(devices);
+  if(dev==IO_OBJECT_NULL){append(logPath,"target device not present");return false;}
+  auto *device=reinterpret_cast<IOUSBDeviceInterface100 **>(
+      query(dev,kDeviceUser,kDeviceIface,"device-only",logPath));
+  IOObjectRelease(dev);
+  if(!device) {
+    append(logPath,"device-only QueryInterface did not return an interface");
+    return false;
+  }
+  (*device)->Release(device);
+  append(logPath,"device-only QueryInterface succeeded; no USBDeviceOpen or interface enumeration performed");
+  return true;
+}
 int attempt(IOUSBInterfaceInterface500 **iface,bool &isOpen,int numberValue,const std::string &logPath) {
   IOReturn opened=(*iface)->USBInterfaceOpen(iface);
   append(logPath,"interface "+std::to_string(numberValue)+" USBInterfaceOpen="+std::to_string((unsigned)opened));
@@ -151,6 +178,13 @@ int attempt(IOUSBInterfaceInterface500 **iface,bool &isOpen,int numberValue,cons
 }
 }
 int main(int argc,char **argv) {
+  if(argc==4&&std::string(argv[1])=="--device-query-only"&&
+     std::string(argv[2])=="--out") {
+    const std::string out=argv[3];
+    const std::string logPath=out+"/device-query-diagnostic.log";
+    append(logPath,"device-query-only diagnostic started");
+    return diagnoseDeviceQuery(logPath)?0:4;
+  }
   if(argc!=5||std::string(argv[1])!="--out"||std::string(argv[3])!="--seconds") {
     std::fprintf(stderr,"Usage: %s --out DIRECTORY --seconds N\n",argv[0]); return 64;
   }
