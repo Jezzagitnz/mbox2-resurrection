@@ -224,9 +224,11 @@ Keep the two known `C0/85` transactions as separate protocol types:
 | Original Mavericks | `C0/85`, value 1 for `FirmwareHandshake(false)`, index 1, length 1 | Exactly one byte equal to `0x01` causes a 300 ms retry (up to 30 retries after the initial attempt). Any other one-byte response ends the polling loop; it is **not** a proven READY/acceptance signal. The routine returns void. |
 | Linux Mbox 2 quirk | `C0/85`, value 1, index 0, length 18 | Separate status structure: byte 0 `0x01` means loading; `0x02` means ready. Linux polls with its own bounded policy. |
 
-Do not merge these requests or borrow Linux's byte meanings for the Mavericks transaction. The exact five-stage `DigiHandshake::Do` property path is a separate original-driver software handshake and must not be mistaken for the USB boot-status request.
+Do not merge these requests or borrow Linux's byte meanings for the Mavericks transaction. The similarly named `DigiHandshake::Do` routine is not a second hardware handshake: it is an arithmetic-only calculation reached through the `LatencyProfiler` property handler. Static analysis shows no USB request or device operation in it. Exclude it from the engine startup sequence.
 
 The original legacy startup order also includes configuration and interface-rematch work. Modern macOS already has configuration 1 active, and the old kernel rematch operation is not directly reproducible as a user-space open. Reconcile every phase against the saved modern state before implementing any request. No startup request is automatically issued merely because the device appears.
+
+The legacy Mbox2CS StartupItem also has a separate Boot-service branch: it sends `MessageId = 3` to the companion Boot kext, which dispatches USB-device re-enumeration. Static analysis does not establish firmware upload or LED control in that path; do not replay it on modern macOS. Its normal branch connects to `RayUserClientDevice` and loads preferences, but the remaining user-client method call graph is still a separate static-research task, not a proven audio-start requirement.
 
 ### C. Audio-engine configuration
 
@@ -337,7 +339,7 @@ This is a proposed layout, not a claim that these targets already exist.
 
 - Freeze the corrected default topology in tests/docs.
 - Resolve original-driver `kAltInfo` fields and the endpoint/transfer factory call sites needed for alt 3.
-- Finish the five-stage `DigiHandshake::Do` helper trace without conflating it with USB readiness.
+- Keep the `LatencyProfiler` / `DigiHandshake::Do` calculation out of device startup; static analysis has established that it performs arithmetic only and no USB I/O.
 - Reconcile the original one-byte handshake's unusual retry semantics with modern boot-state evidence.
 - Keep the 18-byte Linux status transaction separate.
 - Resolve the ordinary interface-ownership feasibility gate.
@@ -407,7 +409,7 @@ After CoreAudio works independently, validate recording/playback in Universal Au
 3. What exact packet cadence, feedback format and byte order apply to the alt-3 48 kHz path?
 4. How do interfaces 4 and 5 map to analogue and S/PDIF channels, and are all four channels simultaneous in the standard default mode?
 5. What is the modern-safe interpretation of the original void-returning one-byte handshake, and what role does the separate boot kext/re-enumeration path play?
-6. What do the five `DigiHandshake::Do` stages do, and are they preferences/latency profiling rather than USB boot?
+6. What additional hardware-control or firmware-version operations are invoked through the normal Mbox2CS `RayUserClientDevice` path, and are they required for audio or only optional configuration UI?
 7. Which shared-memory mapping mechanism and Mach-service launch model are supported by the target AudioServerPlugIn sandbox?
 8. Is CoreAudio WriteMix serialized on the target host, or is a multi-writer-safe playback ring required?
 9. Which hardware controls (gain, phantom power, DI, pad, clock, S/PDIF source/lock) are genuinely host-controlled, and what original protocol evidence supports each?
