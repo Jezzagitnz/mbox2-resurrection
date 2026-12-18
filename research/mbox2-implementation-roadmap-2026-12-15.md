@@ -748,3 +748,60 @@ The highest-value missing evidence remains device-side or original-driver-side, 
 - https://github.com/StrangeCalibur/necromancer-audio (README.md, src/mbox_native.m, docs/ARCHITECTURE.md, docs/QUALIFICATION.md).  
 - https://github.com/StrangeCalibur/necromancer-audio/issues/3 (firmware 1.38 eligibility report).  
 - Linux Mbox 2 support patch and current sound/usb/quirks.c, already cited in section 3.9.
+
+## 3.12 Mbox 2 (DIY) driver — implementation and evidence assessment (18 December 2026)
+
+A deeper source review was made of https://github.com/simonwjc/mbox2-macos-driver (MIT, main branch; release v1.1, published 3 December 2026). This is a significant practical reference for the standard full-size Mbox 2, but its README claims, source behavior, hardware qualification evidence, and compatibility with this project's ownership constraints must be kept distinct.
+
+### Scope and claimed results
+
+The repository describes an AudioServerPlugIn/Core Audio driver for Mbox 2 and Mbox 2 Mini (USB 0dba:3000), 2 input + 2 output channels, 24-bit at 48 kHz, reconnect after unplug/replug, and operation from Catalina/Intel through macOS 26/Apple Silicon M4. Its supported-hardware table says the full-size Mbox 2 has two mic/line/DI inputs plus S/PDIF/MIDI, and lists inputs 1 and 2 and playback as tested. It recommends firmware 1.38 or newer, so the project's target bcdDevice 0x0138 meets the stated minimum.
+
+The README explicitly claims that, after installation and plugging in the Mbox, the green USB LED comes on within a few seconds and the device appears as “Mbox 2 (DIY)” in System Settings and audio apps. It also says logs should show “found Mbox 2”, “boot READY”, and “streaming (playback on)”. This is directly relevant to the project's missing USB-light/initialisation milestone.
+
+Evidence strength needs qualification: the repository has four commits, all on 3 December 2026; one v1.1 release with a 40,738-byte installer and three recorded downloads at the time checked; no GitHub issues, no pull requests, no stars/forks, and no public test logs, screenshots of the green LED, recorded audio samples, or independent user qualification reports found. The README is the author's hardware-test assertion, not independent corroboration. The README's matrix does not specify which exact Mac model/OS combination was tested with which exact full-size Mbox unit. The author reports Catalina/Intel and macOS 26/M4 testing, but detailed qualification records are absent.
+
+### Exact startup order in MboxDIY.c
+
+The usb_start() implementation (around lines 486–590) does the following:
+
+1. Finds the standard Mbox USB device using VID 0x0dba / PID 0x3000.
+2. Calls ordinary USBDeviceOpen().
+3. Polls with an IN vendor/device control request: bmRequestType 0xC0, bRequest 0x85, wValue 1, wIndex 0, wLength 18. It tries up to 12 times, sleeping 500 ms between attempts, and treats response byte 0 == 0x02 as READY.
+4. Logs READY or “no READY reply, continuing”.
+5. Calls SetConfiguration(1).
+6. Attempts ordinary USBInterfaceOpen() on capture interface 4 and playback interface 2.
+7. Selects alternate setting 2 on capture interface 4, locates endpoint 0x85, and sets 48 kHz on endpoint addresses 0x85, 0x86 and 0x03.
+8. Opens the playback interface's alternate 2 and endpoint 0x03, then starts asynchronous isochronous capture and playback.
+
+**Critical nuance:** READY is not a hard gate. If the poll never returns 0x02, the code logs “no READY reply, continuing” and still proceeds to SetConfiguration(1) and interface setup. Therefore the README's reported green LED and successful streaming do not prove that the status poll itself caused the READY transition, or even that the code required a READY response to reach the later stages. The first clear host-to-device operation after the poll is SetConfiguration(1); subsequent alternate-setting and endpoint-rate requests also occur before streaming. The source does not directly write an LED state or upload firmware.
+
+The poll tuple is the Linux-style 18-byte request (wIndex 0), not the original Mac driver's one-byte request (wIndex 1). This is strong independent support for using the Linux-style tuple as the modern host-side status query in source analysis. It does not settle whether the query is pure observation or has a device-side side effect.
+
+### What is actually implemented
+
+The main source contains both capture and playback paths, despite a stale file-header comment saying “Input only”. Capture uses interface 4 alt 2, endpoint 0x85, stereo packed 24-bit big-endian samples. Playback uses interface 2 alt 2, endpoint 0x03, stereo packed 24-bit samples. The AudioServerPlugIn exposes separate input and output streams, converts between Core Audio float samples and USB 24-bit samples, and uses USB bus-frame timing to align its sample clock. A separate tools/halrec.c records through Core Audio and reports timestamp jumps. These are credible implementation artifacts, but the existence of a test utility is not itself proof that a particular hardware run passed.
+
+The scope is only 2 capture channels + 2 playback channels. It does not implement the full-size Mbox 2's additional two S/PDIF capture channels, S/PDIF output controls, or MIDI. Thus it is a major proof-of-concept for analog stereo duplex, not the complete four-input feature target.
+
+### Modern macOS USB ownership workaround — incompatible as-is
+
+On macOS 14 and later, the repository says Apple's usbaudiod claims the Mbox audio interfaces. The installer therefore installs a root launch daemon helper. The helper watches for the Mbox, checks whether usbaudiod appears beneath the device in IORegistry, and sends SIGTERM to usbaudiod (up to three attempts). launchd restarts it, and MboxDIY attempts to open the audio interfaces as they become free. The README warns that other class-compliant USB audio devices drop out for about one second.
+
+MboxDIY itself uses ordinary USBDeviceOpen and USBInterfaceOpen; it does not use USBDeviceOpenSeize or USBInterfaceOpenSeize. However, its helper deliberately terminates/restarts Apple's usbaudiod to evict its interface ownership. This is still an ownership-eviction strategy and conflicts with this project's explicit no-killing/no-evicting-usbaudiod requirement. The separate diagnostic tool mbox2probe.c does contain a USBInterfaceOpenSeize fallback, but that is not the main AudioServerPlugIn path; it is also not acceptable for this project.
+
+The installer is not notarised. Its postinstall restarts coreaudiod, and the helper is installed as a root LaunchDaemon. Do not install or run it as-is on the project Mac without an explicit review and decision; this note is source research, not an installation recommendation.
+
+### Implication for Mbox 2 Resurrection
+
+This project is not a reason to discard our work. It is a significant new reference that narrows the practical gap:
+
+- It demonstrates a public, modern macOS AudioServerPlugIn implementation targeting the same standard Mbox 2 VID/PID and explicitly recommends the exact firmware revision already on our unit (1.38).
+- Its README reports the USB LED lighting and 2-in/2-out audio device becoming available. If independently confirmed on the author's full-size unit, that would establish that the LED/initialisation hurdle can be crossed on modern macOS without a custom kernel extension.
+- Its startup sequence shows a concrete candidate path: device open -> Linux-style 18-byte status poll -> configuration 1 -> interface 4/2 alternate 2 -> endpoint 48 kHz setup -> isochronous streams.
+- It does not isolate the exact cause of the USB LED turning on because it continues after a failed READY poll, and performs several later configuration steps before streaming.
+- Its usbaudiod helper is not compatible with the project's agreed ownership architecture. The transport/clock/HAL code may still be studied, but no service termination, interface seize, or live hardware replay is authorised.
+
+**Assessment:** treat MboxDIY as the strongest practical external reference found so far, and as evidence that the original full-size Mbox 2 can reportedly be used for stereo duplex Core Audio on modern macOS. Treat “green USB LED solved” as a promising author-reported result, not yet an independently verified or causally explained result. Our next useful work should compare its exact startup ordering and transport/HAL implementation with our existing source and constraints, then, when a computer is available, seek confirmation from the author or an independently reproducible test record. Do not repeat any USB hardware operation during this research checkpoint.
+
+**Sources checked:** repository README.md; MboxDIY.c (especially usb_start, capture/playback asynchronous paths, AudioServerPlugIn properties and IO operations); helper/mboxdiy-helper.c; helper LaunchDaemon plist; install.sh; make_installer.sh; tools/mbox2probe.c; tools/halrec.c; GitHub release v1.1 and commit history. Repository and release: https://github.com/simonwjc/mbox2-macos-driver
