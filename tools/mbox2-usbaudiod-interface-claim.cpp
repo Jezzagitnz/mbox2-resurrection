@@ -90,13 +90,11 @@ int main(int argc,char **argv) {
     IOUSBFindInterfaceRequest req={0xFFFF,0xFFFF,0xFFFF,0xFFFF};
     IOReturn ir=(*device)->CreateInterfaceIterator(device,&req,&it);
     std::vector<Held> held;
-    bool seen2=false,seen4=false;
     if(ir==kIOReturnSuccess) {
         io_service_t s=IO_OBJECT_NULL;
         while((s=IOIteratorNext(it))!=IO_OBJECT_NULL) {
             uint64_t n=0;
             if(number(s,CFSTR("bInterfaceNumber"),n) && (n==2 || n==4)) {
-                if(n==2) seen2=true; else seen4=true;
                 void *raw=query(s,kInterfaceUser,kInterfaceIface);
                 if(raw) {
                     auto iface=(IOUSBInterfaceInterface500 **)raw;
