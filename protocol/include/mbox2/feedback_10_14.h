@@ -58,3 +58,54 @@ Mbox2FeedbackNextSampleFrames(uint32_t samplesPerUsbFrameQ16,
     *sampleFrames = (uint16_t)whole;
     return true;
 }
+
+#define MBOX2_ASYNC_WRITE_FRAMES_PER_LIST 4
+
+typedef struct Mbox2AsyncWriteFramePlan {
+    uint16_t sampleFrames;
+    uint16_t requestBytes;
+} Mbox2AsyncWriteFramePlan;
+
+/*
+ * Build one original-style four-frame AsyncWrite batch from the latest
+ * feedback value. Accumulator changes are committed only if the whole batch
+ * is valid, so a rejected packet plan cannot partially advance playback time.
+ */
+static inline bool
+Mbox2AsyncWriteBuildFrameList(uint32_t samplesPerUsbFrameQ16,
+                              uint32_t *fractionalAccumulator,
+                              uint16_t bytesPerSampleFrame,
+                              uint16_t endpointMaximumPacketBytes,
+                              Mbox2AsyncWriteFramePlan frames[
+                                  MBOX2_ASYNC_WRITE_FRAMES_PER_LIST]) {
+    if (!fractionalAccumulator || !frames || bytesPerSampleFrame == 0) {
+        return false;
+    }
+
+    uint32_t nextAccumulator = *fractionalAccumulator;
+    Mbox2AsyncWriteFramePlan planned[MBOX2_ASYNC_WRITE_FRAMES_PER_LIST];
+
+    for (unsigned int i = 0; i < MBOX2_ASYNC_WRITE_FRAMES_PER_LIST; ++i) {
+        uint16_t sampleFrames = 0;
+        if (!Mbox2FeedbackNextSampleFrames(
+                samplesPerUsbFrameQ16, &nextAccumulator, &sampleFrames)) {
+            return false;
+        }
+
+        const uint32_t requestBytes =
+            (uint32_t)sampleFrames * bytesPerSampleFrame;
+        if (requestBytes > endpointMaximumPacketBytes ||
+            requestBytes > UINT16_MAX) {
+            return false;
+        }
+
+        planned[i].sampleFrames = sampleFrames;
+        planned[i].requestBytes = (uint16_t)requestBytes;
+    }
+
+    for (unsigned int i = 0; i < MBOX2_ASYNC_WRITE_FRAMES_PER_LIST; ++i) {
+        frames[i] = planned[i];
+    }
+    *fractionalAccumulator = nextAccumulator;
+    return true;
+}
