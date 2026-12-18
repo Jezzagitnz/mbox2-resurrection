@@ -3,9 +3,10 @@
 /*
  * Host-independent original-style AsyncWrite batch composer.
  *
- * A four-frame USB batch is paced from the latest 10.16 explicit-feedback
- * value. Each packet is filled from the absolute-sample-time packed S24_3BE
- * playback ring. Missing sample times become zero-filled packed silence.
+ * A four-frame USB batch can be paced either from the latest 10.16 explicit-
+ * feedback value or the original external-sample-rate fallback. Each packet
+ * is filled from the absolute-sample-time packed S24_3BE playback ring.
+ * Missing sample times become zero-filled packed silence.
  *
  * The output is ready to hand to the USB adapter as four independent
  * isochronous frame buffers. No float32 conversion or USB API is used here.
