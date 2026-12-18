@@ -18,23 +18,11 @@
  * the same generation and silently compress the sample timeline.
  */
 
+#include "mbox2/packed_s24_frames.h"
+
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-
-#define MBOX2_PACKED_CAPTURE_BYTES_PER_CHANNEL_FRAME 3
-#define MBOX2_PACKED_CAPTURE_CHANNELS_PER_INTERFACE 2
-#define MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME 6
-#define MBOX2_PACKED_CAPTURE_BYTES_PER_QUAD_FRAME 12
-
-typedef struct Mbox2PackedS24StereoFrame {
-    uint8_t bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME];
-} Mbox2PackedS24StereoFrame;
-
-/* Combined order: interface 4 = analogue inputs 1-2; interface 5 = S/PDIF inputs 3-4. */
-typedef struct Mbox2PackedS24QuadFrame {
-    uint8_t bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_QUAD_FRAME];
-} Mbox2PackedS24QuadFrame;
 
 /* One shared read cursor is the invariant that keeps both pairs aligned. */
 typedef struct Mbox2PackedCapturePairState {
@@ -212,7 +200,7 @@ Mbox2PackedCapturePairRead(
         const Mbox2PackedS24StereoFrame *a = &slots4[sample_frame & mask];
         const Mbox2PackedS24StereoFrame *b = &slots5[sample_frame & mask];
         memcpy(&output[i].bytes[0], a->bytes,
-               MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME);
+               MBOX2_PACKED_S24_STEREO_FRAME_BYTES);
         memcpy(&output[i].bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME],
                b->bytes, MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME);
     }
