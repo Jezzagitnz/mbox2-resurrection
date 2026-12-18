@@ -3,7 +3,7 @@ set -euo pipefail
 LABEL="system/com.apple.usbaudiod"
 PLIST="/System/Library/LaunchDaemons/com.apple.usbaudiod.plist"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SOURCE="$ROOT/tools/mbox2-usbaudiod-sigterm-claim.cpp"
+SOURCE="$ROOT/tools/mbox2-usbaudiod-upstream-claim.cpp"
 MODE="${1:---help}"
 log() { printf '[%s] %s\n' "$(/bin/date '+%H:%M:%S')" "$*"; }
 pid_list() { /usr/bin/pgrep -x usbaudiod 2>/dev/null || true; }
@@ -55,7 +55,7 @@ job_loaded || { echo "Expected launchd job $LABEL is not loaded; refusing." >&2;
 
 OUT="$HOME/Library/Logs/Mbox2-usbaudiod-handover/sigterm-$(/bin/date '+%Y%m%d-%H%M%S')"
 mkdir -p "$OUT"
-CLAIMANT="$OUT/mbox2-usbaudiod-sigterm-claim"
+CLAIMANT="$OUT/mbox2-usbaudiod-upstream-claim"
 clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundation "$SOURCE" -o "$CLAIMANT" >"$OUT/build.log" 2>&1 || {
   cat "$OUT/build.log" >&2; echo "Build failed; no service action taken." >&2; exit 2;
 }
@@ -120,7 +120,7 @@ cat <<'WARNING'
 WARNING — LIVE APPLE USB AUDIO DAEMON RESTART
 This sends ONE SIGTERM to the verified usbaudiod PID. launchd should restart it.
 Other USB audio devices and apps may briefly be interrupted.
-The claimant will already be retrying ordinary opens of Mbox interfaces 2 and 4.
+The claimant will check registry ownership and reacquire fresh interface objects\nfor ordinary opens of Mbox interfaces 2 and 4, retrying for up to 12 seconds.
 No vendor control request, SetConfiguration, alternate-setting change, endpoint
 I/O, seize API, launchctl bootout/disable, or SIP change is used.
 A root watchdog is started first and can kickstart the already-loaded job if
@@ -143,8 +143,8 @@ if [[ ! -f "$OUT/WATCHDOG_READY" ]]; then
   exit 3
 fi
 
-# Claimant performs a three-second pre-signal warm-up, then waits for marker.
-"$CLAIMANT" --out "$OUT" --seconds 5 >"$OUT/claimant.stdout" 2>&1 &
+# Claimant performs a three-second upstream-style warm-up, then waits for marker.
+"$CLAIMANT" --out "$OUT" --seconds 12 >"$OUT/claimant.stdout" 2>&1 &
 CLAIM_PID=$!
 for _ in $(/usr/bin/seq 1 100); do
   [[ -f "$OUT/CLAIMANT_READY" ]] && break
