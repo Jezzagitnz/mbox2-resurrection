@@ -118,6 +118,10 @@ int main() {
     assert(kDefaultAlt3Feedback.refreshIntervalMilliseconds == 4);
     assert(kDefaultAlt3Feedback.pollIntervalMilliseconds == 1);
     assert(kDefaultAlt3Feedback.requestSlots == 25);
+    assert(kDefaultAlt3FeedbackStabilityWindowCallbacks == 128);
+    assert(kDefaultAlt3Feedback.refreshIntervalMilliseconds == 4);
+    assert(kDefaultAlt3Feedback.pollIntervalMilliseconds == 1);
+    assert(kDefaultAlt3Feedback.requestSlots == 25);
     assert(kDefaultAlt3Feedback.integerBits == 10);
     assert(kDefaultAlt3Feedback.fractionalBits == 14);
     assert(kDefaultAlt3Feedback.schedulerFractionalBits == 16);
