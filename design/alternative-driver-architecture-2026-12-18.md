@@ -118,25 +118,34 @@ Prohibited workarounds:
 
 If ordinary access is denied, the engine must report a specific ownership-conflict state and stop. Do not build a driver that only works by racing or disrupting Apple's service. Investigate a supported matching/ownership route separately; if none exists, record that as a platform limitation rather than bypassing it.
 
+### CoreAudio publication and hardware transport are separate
+
+MboxDIY v1.1 is direct evidence that an AudioServerPlugIn can publish an Mbox-named CoreAudio device with input/output streams, channels and a client-facing format even when its hardware path is not working. Its plug-in advertises the device topology independently of successful USB capture/playback. The user's test confirmed that the MboxDIY device and its 2-in/2-out streams appeared in Audio MIDI Setup, while its logs showed interface acquisition failures and no READY response. This is a useful precedent for the replacement's HAL publication layer, not evidence of working audio.
+
+Preserve that separation in the product state model. The HAL should be able to publish a stable device and intended stream topology while the engine reports unavailable/faulted. The control app and CoreAudio clients must be able to distinguish:
+- **Device published** — HAL device and stream objects exist.
+- **Hardware detected** — the physical Mbox identity is present.
+- **Hardware initialised** — the required startup/configuration sequence succeeded.
+- **Audio transport running** — required USB transfers are active and completing.
+- **Audio healthy** — capture/playback samples and timestamps are progressing within defined limits.
+
+A published four-input/two-output topology is a capability declaration, not proof that all four inputs or either output currently carry audio. Keep the stream objects stable if the engine temporarily faults; report the fault through status and deliver the documented silence/discontinuity behaviour rather than withdrawing/recreating the device on every failed USB start.
+
 ### Non-invasive CoreAudio-client fallback
 
-There is one separate route worth retaining as a conditional fallback: the engine could act as a normal CoreAudio client of the device published by Apple's USB Audio class driver, rather than opening USB interfaces itself. This is viable only if Apple's device actually publishes usable input/output streams with the required channel count and formats.
+There is a separate possible route: the engine could act as a normal CoreAudio client of streams published by Apple's USB Audio class driver, rather than opening USB interfaces itself. This is viable only if Apple's device publishes usable streams with the required channel count and formats. The saved Mbox inventory reported zero usable streams, so this route is not presently demonstrated. If revisited, the Mac-side check should be read-only: inspect stream direction, channel counts, formats and rates. Do not create/start an IOProc or change properties during that inventory.
 
-The saved user observation is that the Mbox appears in Audio MIDI Setup but has no active channels; earlier CoreAudio inventory also reported zero input/output streams. That makes this fallback unproven and currently unlikely. The next Mac-side check, when requested, should be read-only: inspect the existing CoreAudio device's stream list, direction, channel counts, available formats and rates. Do not create/start an IOProc or change properties during that inventory.
+### Apple USB ownership restriction
 
-- If Apple publishes usable streams, the engine can evaluate a documented CoreAudio client backend, with the Mbox Control App and HAL architecture adjusted accordingly.
-- If Apple publishes no streams (or only an incomplete topology), this fallback is closed; a normal CoreAudio client cannot manufacture the missing hardware channels.
-- Do not infer usable I/O from the device name appearing in Audio MIDI Setup.
+Apple TN3190 says an AudioServerPlugIn without a dext must provide/install a **codeless dext** to set `InhibitAudioClassDriver`; otherwise Apple's USB Audio class driver can load and provide the device's audio services. This is specifically relevant to an implementation that needs to take direct control of the USB Audio interfaces. It does **not** prevent a HAL plug-in from publishing a virtual device/streams, as MboxDIY demonstrates. Nor does the existence of a HAL device by itself prove that the plug-in has exclusive or usable access to the physical USB interfaces.
 
-Apple's current TN3190 makes this gate more serious than a generic ownership issue. It explicitly says that an AudioServerPlugIn without a dext must provide and install a **codeless dext** to set `InhibitAudioClassDriver`; otherwise Apple's USB Audio class driver can load and provide the device's audio services. The Mbox's interfaces 1–5 are standard USB Audio Control/Streaming interfaces, and the saved modern evidence shows Apple's `usbaudiod` owning them. A standalone AudioServerPlugIn plus ordinary app process is therefore not, by itself, a supported way to take those interfaces away from Apple's class driver.
+The Mbox's interfaces 1–5 are standard USB Audio Control/Streaming interfaces, and saved modern evidence shows Apple's `usbaudiod` owning them. The TN3190 mechanism is Apple's documented way to inhibit the class driver for a USB-audio-device design; it is not a mechanism the current project can silently assume is available. Project constraints currently exclude DriverKit/dext installation and security changes. Therefore the unresolved restriction is specifically the **direct USB hardware-engine path**, not CoreAudio device publication.
 
-Project constraints currently exclude DriverKit/dext installation and security changes. Unless those constraints change, the only remaining non-invasive path is to use the streams Apple itself publishes through normal CoreAudio client APIs. The saved inventory reports zero usable streams, so that route is not currently demonstrated either.
-
-**Go/no-go statement:** do not start implementing the raw-USB AudioServerPlugIn engine as though interface ownership is solvable. First establish, with read-only CoreAudio properties, whether Apple publishes usable Mbox streams. If it does not, and codeless dext remains excluded, the direct USB replacement architecture is blocked under the current constraints. At that point the project needs a platform-level decision, not another USB retry or a larger driver implementation.
+**Go/no-go statement:** keep developing and testing the HAL publication layer, control-app status model, transport ABI and host-independent engine logic. Do not begin hardware-dependent raw-USB streaming implementation until there is a supported ordinary access path. If the Apple-published CoreAudio streams have no usable channels, the normal-client fallback is closed; if direct USB access still requires a dext and that remains excluded, the raw-USB engine is blocked under current constraints. Do not work around either condition with USB retries, seize, or terminating Apple's service.
 
 Apple source: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations — section “InhibitAudioClassDriver”.
 
-The current evidence therefore does not establish a supported path to raw USB audio access or a usable Apple CoreAudio-client path. This is a real platform feasibility gate, not merely a missing implementation detail.
+The current evidence therefore establishes that CoreAudio publication is feasible, but does not establish a supported path to real Mbox USB audio transport. These are separate milestones and must be tracked separately.
 
 Also distinguish the original kernel driver's `UsbRematchInterface` (IOService registration/matching) from a modern user-space interface open. They are not equivalent operations. Configuration 1 is already active in the saved modern host evidence; do not replay legacy `SetConfiguration(1)` or re-enumeration automatically.
 
