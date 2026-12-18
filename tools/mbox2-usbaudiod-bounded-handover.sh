@@ -109,7 +109,7 @@ if [[ "$ACQUIRED" -eq 0 || "$ELAPSED" -gt 5 ]]; then
   wait "$CLAIM_PID" 2>/dev/null || true
   echo DEADLINE_OR_CLAIMANT_FAILURE >"$OUT/claim-status.txt"
 else
-  log "Claim result: $(cat "$OUT/claim-status.txt") (deadline \${ELAPSED}s)."
+  log "Claim result: $(cat "$OUT/claim-status.txt") (deadline ${ELAPSED}s)."
 fi
 restore_service
 if [[ "$RESTORED" -ne 1 ]]; then echo "RECOVERY_FAILURE: stop testing." | tee "$OUT/RESULT.txt"; exit 4; fi
