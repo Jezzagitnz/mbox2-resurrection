@@ -523,11 +523,11 @@ The next session must begin with **Phase 1: finish the Mbox2CS static call graph
 
 ### First analytical tasks
 
-1. Use the 18 December transcript's already captured `__OBJC,__message_refs` and C-string output to decode the remaining selector addresses. If the raw values cannot be recovered from the saved transcript, collect **only** the specific missing table/output; do not regenerate the binary analysis files.
-2. Map 0x705c, 0x703c, 0x7038, 0x7060, 0x7020 and 0x701c.
-3. Use the already saved disassembly around 0x2722, 0x2af3 and the relevant class methods to identify the concrete receiver class and prove/disprove the `RayBootDriver::SendReenumerateMessage` call.
-4. Search existing class metadata and kext notes for `RayUserClientDevice`; only collect new evidence if the existing files do not contain the answer.
-5. Update the 18 December Mbox2CS research note with the results and update this roadmap's status table.
+1. Treat the normal-branch selector mappings as complete: `0x7020 = LoadPreferences` and `0x701c = SetPreferences:` were confirmed in the 17 December note. Do not spend time re-running or re-decoding them.
+2. Use the already captured message-reference/C-string output to resolve only the Boot-branch references at 0x705c, 0x703c, 0x7038 and 0x7060. Do not regenerate the full disassembly or metadata.
+3. Reuse the saved disassembly around 0x2722, 0x2af3, 0x410a and 0x4292 to identify the concrete receiver class and prove or disprove the call chain to `RayBootDriver::SendReenumerateMessage`.
+4. The normal path's service string `RayUserClientDevice` and the separate `RayConfigurableDevice::FindConfigurationDriver` lookup for `IOClass = RayUserClientDevice` are already documented. The remaining question is the owning kernel class/provider and its user-client method implementation—not rediscovering the service string.
+5. Update the 18 December Mbox2CS note and this roadmap only with newly proven call edges. If the existing transcript lacks a required raw word, ask for that narrow output only.
 
 ### SSH/paste discipline
 
@@ -548,7 +548,7 @@ The next session should not spend time diagnosing that shell transition again. C
 As of 18 December 2026:
 - The active research branch is `mbox2-matt-integration`.
 - Draft PR #31 is open and is the current consolidation/review track.
-- The 18 December Mbox2CS call-graph note is committed on this branch.
+- The 18 December Mbox2CS call-graph note is committed on this branch; its preference-selector paragraph is being reconciled with the already-confirmed 17 December mapping.
 - Descriptor-audit parser tests and the host-independent protocol-core tests have passed GitHub Actions as recorded in PR #31.
 - The shared-memory transport ABI has a draft header and layout tests.
 - These are repository/CI results only. They are not proof of a local M1 Mac build, live USB access, LED response, audio streaming or LUNA operation.
