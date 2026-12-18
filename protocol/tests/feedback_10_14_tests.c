@@ -57,7 +57,7 @@ int main(void) {
     Mbox2AsyncWriteFramePlan plan[MBOX2_ASYNC_WRITE_FRAMES_PER_LIST] = {{0, 0}};
     accumulator = 0;
     assert(Mbox2AsyncWriteBuildFrameList(
-        q16_48k, &accumulator, 6, 296, plan));
+        q16_48k, &accumulator, 6, 294, plan));
     for (unsigned int i = 0; i < MBOX2_ASYNC_WRITE_FRAMES_PER_LIST; ++i) {
         assert(plan[i].sampleFrames == 48);
         assert(plan[i].requestBytes == 288);
@@ -71,7 +71,7 @@ int main(void) {
     assert(Mbox2FeedbackQ16IsPlausibleRate(q16_48k_plus_half));
     accumulator = 0;
     assert(Mbox2AsyncWriteBuildFrameList(
-        q16_48k_plus_half, &accumulator, 6, 296, plan));
+        q16_48k_plus_half, &accumulator, 6, 294, plan));
     assert(plan[0].sampleFrames == 48 && plan[0].requestBytes == 288);
     assert(plan[1].sampleFrames == 49 && plan[1].requestBytes == 294);
     assert(plan[2].sampleFrames == 48 && plan[2].requestBytes == 288);
@@ -85,7 +85,7 @@ int main(void) {
     extra_frame_count = 0;
     for (unsigned int list = 0; list < 3; ++list) {
         assert(Mbox2AsyncWriteBuildFrameList(
-            q16_44k1, &accumulator, 6, 296, plan));
+            q16_44k1, &accumulator, 6, 294, plan));
         for (unsigned int i = 0; i < MBOX2_ASYNC_WRITE_FRAMES_PER_LIST; ++i) {
             assert(plan[i].requestBytes == plan[i].sampleFrames * 6);
             assert(plan[i].requestBytes <= 296);
