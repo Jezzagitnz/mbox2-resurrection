@@ -224,10 +224,15 @@ sequence and inserts a compile-time USB-disabled default:
 
 The build script compiles the original upstream bundle and this distinct
 default-off diagnostic bundle. The offline source tests inspect the generated
-variant. CI run
-[50234407489](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234407489)
-was queued at the time this audit update was written; do not describe the
-variant as build-validated until that run completes successfully.
+variant. GitHub Actions run
+[50234662169](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234662169)
+completed successfully on macOS 26 Apple Silicon. All 15 source-contract
+tests passed; both the original and derived HAL bundles compiled for arm64;
+the derived bundle signature verified; and all three HAL test utilities
+compiled. The final build had no compiler warnings. The uploaded artifact is
+[mboxdiy-build-only-macos-26-arm64](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234662169/artifacts/17198868405),
+SHA-256 `3f71f0df69304264ee1f1647955818f7a5c1beb45e3998d66aed29abe8f8edd3`,
+expiring 1 January 2027.
 
 This derivative is not yet a hardware test driver and does not demonstrate
 that MboxDIY's READY request, interface topology or streaming works on this
