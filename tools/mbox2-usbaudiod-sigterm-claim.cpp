@@ -1,5 +1,7 @@
 // Bounded Mbox 2 ordinary-interface retry claimant.
-// No vendor requests, configuration/alternate-setting changes, or endpoint I/O.
+// Opens the device once, keeps that ordinary device session for the bounded
+// test, and retries ordinary interface opens. No vendor requests,
+// configuration/alternate-setting changes, or endpoint I/O.
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOCFPlugIn.h>
 #include <IOKit/IOKitLib.h>
@@ -58,53 +60,68 @@ void *query(io_service_t service,const char *user,const char *iface) {
   LPVOID out=nullptr; HRESULT h=(*plugin)->QueryInterface(plugin,CFUUIDGetUUIDBytes(i),&out);
   IODestroyPlugInInterface(plugin); CFRelease(i); return h==S_OK?out:nullptr;
 }
-void attempt(const std::string &logPath,int wanted,bool &success) {
+struct Context {
+  IOUSBDeviceInterface100 **device=nullptr;
+  IOUSBInterfaceInterface500 **interface2=nullptr;
+  IOUSBInterfaceInterface500 **interface4=nullptr;
+  ~Context() {
+    if(interface2)(*interface2)->Release(interface2);
+    if(interface4)(*interface4)->Release(interface4);
+    if(device){(*device)->USBDeviceClose(device);(*device)->Release(device);}
+  }
+};
+bool initialise(Context &ctx,const std::string &logPath) {
   CFMutableDictionaryRef match=IOServiceMatching("IOUSBDevice");
-  if(!match)return;
+  if(!match)return false;
   io_iterator_t devices=IO_OBJECT_NULL;
-  if(IOServiceGetMatchingServices(kIOMainPortDefault,match,&devices)!=KERN_SUCCESS)return;
+  if(IOServiceGetMatchingServices(kIOMainPortDefault,match,&devices)!=KERN_SUCCESS)return false;
   io_service_t dev=IO_OBJECT_NULL;
   while((dev=IOIteratorNext(devices))!=IO_OBJECT_NULL) {
     if(isTarget(dev))break;
     IOObjectRelease(dev); dev=IO_OBJECT_NULL;
   }
   IOObjectRelease(devices);
-  if(dev==IO_OBJECT_NULL)return;
-  auto rawDev=query(dev,kDeviceUser,kDeviceIface);
-  if(!rawDev){IOObjectRelease(dev);return;}
-  auto device=reinterpret_cast<IOUSBDeviceInterface100 **>(rawDev);
-  IOReturn deviceOpen=(*device)->USBDeviceOpen(device);
-  if(deviceOpen!=kIOReturnSuccess) {
-    append(logPath,"device USBDeviceOpen="+std::to_string((unsigned)deviceOpen));
-    (*device)->Release(device); IOObjectRelease(dev); return;
+  if(dev==IO_OBJECT_NULL){append(logPath,"target device not present");return false;}
+  ctx.device=reinterpret_cast<IOUSBDeviceInterface100 **>(query(dev,kDeviceUser,kDeviceIface));
+  if(!ctx.device){IOObjectRelease(dev);append(logPath,"device QueryInterface failed");return false;}
+  IOReturn opened=(*ctx.device)->USBDeviceOpen(ctx.device);
+  if(opened!=kIOReturnSuccess) {
+    append(logPath,"USBDeviceOpen="+std::to_string((unsigned)opened));
+    (*ctx.device)->Release(ctx.device);ctx.device=nullptr;IOObjectRelease(dev);return false;
   }
   IOUSBFindInterfaceRequest req={0xFFFF,0xFFFF,0xFFFF,0xFFFF};
   io_iterator_t interfaces=IO_OBJECT_NULL;
-  IOReturn iter=(*device)->CreateInterfaceIterator(device,&req,&interfaces);
+  IOReturn iter=(*ctx.device)->CreateInterfaceIterator(ctx.device,&req,&interfaces);
   if(iter==kIOReturnSuccess) {
     io_service_t service=IO_OBJECT_NULL;
     while((service=IOIteratorNext(interfaces))!=IO_OBJECT_NULL) {
-      uint64_t numberValue=0;
-      if(number(service,CFSTR("bInterfaceNumber"),numberValue)&&numberValue==(uint64_t)wanted) {
-        auto raw=query(service,kInterfaceUser,kInterfaceIface);
+      uint64_t n=0;
+      if(number(service,CFSTR("bInterfaceNumber"),n)&&(n==2||n==4)) {
+        void *raw=query(service,kInterfaceUser,kInterfaceIface);
         if(raw) {
-          auto iface=reinterpret_cast<IOUSBInterfaceInterface500 **>(raw);
-          IOReturn opened=(*iface)->USBInterfaceOpen(iface);
-          append(logPath,"interface "+std::to_string(wanted)+" USBInterfaceOpen="+std::to_string((unsigned)opened));
-          if(opened==kIOReturnSuccess) {
-            success=true;
-            IOReturn closed=(*iface)->USBInterfaceClose(iface);
-            append(logPath,"interface "+std::to_string(wanted)+" close="+std::to_string((unsigned)closed));
-          }
-          (*iface)->Release(iface);
-        } else append(logPath,"interface "+std::to_string(wanted)+" QueryInterface failed");
+          if(n==2)ctx.interface2=reinterpret_cast<IOUSBInterfaceInterface500 **>(raw);
+          else ctx.interface4=reinterpret_cast<IOUSBInterfaceInterface500 **>(raw);
+        } else append(logPath,"interface "+std::to_string(n)+" QueryInterface failed");
       }
       IOObjectRelease(service);
     }
     IOObjectRelease(interfaces);
   } else append(logPath,"CreateInterfaceIterator="+std::to_string((unsigned)iter));
-  (*device)->USBDeviceClose(device);
-  (*device)->Release(device); IOObjectRelease(dev);
+  IOObjectRelease(dev);
+  if(!ctx.interface2||!ctx.interface4) {
+    append(logPath,"required interface service(s) 2/4 not found");
+    return false;
+  }
+  append(logPath,"device opened once; interface services 2 and 4 resolved");
+  return true;
+}
+bool attempt(IOUSBInterfaceInterface500 **iface,int numberValue,const std::string &logPath) {
+  IOReturn opened=(*iface)->USBInterfaceOpen(iface);
+  append(logPath,"interface "+std::to_string(numberValue)+" USBInterfaceOpen="+std::to_string((unsigned)opened));
+  if(opened!=kIOReturnSuccess)return false;
+  IOReturn closed=(*iface)->USBInterfaceClose(iface);
+  append(logPath,"interface "+std::to_string(numberValue)+" close="+std::to_string((unsigned)closed));
+  return true;
 }
 }
 int main(int argc,char **argv) {
@@ -115,16 +132,28 @@ int main(int argc,char **argv) {
   char *end=nullptr; long seconds=std::strtol(argv[4],&end,10);
   if(!end||*end!='\0'||seconds<1||seconds>20)return 64;
   const std::string logPath=out+"/claimant-events.log";
+  Context ctx;
   const auto launch=Clock::now();
-  bool seen2=false,seen4=false,signalSeen=false;
   append(logPath,"claimant started; monotonic clock active");
-  const auto warmDeadline=launch+std::chrono::seconds(3);
+  const auto initDeadline=launch+std::chrono::seconds(3);
+  bool initialised=false;
+  while(Clock::now()<initDeadline&&!initialised) {
+    initialised=initialise(ctx,logPath);
+    if(!initialised)std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+  if(!initialised) {
+    atomicWrite(out+"/CLAIM_RESULT","DEVICE_SESSION_NOT_READY");
+    return 4;
+  }
+  const auto warmDeadline=Clock::now()+std::chrono::seconds(3);
   while(Clock::now()<warmDeadline) {
-    attempt(logPath,2,seen2); attempt(logPath,4,seen4);
+    attempt(ctx.interface2,2,logPath);
+    attempt(ctx.interface4,4,logPath);
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
   atomicWrite(out+"/CLAIMANT_READY","ready");
   append(logPath,"pre-signal warm-up complete; waiting for SIGNAL_SENT marker");
+  bool signalSeen=false;
   const auto waitDeadline=Clock::now()+std::chrono::seconds(10);
   while(!signalSeen&&Clock::now()<waitDeadline) {
     std::ifstream marker(out+"/SIGNAL_SENT");
@@ -132,11 +161,12 @@ int main(int argc,char **argv) {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
   if(!signalSeen){atomicWrite(out+"/CLAIM_RESULT","NO_SIGNAL_MARKER");return 5;}
-  seen2=false; seen4=false;
+  bool seen2=false,seen4=false;
   const auto signalStart=Clock::now();
   const auto deadline=signalStart+std::chrono::seconds(seconds);
   while(Clock::now()<deadline) {
-    attempt(logPath,2,seen2); attempt(logPath,4,seen4);
+    if(!seen2)seen2=attempt(ctx.interface2,2,logPath);
+    if(!seen4)seen4=attempt(ctx.interface4,4,logPath);
     if(seen2&&seen4) {
       atomicWrite(out+"/CLAIM_RESULT","BOTH_INTERFACES_OPENED");
       append(logPath,"both interfaces opened successfully after signal at "+std::to_string(elapsed(signalStart))+"ms");
