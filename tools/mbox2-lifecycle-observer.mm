@@ -47,10 +47,11 @@ static std::string registryID(io_registry_entry_t e) {
 struct USB {
     std::string id, klass, name, serial;
     long vid=-1,pid=-1,rev=-1,loc=-1,address=-1,iface=-1,alt=-1;
+    bool exclusiveOwner=false;
     std::string line() const {
         char b[2048];
-        snprintf(b,sizeof(b),"USB id=%s class=%s name=\"%s\" vid=%04lx pid=%04lx bcd=%04lx location=%ld address=%ld interface=%ld alt=%ld serial=\"%s\"",
-          id.c_str(),klass.c_str(),name.c_str(),vid,pid,rev,loc,address,iface,alt,serial.c_str());
+        snprintf(b,sizeof(b),"USB id=%s class=%s name=\"%s\" vid=%04lx pid=%04lx bcd=%04lx location=%ld address=%ld interface=%ld alt=%ld exclusiveOwner=%d serial=\"%s\"",
+          id.c_str(),klass.c_str(),name.c_str(),vid,pid,rev,loc,address,iface,alt,exclusiveOwner?1:0,serial.c_str());
         return b;
     }
 };
@@ -84,6 +85,12 @@ static std::map<std::string,USB> usbSnapshot() {
             if(ancestor) IOObjectRelease(ancestor);
             if(u.name.empty()) u.name=propString(e,CFSTR("IOName"));
             u.iface=propNumber(e,CFSTR("bInterfaceNumber")); u.alt=propNumber(e,CFSTR("bAlternateSetting"));
+            // Presence of UsbExclusiveOwner is the same ownership marker
+            // inspected by the existing read-only ownership diagnostics.
+            CFTypeRef owner=IORegistryEntryCreateCFProperty(
+                e,CFSTR("UsbExclusiveOwner"),kCFAllocatorDefault,0);
+            u.exclusiveOwner=(owner!=nullptr);
+            if(owner) CFRelease(owner);
             if(u.vid==0x0dba && u.pid==0x3000) out[u.id]=u;
             IOObjectRelease(e);
         }
@@ -149,7 +156,13 @@ int main(int argc,char**argv) {
     while(true) {
         usleep(interval*1000);
         auto u=usbSnapshot();
-        for(const auto& p:u) if(!oldUSB.count(p.first)) printf("%llu USB_APPEARED %s\n",(unsigned long long)nowMs(),p.second.line().c_str());
+        for(const auto& p:u) {
+            auto previous=oldUSB.find(p.first);
+            if(previous==oldUSB.end())
+                printf("%llu USB_APPEARED %s\n",(unsigned long long)nowMs(),p.second.line().c_str());
+            else if(p.second.line()!=previous->second.line())
+                printf("%llu USB_CHANGED %s (was %s)\n",(unsigned long long)nowMs(),p.second.line().c_str(),previous->second.line().c_str());
+        }
         for(const auto& p:oldUSB) if(!u.count(p.first)) printf("%llu USB_TERMINATED %s\n",(unsigned long long)nowMs(),p.second.line().c_str());
         oldUSB.swap(u);
         auto a=audioSnapshot();
