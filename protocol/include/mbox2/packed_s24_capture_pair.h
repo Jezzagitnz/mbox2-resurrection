@@ -11,11 +11,11 @@
  * This is not the float32 transport ABI. It keeps USB capture bytes packed
  * until a later, separately chosen HAL/shared-memory boundary.
  *
- * A short/missing USB packet should be expanded to the expected sample-frame
- * count with zero samples before Push, matching original AdaptiveRead's
- * zero-fill-and-report-underrun behaviour. If Push returns FULL, stop both
- * capture producers and restart them under a new generation; do not continue
- * the same generation and silently compress the sample timeline.
+ * A short/missing USB packet is expanded to the expected sample-frame count
+ * with zero samples by PushIsochPacket, matching original AdaptiveRead's
+ * zero-fill-and-report-underrun behaviour. If a packet push returns FULL,
+ * stop both capture producers and restart them under a new generation; do
+ * not continue the same generation and silently compress the sample timeline.
  */
 
 #include "mbox2/packed_s24_frames.h"
@@ -35,6 +35,7 @@ typedef struct Mbox2PackedCapturePairState {
 typedef struct Mbox2PackedCaptureRingState {
     uint64_t write_frame;
     uint64_t overrun_events;
+    uint64_t underrun_events;
 } Mbox2PackedCaptureRingState;
 
 typedef enum Mbox2PackedCaptureResult {
@@ -43,7 +44,8 @@ typedef enum Mbox2PackedCaptureResult {
     MBOX2_PACKED_CAPTURE_FULL = 2,
     MBOX2_PACKED_CAPTURE_STALE_GENERATION = 3,
     MBOX2_PACKED_CAPTURE_INVALID = 4,
-    MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED = 5
+    MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED = 5,
+    MBOX2_PACKED_CAPTURE_UNDERRUN = 6
 } Mbox2PackedCaptureResult;
 
 static inline bool
@@ -69,8 +71,10 @@ Mbox2PackedCapturePairInit(Mbox2PackedCapturePairState *pair,
     __atomic_store_n(&pair->read_frame, UINT64_C(0), __ATOMIC_RELAXED);
     __atomic_store_n(&interface4->write_frame, UINT64_C(0), __ATOMIC_RELAXED);
     __atomic_store_n(&interface4->overrun_events, UINT64_C(0), __ATOMIC_RELAXED);
+    __atomic_store_n(&interface4->underrun_events, UINT64_C(0), __ATOMIC_RELAXED);
     __atomic_store_n(&interface5->write_frame, UINT64_C(0), __ATOMIC_RELAXED);
     __atomic_store_n(&interface5->overrun_events, UINT64_C(0), __ATOMIC_RELAXED);
+    __atomic_store_n(&interface5->underrun_events, UINT64_C(0), __ATOMIC_RELAXED);
     return true;
 }
 
@@ -112,6 +116,90 @@ Mbox2PackedCaptureRingPush(Mbox2PackedCapturePairState *pair,
 
     slots[write & (pair->capacity_frames - 1)] = *frame;
     __atomic_store_n(&ring->write_frame, write + 1, __ATOMIC_RELEASE);
+    return MBOX2_PACKED_CAPTURE_OK;
+}
+
+/*
+ * Ingest one completed AdaptiveRead isochronous packet. actual_bytes may be
+ * shorter than the expected packed-S24 payload; missing bytes are zero-filled
+ * to the expected sample-frame count and UNDERRUN is returned. The packet is
+ * committed atomically as a whole, so a full ring never receives a partial
+ * packet and cannot silently lose sample-time alignment.
+ */
+static inline Mbox2PackedCaptureResult
+Mbox2PackedCaptureRingPushIsochPacket(
+    Mbox2PackedCapturePairState *pair,
+    Mbox2PackedCaptureRingState *ring,
+    Mbox2PackedS24StereoFrame *slots,
+    const uint8_t *packetBytes,
+    uint16_t actualBytes,
+    uint16_t expectedSampleFrames,
+    uint64_t expectedGeneration) {
+    if (!pair || !ring || !slots ||
+        (!packetBytes && actualBytes != 0) ||
+        !Mbox2PackedCaptureCapacityIsValid(pair->capacity_frames) ||
+        expectedSampleFrames == 0 ||
+        expectedSampleFrames >
+            MBOX2_CAPTURE_MAX_SAMPLE_FRAMES_PER_USB_PACKET) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+
+    const uint32_t expectedBytes =
+        (uint32_t)expectedSampleFrames *
+        MBOX2_PACKED_S24_STEREO_FRAME_BYTES;
+    if (actualBytes > expectedBytes) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+    if (__atomic_load_n(&pair->generation, __ATOMIC_ACQUIRE) !=
+        expectedGeneration) {
+        return MBOX2_PACKED_CAPTURE_STALE_GENERATION;
+    }
+
+    const uint64_t write =
+        __atomic_load_n(&ring->write_frame, __ATOMIC_RELAXED);
+    const uint64_t read =
+        __atomic_load_n(&pair->read_frame, __ATOMIC_ACQUIRE);
+    if (write < read) {
+        return MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED;
+    }
+    const uint64_t used = write - read;
+    if (used > pair->capacity_frames) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+    if (expectedSampleFrames > pair->capacity_frames - used) {
+        __atomic_fetch_add(&ring->overrun_events, UINT64_C(1),
+                           __ATOMIC_RELAXED);
+        return MBOX2_PACKED_CAPTURE_FULL;
+    }
+    if (write > UINT64_MAX - expectedSampleFrames) {
+        return MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED;
+    }
+
+    const uint32_t mask = pair->capacity_frames - 1;
+    for (uint16_t i = 0; i < expectedSampleFrames; ++i) {
+        Mbox2PackedS24StereoFrame frame = {0};
+        const uint32_t byteOffset =
+            (uint32_t)i * MBOX2_PACKED_S24_STEREO_FRAME_BYTES;
+        uint32_t available = 0;
+        if (actualBytes > byteOffset) {
+            available = actualBytes - byteOffset;
+            if (available > MBOX2_PACKED_S24_STEREO_FRAME_BYTES) {
+                available = MBOX2_PACKED_S24_STEREO_FRAME_BYTES;
+            }
+        }
+        if (available != 0) {
+            memcpy(frame.bytes, packetBytes + byteOffset, available);
+        }
+        slots[(write + i) & mask] = frame;
+    }
+
+    __atomic_store_n(&ring->write_frame,
+                     write + expectedSampleFrames, __ATOMIC_RELEASE);
+    if (actualBytes < expectedBytes) {
+        __atomic_fetch_add(&ring->underrun_events, UINT64_C(1),
+                           __ATOMIC_RELAXED);
+        return MBOX2_PACKED_CAPTURE_UNDERRUN;
+    }
     return MBOX2_PACKED_CAPTURE_OK;
 }
 
