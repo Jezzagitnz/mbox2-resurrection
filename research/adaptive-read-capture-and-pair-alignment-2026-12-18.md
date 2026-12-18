@@ -120,3 +120,18 @@ Archived source packet: `research/mavericks-deep-reference-20261216T235004Z/mbox
 - engine `TakeTimeStamp()`: `0x7642`
 
 No hardware operations or USB requests were performed for this analysis.
+
+
+## 7. Packed-24 pair-ring implementation groundwork
+
+The branch now contains `protocol/include/mbox2/packed_s24_capture_pair.h` and `protocol/tests/packed_s24_capture_pair_tests.c`.
+
+This is an engine-private, pointer-free ring state plus caller-supplied slot arrays. Each interface ring stores a six-byte packed S24_3BE stereo frame. The pair reader:
+- calculates readiness as the minimum available sample-frame count across interface 4 and interface 5;
+- rejects mismatched read counters instead of allowing the two channel pairs to drift;
+- copies the same absolute sample-frame range from both rings into a 12-byte quad frame, interface 4 first and interface 5 second;
+- advances both read counters only after both pairs have been copied.
+
+A full ring is reported as a capture discontinuity. The producer does not silently compress sample time by dropping a frame and continuing; the engine must stop/restart the paired capture generation before resuming. This is distinct from a short USB packet, which the original `AdaptiveRead` handles by zero-filling the missing bytes and reporting an underrun.
+
+The C11 pair-ring test compiled with `-Wall -Wextra -Werror` and passed. It covers unequal producer progress, min-ready watermark, paired reads, channel-pair order, mismatched consumer counters, full-ring detection and stale generation. The helper is not yet connected to USB transfers or the existing float32 shared-memory ABI.
