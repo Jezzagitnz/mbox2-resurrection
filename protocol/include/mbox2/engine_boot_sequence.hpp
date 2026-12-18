@@ -89,8 +89,13 @@ struct IsochronousEndpoint {
 };
 
 // The original kAltInfo record's InterfaceType selects the concrete class.
-// EndianType is retained as an opaque raw value until its semantics are
-// established; zero must not be casually labelled little- or big-endian.
+// CreateAudioInterface passes EndianType into InitStruct; the original
+// conversion helpers select BE for zero and LE for one.
+enum class SampleEndianType : std::uint8_t {
+    bigEndian = 0,
+    littleEndian = 1,
+};
+
 enum class TransferImplementation : std::uint8_t {
     adaptiveRead = 3,
     adaptiveWrite = 4,
@@ -102,15 +107,15 @@ struct DefaultAlt3Interface {
     std::uint8_t interfaceNumber;
     std::uint8_t alternateSetting;
     TransferImplementation implementation;
-    std::uint8_t rawEndianType;
+    SampleEndianType endianType;
 };
 
 // Decoded original kAltInfo facts for the enabled standard Internal-clock
 // profile: interface 2 is AsyncWrite; interfaces 4 and 5 are AdaptiveRead.
 inline constexpr std::array<DefaultAlt3Interface, 3> kDefaultAlt3Interfaces{{
-    {2, 3, TransferImplementation::asyncWrite, 0},
-    {4, 3, TransferImplementation::adaptiveRead, 0},
-    {5, 3, TransferImplementation::adaptiveRead, 0},
+    {2, 3, TransferImplementation::asyncWrite, SampleEndianType::bigEndian},
+    {4, 3, TransferImplementation::adaptiveRead, SampleEndianType::bigEndian},
+    {5, 3, TransferImplementation::adaptiveRead, SampleEndianType::bigEndian},
 }};
 
 // The PCM format descriptor advertises Type I, two channels per endpoint,
