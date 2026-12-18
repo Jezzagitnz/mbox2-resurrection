@@ -1,0 +1,32 @@
+name: USB ownership and interface probe compile
+
+on:
+  push:
+    paths:
+      - "tools/mbox2-usb-ownership-probe.cpp"
+      - "tools/mbox2-interface-2-open-close-probe.cpp"
+      - ".github/workflows/usb-ownership-probe.yml"
+  pull_request:
+    paths:
+      - "tools/mbox2-usb-ownership-probe.cpp"
+      - "tools/mbox2-interface-2-open-close-probe.cpp"
+      - ".github/workflows/usb-ownership-probe.yml"
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile read-only USB ownership probe
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror \
+            -framework IOKit -framework CoreFoundation \
+            tools/mbox2-usb-ownership-probe.cpp \
+            -o /tmp/mbox2-usb-ownership-probe
+      - name: Compile isolated interface 2 open-close probe (do not run)
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror \
+            -framework IOKit -framework CoreFoundation \
+            tools/mbox2-interface-2-open-close-probe.cpp \
+            -o /tmp/mbox2-interface-2-open-close-probe

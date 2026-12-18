@@ -1,0 +1,122 @@
+#include "mbox2/engine_boot_sequence.hpp"
+
+#include <cassert>
+
+using namespace mbox2::startup;
+
+int main() {
+    const Preferences defaults{};
+
+    // The original init path zeroes the two PreferenceData bytes:
+    // clock source 0 = Internal, AC3 output disabled.
+    const auto defaultAlternate = selectAlternateSetting(defaults);
+    assert(defaultAlternate.value == 3);
+    assert(defaultAlternate.knownInDecodedAltInfo);
+    assert(kDefaultSampleRate == 48'000);
+
+    const Preferences spdif{1, false};
+    const auto spdifAlternate = selectAlternateSetting(spdif);
+    assert(spdifAlternate.value == 2);
+    assert(spdifAlternate.knownInDecodedAltInfo);
+
+    const Preferences ac3{0, true};
+    const auto ac3Alternate = selectAlternateSetting(ac3);
+    assert(ac3Alternate.value == 6);
+    assert(!ac3Alternate.knownInDecodedAltInfo);
+    assert(hasAlternateSettingInDriverTable(3, 3));
+    assert(hasAlternateSettingInDriverTable(4, 2));
+    assert(!hasAlternateSettingInDriverTable(3, 6));
+
+    // Standard Mbox 2 default topology: output interface 2, input interfaces
+    // 4 and 5. Interface 3 is the alternate output path and is disabled.
+    assert(interfaceEnabled(2, defaults));
+    assert(!interfaceEnabled(3, defaults));
+    assert(interfaceEnabled(4, defaults));
+    assert(interfaceEnabled(5, defaults));
+    assert(!interfaceEnabled(6, defaults));
+    assert(initialChannelCount(StreamDirection::output, 0, defaults) == 2);
+    assert(initialChannelCount(StreamDirection::input, 0, defaults) == 4);
+
+    // Nonzero device variants lose one input interface in GetInitialFormat.
+    assert(initialChannelCount(StreamDirection::input, 1, defaults) == 2);
+
+    // Parsed descriptor facts for the standard default alt-3 configuration.
+    assert(kDefaultAlt3Endpoints.size() == 4);
+    assert(kDefaultAlt3Endpoints[0].interfaceNumber == 2);
+    assert(kDefaultAlt3Endpoints[0].address == 0x03);
+    assert(kDefaultAlt3Endpoints[0].direction == UsbDirection::out);
+    assert(kDefaultAlt3Endpoints[0].maxPacketBytes == 296);
+    assert(!kDefaultAlt3Endpoints[0].feedback);
+    assert(kDefaultAlt3Endpoints[1].interfaceNumber == 2);
+    assert(kDefaultAlt3Endpoints[1].address == 0x83);
+    assert(kDefaultAlt3Endpoints[1].direction == UsbDirection::in);
+    assert(kDefaultAlt3Endpoints[1].maxPacketBytes == 3);
+    assert(kDefaultAlt3Endpoints[1].feedback);
+    assert(kDefaultAlt3DataEndpointAddresses[0] == 0x03);
+    assert(kDefaultAlt3DataEndpointAddresses[1] == 0x85);
+    assert(kDefaultAlt3DataEndpointAddresses[2] == 0x86);
+    assert(kDefaultAlt3FeedbackEndpointAddress == 0x83);
+    assert(kDefaultAlt3Endpoints[2].interfaceNumber == 4);
+    assert(kDefaultAlt3Endpoints[2].address == 0x85);
+    assert(kDefaultAlt3Endpoints[3].interfaceNumber == 5);
+    assert(kDefaultAlt3Endpoints[3].address == 0x86);
+
+    // Ordinary interface access is the only permitted policy. Exclusive
+    // ownership is a hard stop; there is no seize or forced-capture fallback.
+    assert(decideInterfaceOpen(InterfaceOpenResult::opened) ==
+           InterfaceOpenDecision::proceed);
+    assert(decideInterfaceOpen(InterfaceOpenResult::exclusiveAccess) ==
+           InterfaceOpenDecision::stopOwnershipConflict);
+    assert(decideInterfaceOpen(InterfaceOpenResult::otherFailure) ==
+           InterfaceOpenDecision::stopOtherError);
+
+    // AC3 mode selects only interface 3. Its alt-6 metadata remains unresolved.
+    assert(!interfaceEnabled(2, ac3));
+    assert(interfaceEnabled(3, ac3));
+    assert(!interfaceEnabled(4, ac3));
+    assert(!interfaceEnabled(5, ac3));
+
+    EngineSequence sequence{};
+    assert(sequence.stage == EngineStage::awaitingInterfaceServices);
+    assert(!sequence.terminal());
+
+    // Out-of-order engine progress is rejected without changing state.
+    assert(!sequence.advance(EngineEvent::sampleRateSet));
+    assert(sequence.stage == EngineStage::awaitingInterfaceServices);
+
+    assert(sequence.advance(EngineEvent::interfaceServicesCreated));
+    assert(sequence.advance(EngineEvent::streamsCreated));
+    assert(sequence.advance(EngineEvent::enginePaused));
+    assert(sequence.advance(EngineEvent::configurationChangeBegan));
+    assert(sequence.advance(EngineEvent::alternateSettingSelected));
+    assert(sequence.advance(EngineEvent::alternateSettingsResetToZero));
+    assert(sequence.advance(EngineEvent::selectedAlternateApplied));
+    assert(sequence.advance(EngineEvent::primaryInterfaceSelected));
+    assert(sequence.advance(EngineEvent::sampleRateSet));
+    assert(sequence.advance(EngineEvent::streamFormatsApplied));
+    assert(sequence.advance(EngineEvent::buffersFinalized));
+    assert(sequence.advance(EngineEvent::streamsEnabledConfigured));
+    assert(sequence.advance(EngineEvent::controlsCreated));
+    assert(sequence.advance(EngineEvent::configurationChangeCompleted));
+    assert(sequence.advance(EngineEvent::engineResumed));
+    assert(sequence.advance(EngineEvent::engineRegistered));
+
+    // Engine registration is not streaming. The separate start event is
+    // required before the model reports that transfers have begun.
+    assert(sequence.stage == EngineStage::readyForStreaming);
+    assert(!sequence.terminal());
+    assert(!sequence.advance(EngineEvent::sampleRateSet));
+    assert(sequence.stage == EngineStage::readyForStreaming);
+    assert(sequence.advance(EngineEvent::streamingStarted));
+    assert(sequence.stage == EngineStage::streaming);
+    assert(sequence.terminal());
+    assert(!sequence.advance(EngineEvent::operationFailed));
+
+    EngineSequence failed{};
+    assert(failed.advance(EngineEvent::operationFailed));
+    assert(failed.stage == EngineStage::failed);
+    assert(failed.terminal());
+    assert(!failed.advance(EngineEvent::interfaceServicesCreated));
+
+    return 0;
+}

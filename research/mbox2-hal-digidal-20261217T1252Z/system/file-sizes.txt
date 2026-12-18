@@ -1,0 +1,14 @@
+  923433 /tmp/mbox2-hal-digidal-20261217T1252Z/digidal/disassembly-x86_64.txt
+   11171 /tmp/mbox2-hal-digidal-20261217T1252Z/digidal/Info.plist.xml
+    4092 /tmp/mbox2-hal-digidal-20261217T1252Z/digidal/metadata.txt
+    3343 /tmp/mbox2-hal-digidal-20261217T1252Z/digidal/strings.txt
+  180489 /tmp/mbox2-hal-digidal-20261217T1252Z/digidal/symbols.txt
+ 1231274 /tmp/mbox2-hal-digidal-20261217T1252Z/hal/disassembly-x86_64.txt
+    1574 /tmp/mbox2-hal-digidal-20261217T1252Z/hal/Info.plist.xml
+    8568 /tmp/mbox2-hal-digidal-20261217T1252Z/hal/metadata.txt
+   13106 /tmp/mbox2-hal-digidal-20261217T1252Z/hal/strings.txt
+   16174 /tmp/mbox2-hal-digidal-20261217T1252Z/hal/symbols.txt
+     680 /tmp/mbox2-hal-digidal-20261217T1252Z/system/file-sizes.txt
+     106 /tmp/mbox2-hal-digidal-20261217T1252Z/system/loaded-components.txt
+      67 /tmp/mbox2-hal-digidal-20261217T1252Z/system/os-version.txt
+     878 /tmp/mbox2-hal-digidal-20261217T1252Z/system/related-plists.txt

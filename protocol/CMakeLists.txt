@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(Mbox2ProtocolCore LANGUAGES CXX)
+project(Mbox2ProtocolCore LANGUAGES C CXX)
 
 add_library(mbox2_protocol INTERFACE)
 target_include_directories(mbox2_protocol INTERFACE include)
@@ -8,5 +8,45 @@ target_compile_features(mbox2_protocol INTERFACE cxx_std_17)
 add_executable(mbox2_protocol_tests tests/protocol_tests.cpp)
 target_link_libraries(mbox2_protocol_tests PRIVATE mbox2_protocol)
 
+add_executable(mbox2_transport_abi_tests tests/transport_abi_tests.cpp)
+target_link_libraries(mbox2_transport_abi_tests PRIVATE mbox2_protocol)
+
 enable_testing()
 add_test(NAME mbox2_protocol_tests COMMAND mbox2_protocol_tests)
+add_test(NAME mbox2_transport_abi_tests COMMAND mbox2_transport_abi_tests)
+
+add_executable(mbox2_transport_abi_c_test tests/transport_abi_c_compatibility_test.c)
+target_include_directories(mbox2_transport_abi_c_test PRIVATE include)
+set_target_properties(mbox2_transport_abi_c_test PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+
+add_test(NAME mbox2_transport_abi_c_test COMMAND mbox2_transport_abi_c_test)
+
+add_executable(mbox2_capture_ring_tests tests/capture_ring_tests.cpp)
+target_link_libraries(mbox2_capture_ring_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_capture_ring_tests COMMAND mbox2_capture_ring_tests)
+
+add_executable(mbox2_playback_ring_tests tests/playback_ring_tests.cpp)
+target_link_libraries(mbox2_playback_ring_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_playback_ring_tests COMMAND mbox2_playback_ring_tests)
+
+add_executable(mbox2_startup_sequence_tests tests/startup_sequence_tests.cpp)
+target_link_libraries(mbox2_startup_sequence_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_startup_sequence_tests COMMAND mbox2_startup_sequence_tests)
+
+add_executable(mbox2_engine_boot_sequence_tests tests/engine_boot_sequence_tests.cpp)
+target_link_libraries(mbox2_engine_boot_sequence_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_engine_boot_sequence_tests COMMAND mbox2_engine_boot_sequence_tests)
+
+add_executable(mbox2_pcm_cadence_tests tests/pcm_cadence_tests.cpp)
+target_include_directories(mbox2_pcm_cadence_tests PRIVATE include)
+add_test(NAME mbox2_pcm_cadence_tests COMMAND mbox2_pcm_cadence_tests)
+
+find_package(Threads REQUIRED)
+
+add_executable(mbox2_capture_ring_stress_tests tests/capture_ring_stress_tests.cpp)
+target_link_libraries(mbox2_capture_ring_stress_tests PRIVATE mbox2_protocol Threads::Threads)
+add_test(NAME mbox2_capture_ring_stress_tests COMMAND mbox2_capture_ring_stress_tests)
+
+add_executable(mbox2_playback_ring_stress_tests tests/playback_ring_stress_tests.cpp)
+target_link_libraries(mbox2_playback_ring_stress_tests PRIVATE mbox2_protocol Threads::Threads)
+add_test(NAME mbox2_playback_ring_stress_tests COMMAND mbox2_playback_ring_stress_tests)

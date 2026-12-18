@@ -1,0 +1,14 @@
+/Library/Audio/Plug-Ins/HAL/Avid CoreAudio.plugin/Contents/Info.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info115.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info125.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info180.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info225.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info25.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info300.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info40.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info450.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info5.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info60.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info8.plist
+/System/Library/Extensions/DigiDal.kext/Contents/Info90.plist

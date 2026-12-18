@@ -1,0 +1,50 @@
+__ZN22MaudioShDrRayUsbDevice18CreateAudioEnginesEv:
+000000000000547a	pushq	%rbp
+000000000000547b	movq	%rsp, %rbp
+000000000000547e	movl	$0xe00002bc, %eax       ## imm = 0xE00002BC
+0000000000005483	popq	%rbp
+0000000000005484	retq
+0000000000005485	nop
+__ZN9RayDevice18CreateAudioEnginesEv:
+000000000000c9ca	pushq	%rbp
+000000000000c9cb	movq	%rsp, %rbp
+000000000000c9ce	pushq	%r15
+000000000000c9d0	pushq	%r14
+000000000000c9d2	pushq	%rbx
+000000000000c9d3	pushq	%rax
+000000000000c9d4	movq	%rdi, %r14
+000000000000c9d7	movl	$0xe00002bc, %r15d      ## imm = 0xE00002BC
+000000000000c9dd	cmpq	$0x0, 0x128(%r14)
+000000000000c9e5	je	0xca45
+000000000000c9e7	movl	$0x1a0, %edi            ## imm = 0x1A0
+000000000000c9ec	callq	__ZN8OSObjectnwEm
+000000000000c9f1	movq	%rax, %rbx
+000000000000c9f4	movq	%rbx, %rdi
+000000000000c9f7	callq	__ZN9RayEngineC1Ev      ## RayEngine::RayEngine()
+000000000000c9fc	testq	%rbx, %rbx
+000000000000c9ff	je	0xca45
+000000000000ca01	movq	0x128(%r14), %rsi
+000000000000ca08	movq	(%rbx), %rax
+000000000000ca0b	leaq	0x158(%r14), %rdx
+000000000000ca12	movq	%rbx, %rdi
+000000000000ca15	callq	*0xd10(%rax)
+000000000000ca1b	movl	$0xe00002bc, %r15d      ## imm = 0xE00002BC
+000000000000ca21	testb	%al, %al
+000000000000ca23	je	0xca3c
+000000000000ca25	movq	(%r14), %rax
+000000000000ca28	movq	%r14, %rdi
+000000000000ca2b	movq	%rbx, %rsi
+000000000000ca2e	movl	$0x1, %edx
+000000000000ca33	callq	*0x980(%rax)
+000000000000ca39	movl	%eax, %r15d
+000000000000ca3c	movq	(%rbx), %rax
+000000000000ca3f	movq	%rbx, %rdi
+000000000000ca42	callq	*0x28(%rax)
+000000000000ca45	movl	%r15d, %eax
+000000000000ca48	addq	$0x8, %rsp
+000000000000ca4c	popq	%rbx
+000000000000ca4d	popq	%r14
+000000000000ca4f	popq	%r15
+000000000000ca51	popq	%rbp
+000000000000ca52	retq
+000000000000ca53	nop

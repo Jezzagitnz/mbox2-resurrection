@@ -23,11 +23,32 @@ int main() {
     assert(kMavericksHandshakeMaximumRetries == 30);
     assert(kLinuxBootStatusPollIntervalMilliseconds == 500);
     assert(kLinuxBootStatusMaximumAttempts == 10);
+    assert(kLinuxBootStatusResponseLength == 18);
+    assert(kMbox2ExpectedConfigurationDescriptorLength == 646);
+    assert(isExpectedMbox2ConfigurationDescriptorLength(646));
+    assert(!isExpectedMbox2ConfigurationDescriptorLength(645));
+    assert(!isExpectedMbox2ConfigurationDescriptorLength(647));
 
-    assert(isMavericksFirmwareHandshakeAccepted(true, 0x01));
-    assert(!isMavericksFirmwareHandshakeAccepted(true, 0x00));
-    assert(!isMavericksFirmwareHandshakeAccepted(true, 0x02));
-    assert(!isMavericksFirmwareHandshakeAccepted(false, 0x01));
+    // The original Mavericks loop retries on 0x01; it does not accept it.
+    assert(shouldRetryMavericksFirmwareHandshake(true, 1, 0x01));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 1, 0x00));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 1, 0x02));
+    assert(!shouldRetryMavericksFirmwareHandshake(false, 1, 0x01));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 0, 0x01));
+    assert(!shouldRetryMavericksFirmwareHandshake(true, 2, 0x01));
+
+    assert(classifyMavericksFirmwareHandshake(true, 1, 0x01) ==
+           MavericksHandshakeResult::retryRequested);
+    assert(classifyMavericksFirmwareHandshake(false, 1, 0x01) ==
+           MavericksHandshakeResult::transferFailed);
+    assert(classifyMavericksFirmwareHandshake(true, 0, 0x01) ==
+           MavericksHandshakeResult::malformedResponse);
+    assert(classifyMavericksFirmwareHandshake(true, 2, 0x01) ==
+           MavericksHandshakeResult::malformedResponse);
+    assert(classifyMavericksFirmwareHandshake(true, 1, 0x00) ==
+           MavericksHandshakeResult::pollingLoopTerminated);
+    assert(classifyMavericksFirmwareHandshake(true, 1, 0x02) ==
+           MavericksHandshakeResult::pollingLoopTerminated);
 
     const auto linuxStatus = makeLinuxBootStatusRequest();
     assert(linuxStatus.bmRequestType == 0xC0);
@@ -38,13 +59,33 @@ int main() {
 
     std::array<std::uint8_t, kLinuxBootStatusResponseLength> response{};
     response[0] = 0x01;
-    assert(parseLinuxBootStatus(response.data(), response.size()) == LinuxBootStatus::loading);
+    const auto loading = parseLinuxBootStatus(response.data(), response.size());
+    assert(loading == LinuxBootStatus::loading);
+    assert(classifyLinuxBootPoll(loading, 1) ==
+           LinuxBootPollDecision::retryAfterDelay);
+    assert(classifyLinuxBootPoll(loading, 9) ==
+           LinuxBootPollDecision::retryAfterDelay);
+    assert(classifyLinuxBootPoll(loading, 10) ==
+           LinuxBootPollDecision::timedOut);
+
     response[0] = 0x02;
-    assert(parseLinuxBootStatus(response.data(), response.size()) == LinuxBootStatus::ready);
+    const auto ready = parseLinuxBootStatus(response.data(), response.size());
+    assert(ready == LinuxBootStatus::ready);
+    assert(classifyLinuxBootPoll(ready, 1) == LinuxBootPollDecision::ready);
+    assert(classifyLinuxBootPoll(ready, 10) == LinuxBootPollDecision::ready);
+
     response[0] = 0x7F;
-    assert(parseLinuxBootStatus(response.data(), response.size()) == LinuxBootStatus::unknownValue);
-    assert(parseLinuxBootStatus(nullptr, response.size()) == LinuxBootStatus::malformedResponse);
-    assert(parseLinuxBootStatus(response.data(), 1) == LinuxBootStatus::malformedResponse);
+    const auto unknown = parseLinuxBootStatus(response.data(), response.size());
+    assert(unknown == LinuxBootStatus::unknownValue);
+    assert(classifyLinuxBootPoll(unknown, 1) ==
+           LinuxBootPollDecision::abortUnknownResponse);
+
+    assert(parseLinuxBootStatus(nullptr, response.size()) ==
+           LinuxBootStatus::malformedResponse);
+    assert(parseLinuxBootStatus(response.data(), 1) ==
+           LinuxBootStatus::malformedResponse);
+    assert(classifyLinuxBootPoll(LinuxBootStatus::malformedResponse, 1) ==
+           LinuxBootPollDecision::malformedResponse);
 
     assert(kMavericksValidSampleRates[0] == 44100);
     assert(kMavericksValidSampleRates[1] == 48000);

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BuildMachineOSBuild</key>
+	<string>10J869</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleExecutable</key>
+	<string>Avid CoreAudio</string>
+	<key>CFBundleGetInfoString</key>
+	<string>10.3.10.613, Copyright 2004-2015 Avid Technology, Inc.</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.avid.avid.AvidCoreAudioPlugIn</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Avid CoreAudio</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>10.3.10.613</string>
+	<key>CFBundleSignature</key>
+	<string>Dcad</string>
+	<key>CFBundleVersion</key>
+	<string>10.3.10d613</string>
+	<key>CFPlugInFactories</key>
+	<dict>
+		<key>B8A063B5-2F3D-444A-88CB-D0B8F1B22042</key>
+		<string>NewDigiCoreAudioPlugIn</string>
+	</dict>
+	<key>CFPlugInTypes</key>
+	<dict>
+		<key>F8BB1C28-BAE8-11D6-9C31-00039315CD46</key>
+		<array>
+			<string>B8A063B5-2F3D-444A-88CB-D0B8F1B22042</string>
+		</array>
+	</dict>
+	<key>DTCompiler</key>
+	<string>4.2</string>
+	<key>DTPlatformBuild</key>
+	<string>10M2518</string>
+	<key>DTPlatformVersion</key>
+	<string>PG</string>
+	<key>DTSDKBuild</key>
+	<string>10M2518</string>
+	<key>DTSDKName</key>
+	<string>macosx10.6</string>
+	<key>DTXcode</key>
+	<string>0400</string>
+	<key>DTXcodeBuild</key>
+	<string>10M2518</string>
+</dict>
+</plist>

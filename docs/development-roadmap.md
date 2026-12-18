@@ -20,7 +20,7 @@ The project has selected the **Eleven Rack-style user-space architecture** as it
 
 The latest static review confirms the Mavericks driver's `FirmwareHandshake(false)` request is a one-byte vendor control read (`0xC0 / 0x85`, `wValue=1`, `wIndex=1`, `wLength=1`). A successful response containing `0x01` causes a 300 ms delay and retry, with up to 30 retries after the initial attempt. In the inspected `initHardware()` path, interface-rematching calls for interfaces 0 and 6 precede this handshake on the relevant branch; the concrete `RayDevice::CreateAudioEngines()` override follows successful setup.
 
-The Linux boot quirk uses the same request type/code but a distinct 18-byte request (`wIndex=0`, `wLength=18`) and a different response interpretation and polling schedule. These exchanges must remain separate until their relationship is established. A separate five-stage `DigiHandshake::Do` mechanism is present, but its stage operations and relationship to startup remain unresolved. The short 22 November review did not inspect those helper bodies because the user could not run the final command; do not record that analysis as complete.
+The Linux boot quirk uses the same `bmRequestType=0xC0` / `bRequest=0x85` pair, but a distinct 18-byte request (`wIndex=0`, `wLength=18`) and a different response interpretation and polling schedule. A parameter-order audit corrected an earlier mistaken claim that the request type and request number were reversed; see the 16 December boot-reconstruction addendum. These exchanges must remain separate until their relationship is established. A separate five-stage `DigiHandshake::Do` mechanism is present, but its stage operations and relationship to startup remain unresolved. The short 22 November review did not inspect those helper bodies because the user could not run the final command; do not record that analysis as complete.
 
 ### Completed and evidenced foundations
 
@@ -212,3 +212,12 @@ See [Implementation foundation — 21 November 2026](implementation-foundation-2
 - Keep the distinct Linux 18-byte boot-status request separate.
 - The application bundle is named mBox 2 Control.app, not Mbox2Control.app.
 - See docs/session-record-2026-11-30.md.
+
+
+### 16 December 2026 — USB ownership and boot-status request correction
+
+The no-dext architecture gate is now explicit: a custom AudioServerPlugIn cannot assume it can take over USB audio interfaces still owned by Apple’s USB Audio service. Apple TN3190 requires a codeless dext to inhibit the built-in class driver when the plug-in replaces it. The no-dext path must therefore either use streams successfully exposed by Apple’s built-in driver or remain unable to stream; interface 6 control alone cannot transport audio from interfaces 2, 4 and 5.
+
+A focused read-only ownership probe has been added and compile-verified in GitHub Actions. It reports current `UsbExclusiveOwner` values for interfaces 2/4/5/6 and performs one ordinary device-level open/close. It does not open interfaces or issue requests. This remains unrun on the target Mac because that machine is unavailable.
+
+A separate source audit corrected the Linux boot-poll parameter order: Linux calls `snd_usb_ctl_msg(request=0x85, requesttype=0xC0, value=1, index=0, length=18)`. This shares the same request pair as the Mavericks one-byte handshake (`0xC0/0x85`) but differs in index and length. The next static investigation is the meaning of index 0 versus 1 and whether the Linux pre-audio boot poll can explain why macOS sees attached AudioStreaming interfaces but no usable Core Audio formats. No further USB requests are authorised or planned in this pass.

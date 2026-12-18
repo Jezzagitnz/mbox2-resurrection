@@ -1,0 +1,1 @@
+   93    0 0xffffff7f8174d000 0x67000    0x67000    com.digidesign.iokit.DigiDal (10.3.10d4) <11 5 4 3 1>

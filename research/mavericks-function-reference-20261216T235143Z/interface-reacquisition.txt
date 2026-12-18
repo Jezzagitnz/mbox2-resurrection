@@ -1,0 +1,76 @@
+__ZN22MaudioShDrRayUsbEngine19ReacquireInterfacesEv:
+0000000000007c4a	pushq	%rbp
+0000000000007c4b	movq	%rsp, %rbp
+0000000000007c4e	pushq	%r15
+0000000000007c50	pushq	%r14
+0000000000007c52	pushq	%r13
+0000000000007c54	pushq	%r12
+0000000000007c56	pushq	%rbx
+0000000000007c57	subq	$0x18, %rsp
+0000000000007c5b	movq	%rdi, %r14
+0000000000007c5e	movq	0x118(%r14), %rdi
+0000000000007c65	testq	%rdi, %rdi
+0000000000007c68	je	0x7d23
+0000000000007c6e	movq	(%rdi), %rax
+0000000000007c71	callq	*0x680(%rax)
+0000000000007c77	movq	0x16382(%rip), %rcx
+0000000000007c7e	movq	(%rcx), %rsi
+0000000000007c81	movq	%rax, %rdi
+0000000000007c84	callq	__ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass
+0000000000007c89	movq	%rax, %r13
+0000000000007c8c	leaq	-0x30(%rbp), %rdi
+0000000000007c90	xorl	%esi, %esi
+0000000000007c92	movl	$0x8, %edx
+0000000000007c97	callq	_memset
+0000000000007c9c	leaq	__ZN22MaudioShDrRayUsbEngine21kStreamInterfaceCountE(%rip), %rax ## MaudioShDrRayUsbEngine::kStreamInterfaceCount
+0000000000007ca3	movb	(%rax), %al
+0000000000007ca5	movb	%al, -0x31(%rbp)
+0000000000007ca8	xorl	%ebx, %ebx
+0000000000007caa	movl	$0xe00002bc, -0x38(%rbp) ## imm = 0xE00002BC
+0000000000007cb1	xorb	%r15b, %r15b
+0000000000007cb4	movabsq	$-0xfffdffff, %rax      ## imm = 0xFFFFFFFF00020001
+0000000000007cbe	movq	%rax, -0x30(%rbp)
+0000000000007cc2	movq	(%r13), %rax
+0000000000007cc6	movq	%r13, %rdi
+0000000000007cc9	movq	%rbx, %rsi
+0000000000007ccc	leaq	-0x30(%rbp), %rdx
+0000000000007cd0	callq	*0x898(%rax)
+0000000000007cd6	movq	%rax, %rbx
+0000000000007cd9	testq	%rbx, %rbx
+0000000000007cdc	je	0x7d2a
+0000000000007cde	movq	(%r14), %rax
+0000000000007ce1	movq	0xd00(%rax), %r12
+0000000000007ce8	movq	(%rbx), %rax
+0000000000007ceb	movq	%rbx, %rdi
+0000000000007cee	callq	*0x8b0(%rax)
+0000000000007cf4	movzbl	%al, %esi
+0000000000007cf7	movq	%r14, %rdi
+0000000000007cfa	callq	*%r12
+0000000000007cfd	testq	%rax, %rax
+0000000000007d00	je	0x7d13
+0000000000007d02	movq	%rax, %rdi
+0000000000007d05	movq	%rbx, %rsi
+0000000000007d08	callq	__ZN32MaudioShDrRayUsbInterfaceService12SetInterfaceEP14IOUSBInterface ## MaudioShDrRayUsbInterfaceService::SetInterface(IOUSBInterface*)
+0000000000007d0d	movl	%eax, -0x38(%rbp)
+0000000000007d10	incb	%r15b
+0000000000007d13	cmpb	%r15b, -0x31(%rbp)
+0000000000007d17	jne	0x7cc2
+0000000000007d19	movb	-0x31(%rbp), %cl
+0000000000007d1c	movb	%cl, %r15b
+0000000000007d1f	xorl	%edx, %edx
+0000000000007d21	jmp	0x7d30
+0000000000007d23	movl	$0xe00002bc, %eax       ## imm = 0xE00002BC
+0000000000007d28	jmp	0x7d3b
+0000000000007d2a	movb	-0x31(%rbp), %cl
+0000000000007d2d	movl	-0x38(%rbp), %edx
+0000000000007d30	movl	$0xe00002bc, %eax       ## imm = 0xE00002BC
+0000000000007d35	cmpb	%r15b, %cl
+0000000000007d38	cmovel	%edx, %eax
+0000000000007d3b	addq	$0x18, %rsp
+0000000000007d3f	popq	%rbx
+0000000000007d40	popq	%r12
+0000000000007d42	popq	%r13
+0000000000007d44	popq	%r14
+0000000000007d46	popq	%r15
+0000000000007d48	popq	%rbp
+0000000000007d49	retq

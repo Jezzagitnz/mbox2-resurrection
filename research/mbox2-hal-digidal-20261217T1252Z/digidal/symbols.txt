@@ -1,0 +1,1910 @@
+                 (undefined) external _IODelay (dynamically looked up)
+                 (undefined) external _IOFree (dynamically looked up)
+                 (undefined) external _IOLockAlloc (dynamically looked up)
+                 (undefined) external _IOLockFree (dynamically looked up)
+                 (undefined) external _IOLockLock (dynamically looked up)
+                 (undefined) external _IOLockUnlock (dynamically looked up)
+                 (undefined) external _IOLog (dynamically looked up)
+                 (undefined) external _IOMalloc (dynamically looked up)
+                 (undefined) external _IOSimpleLockAlloc (dynamically looked up)
+                 (undefined) external _IOSimpleLockFree (dynamically looked up)
+                 (undefined) external _IOSimpleLockInit (dynamically looked up)
+                 (undefined) external _IOSimpleLockLock (dynamically looked up)
+                 (undefined) external _IOSimpleLockUnlock (dynamically looked up)
+                 (undefined) external _IOSleep (dynamically looked up)
+                 (undefined) external _OSCompareAndSwap64 (dynamically looked up)
+                 (undefined) external _OSDecrementAtomic (dynamically looked up)
+                 (undefined) external _OSIncrementAtomic (dynamically looked up)
+                 (undefined) external __ZN11IOMemoryMap18getPhysicalAddressEv (dynamically looked up)
+                 (undefined) external __ZN11IOPCIDevice9metaClassE (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass18allocClassWithNameEPKc (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass0Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass1Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass2Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass3Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass4Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass5Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass6Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClass21_RESERVEDOSMetaClass7Ev (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClassC2EPKcPKS_j (dynamically looked up)
+                 (undefined) external __ZN11OSMetaClassD2Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient10clientDiedEv (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient10gMetaClassE (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient10getServiceEv (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient12initWithTaskEP4taskPvj (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient12initWithTaskEP4taskPvjP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient13connectClientEPS_ (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient14externalMethodEjP25IOExternalMethodArgumentsP24IOExternalMethodDispatchP8OSObjectPv (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient19clientMemoryForTypeEjPjPP18IOMemoryDescriptor (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient20exportObjectToClientEP4taskP8OSObjectPS3_ (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient0Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient1Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient2Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient3Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient4Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient5Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient6Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient7Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient8Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient22_RESERVEDIOUserClient9Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient23_RESERVEDIOUserClient10Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient23_RESERVEDIOUserClient11Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient23_RESERVEDIOUserClient12Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient23_RESERVEDIOUserClient13Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient23_RESERVEDIOUserClient14Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient23_RESERVEDIOUserClient15Ev (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient23getExternalTrapForIndexEj (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient24getNotificationSemaphoreEjPP9semaphore (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient24getTargetAndTrapForIndexEPP9IOServicej (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient24registerNotificationPortEP8ipc_portjj (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient24registerNotificationPortEP8ipc_portjy (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient25getExternalMethodForIndexEj (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient26getTargetAndMethodForIndexEPP9IOServicej (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient30getExternalAsyncMethodForIndexEj (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient31getAsyncTargetAndMethodForIndexEPP9IOServicej (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient4freeEv (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient4initEP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient4initEv (dynamically looked up)
+                 (undefined) external __ZN12IOUserClient9metaClassE (dynamically looked up)
+                 (undefined) external __ZN12IOUserClientC2EPK11OSMetaClass (dynamically looked up)
+                 (undefined) external __ZN12IOUserClientD2Ev (dynamically looked up)
+                 (undefined) external __ZN12OSCollection22_RESERVEDOSCollection2Ev (dynamically looked up)
+                 (undefined) external __ZN12OSCollection22_RESERVEDOSCollection3Ev (dynamically looked up)
+                 (undefined) external __ZN12OSCollection22_RESERVEDOSCollection4Ev (dynamically looked up)
+                 (undefined) external __ZN12OSCollection22_RESERVEDOSCollection5Ev (dynamically looked up)
+                 (undefined) external __ZN12OSCollection22_RESERVEDOSCollection6Ev (dynamically looked up)
+                 (undefined) external __ZN12OSCollection22_RESERVEDOSCollection7Ev (dynamically looked up)
+                 (undefined) external __ZN12OSCollection4initEv (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary10setOptionsEjjPv (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary12removeObjectEPK8OSString (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary12removeObjectEPK8OSSymbol (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary12removeObjectEPKc (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary14copyCollectionEPS_ (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary14ensureCapacityEj (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary15flushCollectionEv (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary15initWithObjectsEPPK8OSObjectPPK8OSStringjj (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary15initWithObjectsEPPK8OSObjectPPK8OSSymboljj (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary16initWithCapacityEj (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary18initWithDictionaryEPKS_j (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary20setCapacityIncrementEj (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary0Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary1Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary2Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary3Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary4Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary5Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary6Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary22_RESERVEDOSDictionary7Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary4freeEv (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary5mergeEPKS_ (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary9setObjectEPK8OSStringPK15OSMetaClassBase (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary9setObjectEPK8OSSymbolPK15OSMetaClassBase (dynamically looked up)
+                 (undefined) external __ZN12OSDictionary9setObjectEPKcPK15OSMetaClassBase (dynamically looked up)
+                 (undefined) external __ZN12OSDictionaryC2Ev (dynamically looked up)
+                 (undefined) external __ZN12OSDictionaryD2Ev (dynamically looked up)
+                 (undefined) external __ZN12OSOrderedSet12withCapacityEjPFiPK15OSMetaClassBaseS2_PvES3_ (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11detachAboveEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setLocationEPK8OSSymbolPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setLocationEPKcPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setPropertyEPK8OSStringP8OSObject (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setPropertyEPK8OSSymbolP8OSObject (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setPropertyEPKcP8OSObject (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setPropertyEPKcPvj (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setPropertyEPKcS1_ (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setPropertyEPKcb (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry11setPropertyEPKcyj (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry13attachToChildEPS_PK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry13childFromPathEPKcPK15IORegistryPlanePcPi (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry13setPropertiesEP8OSObject (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry14attachToParentEPS_PK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry14removePropertyEPK8OSString (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry14removePropertyEPK8OSSymbol (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry14removePropertyEPKc (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry15detachFromChildEPS_PK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry16detachFromParentEPS_PK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry16setPropertyTableEP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry17runPropertyActionEPFiP8OSObjectPvS2_S2_S2_ES1_S2_S2_S2_S2_ (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry0Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry1Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry2Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry3Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry4Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry5Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry6Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry7Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry8Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry25_RESERVEDIORegistryEntry9Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry10Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry11Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry12Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry13Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry14Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry15Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry16Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry17Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry18Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry19Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry20Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry21Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry22Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry23Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry24Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry25Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry26Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry27Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry28Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry29Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry30Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry26_RESERVEDIORegistryEntry31Ev (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry4initEP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry4initEPS_PK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry7setNameEPK8OSSymbolPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry7setNameEPKcPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15IORegistryEntry9detachAllEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZN15OSMetaClassBase12safeMetaCastEPKS_PK11OSMetaClass (dynamically looked up)
+                 (undefined) external __ZN15OSMetaClassBase25_RESERVEDOSMetaClassBase3Ev (dynamically looked up)
+                 (undefined) external __ZN15OSMetaClassBase25_RESERVEDOSMetaClassBase4Ev (dynamically looked up)
+                 (undefined) external __ZN15OSMetaClassBase25_RESERVEDOSMetaClassBase5Ev (dynamically looked up)
+                 (undefined) external __ZN15OSMetaClassBase25_RESERVEDOSMetaClassBase6Ev (dynamically looked up)
+                 (undefined) external __ZN15OSMetaClassBase25_RESERVEDOSMetaClassBase7Ev (dynamically looked up)
+                 (undefined) external __ZN18IOMemoryDescriptor18getPhysicalAddressEv (dynamically looked up)
+                 (undefined) external __ZN18IOMemoryDescriptor19createMappingInTaskEP4taskyjyy (dynamically looked up)
+                 (undefined) external __ZN20OSCollectionIterator14withCollectionEPK12OSCollection (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController10gMetaClassE (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController10initVectorEiP17IOInterruptVector (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController11causeVectorEiP17IOInterruptVector (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController12enableVectorEiP17IOInterruptVector (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController13getVectorTypeEiP17IOInterruptVector (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController14causeInterruptEP9IOServicei (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController15enableInterruptEP9IOServicei (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController16disableInterruptEP9IOServicei (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController17disableVectorHardEiP17IOInterruptVector (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController17vectorCanBeSharedEiP17IOInterruptVector (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController19unregisterInterruptEP9IOServicei (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController26getInterruptHandlerAddressEv (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController31_RESERVEDIOInterruptController0Ev (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController31_RESERVEDIOInterruptController1Ev (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController31_RESERVEDIOInterruptController2Ev (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController31_RESERVEDIOInterruptController3Ev (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController31_RESERVEDIOInterruptController4Ev (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptController31_RESERVEDIOInterruptController5Ev (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptControllerC2EPK11OSMetaClass (dynamically looked up)
+                 (undefined) external __ZN21IOInterruptControllerD2Ev (dynamically looked up)
+                 (undefined) external __ZN24IOBufferMemoryDescriptor17inTaskWithOptionsEP4taskjmm (dynamically looked up)
+                 (undefined) external __ZN24IOBufferMemoryDescriptor22inTaskWithPhysicalMaskEP4taskjyy (dynamically looked up)
+                 (undefined) external __ZN6OSData9metaClassE (dynamically looked up)
+                 (undefined) external __ZN6OSData9withBytesEPKvj (dynamically looked up)
+                 (undefined) external __ZN8OSNumber9metaClassE (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject0Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject1Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject2Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject3Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject4Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject5Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject6Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject7Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject8Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject18_RESERVEDOSObject9Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject19_RESERVEDOSObject10Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject19_RESERVEDOSObject11Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject19_RESERVEDOSObject12Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject19_RESERVEDOSObject13Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject19_RESERVEDOSObject14Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject19_RESERVEDOSObject15Ev (dynamically looked up)
+                 (undefined) external __ZN8OSObject4initEv (dynamically looked up)
+                 (undefined) external __ZN8OSObjectdlEPvm (dynamically looked up)
+                 (undefined) external __ZN8OSObjectnwEm (dynamically looked up)
+                 (undefined) external __ZN8OSString9metaClassE (dynamically looked up)
+                 (undefined) external __ZN8OSSymbol17withCStringNoCopyEPKc (dynamically looked up)
+                 (undefined) external __ZN9IOService10adjustBusyEi (dynamically looked up)
+                 (undefined) external __ZN9IOService10gMetaClassE (dynamically looked up)
+                 (undefined) external __ZN9IOService10handleOpenEPS_jPv (dynamically looked up)
+                 (undefined) external __ZN9IOService10joinPMtreeEPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService10makeUsableEv (dynamically looked up)
+                 (undefined) external __ZN9IOService11getPlatformEv (dynamically looked up)
+                 (undefined) external __ZN9IOService11handleCloseEPS_j (dynamically looked up)
+                 (undefined) external __ZN9IOService12didTerminateEPS_jPb (dynamically looked up)
+                 (undefined) external __ZN9IOService12getBusyStateEv (dynamically looked up)
+                 (undefined) external __ZN9IOService12getResourcesEv (dynamically looked up)
+                 (undefined) external __ZN9IOService12nameMatchingEPKcP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN9IOService12requestProbeEj (dynamically looked up)
+                 (undefined) external __ZN9IOService12tellChangeUpEm (dynamically looked up)
+                 (undefined) external __ZN9IOService13addPowerChildEPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService13askChangeDownEm (dynamically looked up)
+                 (undefined) external __ZN9IOService13matchLocationEPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService13messageClientEjP8OSObjectPvm (dynamically looked up)
+                 (undefined) external __ZN9IOService13newUserClientEP4taskPvjP12OSDictionaryPP12IOUserClient (dynamically looked up)
+                 (undefined) external __ZN9IOService13newUserClientEP4taskPvjPP12IOUserClient (dynamically looked up)
+                 (undefined) external __ZN9IOService13setPowerStateEmPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService13willTerminateEPS_j (dynamically looked up)
+                 (undefined) external __ZN9IOService14activityTickleEmm (dynamically looked up)
+                 (undefined) external __ZN9IOService14applyToClientsEPFvPS_PvES1_ (dynamically looked up)
+                 (undefined) external __ZN9IOService14causeInterruptEi (dynamically looked up)
+                 (undefined) external __ZN9IOService14messageClientsEjPvm (dynamically looked up)
+                 (undefined) external __ZN9IOService14tellChangeDownEm (dynamically looked up)
+                 (undefined) external __ZN9IOService15comparePropertyEP12OSDictionaryPK8OSString (dynamically looked up)
+                 (undefined) external __ZN9IOService15comparePropertyEP12OSDictionaryPKc (dynamically looked up)
+                 (undefined) external __ZN9IOService15enableInterruptEi (dynamically looked up)
+                 (undefined) external __ZN9IOService15errnoFromReturnEi (dynamically looked up)
+                 (undefined) external __ZN9IOService15getDeviceMemoryEv (dynamically looked up)
+                 (undefined) external __ZN9IOService15nextIdleTimeoutEyyj (dynamically looked up)
+                 (undefined) external __ZN9IOService15powerChangeDoneEm (dynamically looked up)
+                 (undefined) external __ZN9IOService15registerServiceEj (dynamically looked up)
+                 (undefined) external __ZN9IOService15serviceMatchingEPKcP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN9IOService15setDeviceMemoryEP7OSArray (dynamically looked up)
+                 (undefined) external __ZN9IOService15terminateClientEPS_j (dynamically looked up)
+                 (undefined) external __ZN9IOService16allowPowerChangeEm (dynamically looked up)
+                 (undefined) external __ZN9IOService16applyToProvidersEPFvPS_PvES1_ (dynamically looked up)
+                 (undefined) external __ZN9IOService16disableInterruptEi (dynamically looked up)
+                 (undefined) external __ZN9IOService16getInterruptTypeEiPi (dynamically looked up)
+                 (undefined) external __ZN9IOService16registerInterestEPK8OSSymbolPFiPvS3_jPS_S3_mES3_S3_ (dynamically looked up)
+                 (undefined) external __ZN9IOService16removePowerChildEP17IOPowerConnection (dynamically looked up)
+                 (undefined) external __ZN9IOService16requestTerminateEPS_j (dynamically looked up)
+                 (undefined) external __ZN9IOService16stringFromReturnEi (dynamically looked up)
+                 (undefined) external __ZN9IOService16tellNoChangeDownEm (dynamically looked up)
+                 (undefined) external __ZN9IOService17addNeededResourceEPKc (dynamically looked up)
+                 (undefined) external __ZN9IOService17applyToInterestedEPK8OSSymbolPFvP8OSObjectPvES5_ (dynamically looked up)
+                 (undefined) external __ZN9IOService17cancelPowerChangeEm (dynamically looked up)
+                 (undefined) external __ZN9IOService17comparePropertiesEP12OSDictionaryP12OSCollection (dynamically looked up)
+                 (undefined) external __ZN9IOService17getAggressivenessEmPm (dynamically looked up)
+                 (undefined) external __ZN9IOService17registerInterruptEiP8OSObjectPFvS1_PvPS_iES2_ (dynamically looked up)
+                 (undefined) external __ZN9IOService17setAggressivenessEmm (dynamically looked up)
+                 (undefined) external __ZN9IOService18changePowerStateToEm (dynamically looked up)
+                 (undefined) external __ZN9IOService18lockForArbitrationEb (dynamically looked up)
+                 (undefined) external __ZN9IOService18matchPropertyTableEP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN9IOService18matchPropertyTableEP12OSDictionaryPi (dynamically looked up)
+                 (undefined) external __ZN9IOService18setIdleTimerPeriodEm (dynamically looked up)
+                 (undefined) external __ZN9IOService18systemWillShutdownEj (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService0Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService1Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService2Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService3Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService4Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService5Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService6Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService7Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService8Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19_RESERVEDIOService9Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService19getMatchingServicesEP12OSDictionary (dynamically looked up)
+                 (undefined) external __ZN9IOService19registerPowerDriverEPS_P14IOPMPowerStatem (dynamically looked up)
+                 (undefined) external __ZN9IOService19unregisterInterruptEi (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService10Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService11Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService12Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService13Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService14Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService15Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService16Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService17Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService18Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService19Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService20Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService21Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService22Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService23Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService24Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService25Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService26Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService27Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService28Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService29Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService30Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService31Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService32Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService33Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService34Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService35Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService36Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService37Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService38Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService39Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService40Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService41Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService42Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService43Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService44Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService45Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService46Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20_RESERVEDIOService47Ev (dynamically looked up)
+                 (undefined) external __ZN9IOService20callPlatformFunctionEPK8OSSymbolbPvS3_S3_S3_ (dynamically looked up)
+                 (undefined) external __ZN9IOService20callPlatformFunctionEPKcbPvS2_S2_S2_ (dynamically looked up)
+                 (undefined) external __ZN9IOService20getDeviceMemoryCountEv (dynamically looked up)
+                 (undefined) external __ZN9IOService20unlockForArbitrationEv (dynamically looked up)
+                 (undefined) external __ZN9IOService21powerStateDidChangeToEmmPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService22copyClientWithCategoryEPK8OSSymbol (dynamically looked up)
+                 (undefined) external __ZN9IOService22powerStateWillChangeToEmmPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService23acknowledgeNotificationEPvj (dynamically looked up)
+                 (undefined) external __ZN9IOService23requestPowerDomainStateEmP17IOPowerConnectionm (dynamically looked up)
+                 (undefined) external __ZN9IOService24getDeviceMemoryWithIndexEj (dynamically looked up)
+                 (undefined) external __ZN9IOService24mapDeviceMemoryWithIndexEjj (dynamically looked up)
+                 (undefined) external __ZN9IOService24powerStateForDomainStateEm (dynamically looked up)
+                 (undefined) external __ZN9IOService27maxCapabilityForDomainStateEm (dynamically looked up)
+                 (undefined) external __ZN9IOService31initialPowerStateForDomainStateEm (dynamically looked up)
+                 (undefined) external __ZN9IOService4openEPS_jPv (dynamically looked up)
+                 (undefined) external __ZN9IOService4stopEPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService5closeEPS_j (dynamically looked up)
+                 (undefined) external __ZN9IOService5probeEPS_Pi (dynamically looked up)
+                 (undefined) external __ZN9IOService6PMinitEv (dynamically looked up)
+                 (undefined) external __ZN9IOService6PMstopEv (dynamically looked up)
+                 (undefined) external __ZN9IOService6attachEPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService6detachEPS_ (dynamically looked up)
+                 (undefined) external __ZN9IOService7messageEjPS_Pv (dynamically looked up)
+                 (undefined) external __ZN9IOService8finalizeEj (dynamically looked up)
+                 (undefined) external __ZN9IOService9metaClassE (dynamically looked up)
+                 (undefined) external __ZN9IOService9terminateEj (dynamically looked up)
+                 (undefined) external __ZN9IOServiceC2EPK11OSMetaClass (dynamically looked up)
+                 (undefined) external __ZN9IOServiceD2Ev (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass12getClassNameEv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass12getMetaClassEv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass12taggedRetainEPKv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass13taggedReleaseEPKv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass13taggedReleaseEPKvi (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass14getRetainCountEv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass19instanceConstructedEv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass6retainEv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass7releaseEi (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass7releaseEv (dynamically looked up)
+                 (undefined) external __ZNK11OSMetaClass9serializeEP11OSSerialize (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary11getCapacityEv (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary12getMetaClassEv (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary12initIteratorEPv (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary12iteratorSizeEv (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary20getCapacityIncrementEv (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary24getNextObjectForIteratorEPvPP8OSObject (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary8getCountEv (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary9getObjectEPK8OSString (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary9getObjectEPK8OSSymbol (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary9getObjectEPKc (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary9isEqualToEPK15OSMetaClassBase (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary9isEqualToEPKS_ (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary9isEqualToEPKS_PK12OSCollection (dynamically looked up)
+                 (undefined) external __ZNK12OSDictionary9serializeEP11OSSerialize (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11compareNameEP8OSStringPS1_ (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11getLocationEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11getPropertyEPK8OSString (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11getPropertyEPK8OSStringPK15IORegistryPlanej (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11getPropertyEPK8OSSymbol (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11getPropertyEPK8OSSymbolPK15IORegistryPlanej (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11getPropertyEPKc (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry11getPropertyEPKcPK15IORegistryPlanej (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12compareNamesEP8OSObjectPP8OSString (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12copyLocationEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12copyPropertyEPK8OSString (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12copyPropertyEPK8OSStringPK15IORegistryPlanej (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12copyPropertyEPK8OSSymbol (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12copyPropertyEPK8OSSymbolPK15IORegistryPlanej (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12copyPropertyEPKc (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry12copyPropertyEPKcPK15IORegistryPlanej (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry13getChildEntryEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry14applyToParentsEPFvPS_PvES1_PK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry14copyChildEntryEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry14getParentEntryEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry15applyToChildrenEPFvPS_PvES1_PK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry15copyParentEntryEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry16getChildIteratorEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry16getPathComponentEPcPiPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry17getParentIteratorEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry24dictionaryWithPropertiesEv (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry7getNameEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry7getPathEPcPiPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry7inPlaneEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry7isChildEPS_PK15IORegistryPlaneb (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry8copyNameEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry8getDepthEPK15IORegistryPlane (dynamically looked up)
+                 (undefined) external __ZNK15IORegistryEntry8isParentEPS_PK15IORegistryPlaneb (dynamically looked up)
+                 (undefined) external __ZNK15OSMetaClassBase9isEqualToEPKS_ (dynamically looked up)
+                 (undefined) external __ZNK8OSObject12taggedRetainEPKv (dynamically looked up)
+                 (undefined) external __ZNK8OSObject13taggedReleaseEPKv (dynamically looked up)
+                 (undefined) external __ZNK8OSObject13taggedReleaseEPKvi (dynamically looked up)
+                 (undefined) external __ZNK8OSObject14getRetainCountEv (dynamically looked up)
+                 (undefined) external __ZNK8OSObject6retainEv (dynamically looked up)
+                 (undefined) external __ZNK8OSObject7releaseEi (dynamically looked up)
+                 (undefined) external __ZNK8OSObject7releaseEv (dynamically looked up)
+                 (undefined) external __ZNK8OSObject9serializeEP11OSSerialize (dynamically looked up)
+                 (undefined) external __ZNK9IOService11getProviderEv (dynamically looked up)
+                 (undefined) external __ZNK9IOService11getWorkLoopEv (dynamically looked up)
+                 (undefined) external __ZNK9IOService12handleIsOpenEPKS_ (dynamically looked up)
+                 (undefined) external __ZNK9IOService17getClientIteratorEv (dynamically looked up)
+                 (undefined) external __ZNK9IOService19getProviderIteratorEv (dynamically looked up)
+                 (undefined) external __ZNK9IOService19serializePropertiesEP11OSSerialize (dynamically looked up)
+                 (undefined) external __ZNK9IOService21getOpenClientIteratorEv (dynamically looked up)
+                 (undefined) external __ZNK9IOService23getOpenProviderIteratorEv (dynamically looked up)
+                 (undefined) external __ZNK9IOService6isOpenEPKS_ (dynamically looked up)
+                 (undefined) external __ZNK9IOService8getStateEv (dynamically looked up)
+                 (undefined) external __ZNK9IOService9getClientEv (dynamically looked up)
+                 (undefined) external __ZTV12IOUserClient (dynamically looked up)
+                 (undefined) external __ZTV12OSDictionary (dynamically looked up)
+                 (undefined) external __ZTV12OSOrderedSet (dynamically looked up)
+                 (undefined) external __ZTV21IOInterruptController (dynamically looked up)
+                 (undefined) external __ZTV9IOService (dynamically looked up)
+                 (undefined) external __ZdaPv (dynamically looked up)
+                 (undefined) external __ZdlPv (dynamically looked up)
+                 (undefined) external __Znam (dynamically looked up)
+                 (undefined) external __Znwm (dynamically looked up)
+                 (undefined) external ___cxa_pure_virtual (dynamically looked up)
+                 (undefined) external ___stack_chk_fail (dynamically looked up)
+                 (undefined) external ___stack_chk_guard (dynamically looked up)
+                 (undefined) external _absolutetime_to_nanoseconds (dynamically looked up)
+                 (undefined) external _assert_wait (dynamically looked up)
+                 (undefined) external _assert_wait_timeout (dynamically looked up)
+                 (undefined) external _bcopy (dynamically looked up)
+                 (undefined) external _bdevsw_add (dynamically looked up)
+                 (undefined) external _bdevsw_remove (dynamically looked up)
+                 (undefined) external _bzero (dynamically looked up)
+                 (undefined) external _clock_get_calendar_nanotime (dynamically looked up)
+                 (undefined) external _clock_get_uptime (dynamically looked up)
+                 (undefined) external _clock_interval_to_deadline (dynamically looked up)
+                 (undefined) external _current_task (dynamically looked up)
+                 (undefined) external _current_thread (dynamically looked up)
+                 (undefined) external _devfs_make_node (dynamically looked up)
+                 (undefined) external _devfs_remove (dynamically looked up)
+                 (undefined) external _enodev (dynamically looked up)
+                 (undefined) external _enodev_strat (dynamically looked up)
+                 (undefined) external _gIOServicePlane (dynamically looked up)
+                 (undefined) external _gIOUserClientClassKey (dynamically looked up)
+                 (undefined) external _kernel_task (dynamically looked up)
+                 (undefined) external _kernel_thread_start (dynamically looked up)
+                 (undefined) external _lck_grp_alloc_init (dynamically looked up)
+                 (undefined) external _lck_grp_free (dynamically looked up)
+                 (undefined) external _lck_mtx_alloc_init (dynamically looked up)
+                 (undefined) external _lck_mtx_free (dynamically looked up)
+                 (undefined) external _lck_mtx_lock (dynamically looked up)
+                 (undefined) external _lck_mtx_unlock (dynamically looked up)
+                 (undefined) external _mach_absolute_time (dynamically looked up)
+                 (undefined) external _mach_msg_send_from_kernel_proper (dynamically looked up)
+                 (undefined) external _memcpy (dynamically looked up)
+                 (undefined) external _memset (dynamically looked up)
+                 (undefined) external _ml_set_interrupts_enabled (dynamically looked up)
+                 (undefined) external _nanoseconds_to_absolutetime (dynamically looked up)
+                 (undefined) external _page_size (dynamically looked up)
+                 (undefined) external _panic (dynamically looked up)
+                 (undefined) external _semaphore_create (dynamically looked up)
+                 (undefined) external _semaphore_destroy (dynamically looked up)
+                 (undefined) external _semaphore_signal (dynamically looked up)
+                 (undefined) external _semaphore_wait (dynamically looked up)
+                 (undefined) external _semaphore_wait_deadline (dynamically looked up)
+                 (undefined) external _semaphore_wait_noblock (dynamically looked up)
+                 (undefined) external _snprintf (dynamically looked up)
+                 (undefined) external _sprintf (dynamically looked up)
+                 (undefined) external _strcmp (dynamically looked up)
+                 (undefined) external _strlen (dynamically looked up)
+                 (undefined) external _strncpy (dynamically looked up)
+                 (undefined) external _strtol (dynamically looked up)
+                 (undefined) external _sysctlbyname (dynamically looked up)
+                 (undefined) external _thread_block (dynamically looked up)
+                 (undefined) external _thread_call_allocate (dynamically looked up)
+                 (undefined) external _thread_call_cancel (dynamically looked up)
+                 (undefined) external _thread_call_enter (dynamically looked up)
+                 (undefined) external _thread_call_free (dynamically looked up)
+                 (undefined) external _thread_deallocate (dynamically looked up)
+                 (undefined) external _thread_policy_set (dynamically looked up)
+                 (undefined) external _thread_wakeup_prim (dynamically looked up)
+0000000000000d30 (__TEXT,__text) external __ZN27com_digidesign_IoctlHandler4initE13DalIoctlIndexPFiPvS1_S1_S1_S1_S1_Eyy
+0000000000000da0 (__TEXT,__text) external __ZN27com_digidesign_IoctlHandlerC1E13DalIoctlIndexPFiPvS1_S1_S1_S1_S1_Ey
+0000000000000db0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice9MetaClassC1Ev
+0000000000000df0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001090 (__TEXT,__text) non-external __GLOBAL__I__ZN33com_digidesign_IODigidesignDevice10gMetaClassE
+00000000000010b0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice9MetaClassC1Ev
+00000000000010f0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001150 (__TEXT,__text) non-external __GLOBAL__I__ZN27com_digidesign_IOOnyxDevice10gMetaClassE
+0000000000001170 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress9MetaClassC1Ev
+00000000000011b0 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB49MetaClassC1Ev
+00000000000011f0 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB29MetaClassC1Ev
+0000000000001230 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP81549MetaClassC1Ev
+0000000000001270 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE9MetaClassC1Ev
+00000000000012b0 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC211549MetaClassC1Ev
+00000000000012f0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice9MetaClassC1Ev
+0000000000001330 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice9MetaClassC1Ev
+0000000000001370 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001470 (__TEXT,__text) non-external __GLOBAL__I__ZN32com_digidesign_IOPCIBridgeDevice10gMetaClassE
+0000000000001490 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient9MetaClassC1Ev
+00000000000014d0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001530 (__TEXT,__text) non-external __GLOBAL__I__ZN31com_digidesign_IODigiUserClient10gMetaClassE
+0000000000001550 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDevice9MetaClassC1Ev
+0000000000001590 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDevice9MetaClassC1Ev
+00000000000015d0 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDevice9MetaClassC1Ev
+0000000000001610 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDevice9MetaClassC1Ev
+0000000000001650 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDevice9MetaClassC1Ev
+0000000000001690 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDevice9MetaClassC1Ev
+00000000000016d0 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDevice9MetaClassC1Ev
+0000000000001710 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDevice9MetaClassC1Ev
+0000000000001750 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDevice9MetaClassC1Ev
+0000000000001790 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice9MetaClassC1Ev
+00000000000017d0 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDevice9MetaClassC1Ev
+0000000000001810 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001960 (__TEXT,__text) non-external __GLOBAL__I__ZN29com_digidesign_IOPrestoDevice10gMetaClassE
+0000000000001980 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController9MetaClassC1Ev
+00000000000019c0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001a20 (__TEXT,__text) non-external __GLOBAL__I__ZN40com_digidesign_IODigiInterruptController10gMetaClassE
+0000000000001a40 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient9MetaClassC1Ev
+0000000000001a80 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral9MetaClassC1Ev
+0000000000001ac0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001b30 (__TEXT,__text) non-external __GLOBAL__I__ZN32com_digidesign_DigidesignGeneral12sStatServiceE
+0000000000001b50 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDevice9MetaClassC1Ev
+0000000000001b90 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001bf0 (__TEXT,__text) non-external __GLOBAL__I__ZN28com_digidesign_IOMandyDevice10gMetaClassE
+0000000000001c10 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice9MetaClassC1Ev
+0000000000001c50 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001ce0 (__TEXT,__text) non-external __GLOBAL__I__ZN28com_digidesign_IOGreenDevice10gMetaClassE
+0000000000001d00 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCacheD1Ev
+0000000000001d20 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCacheC1Ev
+0000000000001d30 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001d80 (__TEXT,__text) non-external __GLOBAL__I_com_digidesign_gMemoryCache
+0000000000001da0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001e90 (__TEXT,__text) non-external __GLOBAL__I__com_digidesign_IOMethod_IOCTL_MAP_MEMORYHandler
+0000000000001eb0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001ee0 (__TEXT,__text) non-external __GLOBAL__I_com_digidesign_gMaps
+0000000000001f00 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000001f60 (__TEXT,__text) non-external __GLOBAL__I_gPSCPUTime
+0000000000001f80 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice9MetaClassC1Ev
+0000000000001fc0 (__TEXT,__text) non-external __Z41__static_initialization_and_destruction_0ii
+0000000000002020 (__TEXT,__text) non-external __GLOBAL__I__ZN29com_digidesign_IOBerlinDevice10gMetaClassE
+0000000000002040 (__TEXT,__text) external __ZN8CVirtBufC1EPvjb
+0000000000002060 (__TEXT,__text) external __ZN8CPoolMgrC2Ev
+0000000000002070 (__TEXT,__text) external __ZN8CPhysBufD1Ev
+00000000000020d0 (__TEXT,__text) external __ZN8CPoolMgr4FreeEv
+0000000000002120 (__TEXT,__text) external __ZN8CPoolMgrD2Ev
+0000000000002130 (__TEXT,__text) external __ZN8CPhysBuf14ReturnAllToBufEv
+00000000000021d0 (__TEXT,__text) external __ZN8CPoolMgr15ReturnAllToPoolEv
+0000000000002210 (__TEXT,__text) external __ZN27com_digidesign_IoctlHandlerC1E13DalIoctlIndexPFiPvS1_S1_S1_S1_S1_Eyy
+0000000000002220 (__TEXT,__text) external __ZN27com_digidesign_IoctlHandlerC2E13DalIoctlIndexPFiPvS1_S1_S1_S1_S1_Eyy
+0000000000002230 (__TEXT,__text) external __ZN27com_digidesign_IoctlHandlerC2E13DalIoctlIndexPFiPvS1_S1_S1_S1_S1_Ey
+0000000000002240 (__TEXT,__text) external __ZN27com_digidesign_IoctlHandler11numHandlersEv
+0000000000002250 (__TEXT,__text) external __ZN27com_digidesign_IoctlHandler10getHandlerEi
+0000000000002270 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice27ReflectOnZeroTypeInterruptsEv
+0000000000002280 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice34SetNumAudioInterruptsPerReflectionEj
+0000000000002290 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice20ResetInterruptsCountEv
+00000000000022a0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice13SetWakeupTimeEjj
+00000000000022b0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11ResetWakeupEv
+00000000000022c0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11GetDspCountEv
+00000000000022d0 (__TEXT,__text) external __ZNK33com_digidesign_IODigidesignDevice12getMetaClassEv
+00000000000022e0 (__TEXT,__text) external __ZNK33com_digidesign_IODigidesignDevice9MetaClass5allocEv
+00000000000022f0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice13GetDalVersionEP15TDalVersionInfoS1_yPy
+0000000000002310 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice25GetDeviceCount_DEPRECATEDEPiS0_yPy
+0000000000002320 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice16GetDalDeviceInfoEP14TDalDeviceInfo
+00000000000024b0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice19DeviceOrderFunctionEPS_S0_Pv
+0000000000002520 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice13SetDeviceTypeE11KDeviceType
+0000000000002530 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice27simpleRegisterForInterruptsEb
+0000000000002670 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice21registerForInterruptsEbbb
+00000000000026a0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice5ResetEv
+00000000000026b0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice4MuteEv
+00000000000026c0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice14IsInterruptingEPj
+00000000000026d0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice23InterruptsCompletelyOffEv
+0000000000002710 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice10IsGershwinEv
+0000000000002760 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice13SetUserClientEP31com_digidesign_IODigiUserClient
+00000000000027a0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice10FindBridgeEv
+00000000000027b0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice13GetSlotNumberEv
+0000000000002810 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice35GetFirstMemoryRangeBaseAddressIndexEv
+0000000000002850 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice4openEP9IOServicejPv
+0000000000002870 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice10handleOpenEP9IOServicejPv
+0000000000002890 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice5closeEP9IOServicej
+00000000000028b0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice11handleCloseEP9IOServicej
+00000000000028d0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice9terminateEj
+00000000000028f0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice8finalizeEj
+0000000000002910 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice15terminateClientEP9IOServicej
+0000000000002930 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice13setPowerStateEmP9IOService
+0000000000002940 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice5probeEP9IOServicePi
+00000000000029c0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice7messageEjP9IOServicePv
+00000000000029e0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice4freeEv
+0000000000002a00 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice13newUserClientEP4taskPvjP12OSDictionaryPP12IOUserClient
+0000000000002a20 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice12EndianSwap16Et
+0000000000002a40 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice12EndianSwap32Ej
+0000000000002a80 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice9MetaClassD0Ev
+0000000000002aa0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice4stopEP9IOService
+0000000000002b40 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice15BridgesFromHostEv
+0000000000002be0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice21SetBridgeHopThresholdEi
+0000000000002c10 (__TEXT,__text) external __Z27com_digidesign_DataFromDictP12OSDictionaryPc
+0000000000002c50 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice9IsDigiDSPEP12OSDictionary
+0000000000002cd0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice18getDigiDeviceCountEP9IOService
+0000000000002db0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice14IsDigiHardwareEP9IOService
+0000000000002dd0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice11getDSPCountEP9IOService
+0000000000002e80 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice21AllocAndFillDeviceSetEv
+0000000000002f50 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice11OnInterruptEi
+0000000000003110 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice19InterruptActionProcEP8OSObjectPvP9IOServicei
+0000000000003120 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice23DiscoverMemoryResourcesEv
+00000000000033d0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice5startEP9IOService
+00000000000037a0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice8DescribeEPc
+00000000000038d0 (__TEXT,__text) non-external __GLOBAL__D__ZN33com_digidesign_IODigidesignDevice10gMetaClassE
+00000000000038f0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice9MetaClassC2Ev
+0000000000003930 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDeviceD0Ev
+0000000000003960 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDeviceD1Ev
+0000000000003980 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDeviceD2Ev
+00000000000039a0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDeviceC1EPK11OSMetaClass
+00000000000039d0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDeviceC2EPK11OSMetaClass
+0000000000003a00 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice9MetaClassD1Ev
+0000000000003a20 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice17ResetDeviceWakeupEPjS0_yPy
+0000000000003ac0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice19SetDeviceWakeupTimeEPjS0_yPy
+0000000000003ba0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice14GetDeviceCountEPiS0_yPy
+0000000000003bf0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice7MuteAllEv
+0000000000003c80 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice26ResetDeviceInterruptsCountEPjS0_yPy
+0000000000003d20 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice40SetDeviceNumAudioInterruptsPerReflectionEPjS0_yPy
+0000000000003de0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice21AllowHandleInterruptsEPiS0_yPy
+0000000000003e30 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice21DoNotHandleInterruptsEPjS0_yPy
+0000000000003eb0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice11ResetDeviceEPiS0_yPy
+0000000000003f10 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice15ResetAllDevicesEv
+0000000000003fd0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice23GetOneDeviceInfoByIndexEP14TDalDeviceInfoS1_yPy
+0000000000004060 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice13GetDeviceInfoEP14TDalDeviceInfoS1_yPy
+0000000000004100 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice18SetGershwinControlEP19TDalGershwinControlS1_yPy
+0000000000004170 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice18GetGershwinControlEP19TDalGershwinControlS1_yPy
+00000000000041e0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice28registerFriendsForInterruptsEbb
+00000000000042b0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice27FindDeviceFromInterruptDataEP8TISRData
+0000000000004390 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice30ExchangeDeviceInterruptRefDataEP8TISRDataS1_yPy
+0000000000004430 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice12printOnCloseEv
+0000000000004480 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice16GetNextInterruptEP8TISRDataS1_yPy
+00000000000045d0 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice15FlushInterruptsEPjS0_yPy
+0000000000004690 (__TEXT,__text) external __ZN33com_digidesign_IODigidesignDevice28MakeSureInterruptThreadExitsEv
+0000000000004710 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice27ReflectOnZeroTypeInterruptsEv
+0000000000004720 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice34SetNumAudioInterruptsPerReflectionEj
+0000000000004730 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice20ResetInterruptsCountEv
+0000000000004740 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice13SetWakeupTimeEjj
+0000000000004750 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11ResetWakeupEv
+0000000000004760 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11GetDspCountEv
+0000000000004770 (__TEXT,__text) external __ZNK27com_digidesign_IOOnyxDevice12getMetaClassEv
+0000000000004780 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice16SetOnyxRegistersEPj
+00000000000047b0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice11IsOurBridgeEP32com_digidesign_IOPCIBridgeDevice
+00000000000047c0 (__TEXT,__text) non-external __ZN27com_digidesign_IOOnyxDevice9MetaClassD0Ev
+00000000000047e0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice10FindBridgeEv
+0000000000004880 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice13DoHostCommandEj
+0000000000004910 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice29WaitForInterruptSourceToClearEj
+00000000000049a0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice25IsInterruptingOnyxGenericEPjj
+0000000000004a80 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice14IsInterruptingEPj
+0000000000004aa0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice21registerForInterruptsEbbb
+0000000000004ad0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice5startEP9IOService
+0000000000004b80 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDeviceC1EPK11OSMetaClass
+0000000000004bb0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDeviceC2EPK11OSMetaClass
+0000000000004be0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDeviceC1Ev
+0000000000004c20 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDeviceC2Ev
+0000000000004c60 (__TEXT,__text) external __ZNK27com_digidesign_IOOnyxDevice9MetaClass5allocEv
+0000000000004c90 (__TEXT,__text) non-external __GLOBAL__D__ZN27com_digidesign_IOOnyxDevice10gMetaClassE
+0000000000004cb0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice9MetaClassC2Ev
+0000000000004cf0 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDeviceD0Ev
+0000000000004d20 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDeviceD1Ev
+0000000000004d40 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDeviceD2Ev
+0000000000004d60 (__TEXT,__text) non-external __ZN27com_digidesign_IOOnyxDevice9MetaClassD1Ev
+0000000000004d80 (__TEXT,__text) external __ZN27com_digidesign_IOOnyxDevice5ResetEv
+0000000000004dd0 (__TEXT,__text) non-external __ZN32com_digidesign_IOPCIBridgeDevice5ResetEv
+0000000000004de0 (__TEXT,__text) external __ZNK32com_digidesign_IOPCIBridgeDevice12getMetaClassEv
+0000000000004df0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice18G5WhackConfigSpaceEP11IOPCIDevice
+0000000000004e60 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice12G5WhackGolemEP11IOPCIDevice
+0000000000004ea0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice5startEP9IOService
+0000000000004f20 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice19unregisterInterruptEi
+0000000000004f30 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice15enableInterruptEi
+0000000000004f40 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice15enableInterruptEiP8OSObject
+0000000000004f70 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice16disableInterruptEiP8OSObject
+0000000000004fa0 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinBridgeDevice12getMetaClassEv
+0000000000004fb0 (__TEXT,__text) external __ZNK45com_digidesign_IOGershwinBridgeDeviceDEC2115412getMetaClassEv
+0000000000004fc0 (__TEXT,__text) external __ZNK47com_digidesign_IOGershwinBridgeDeviceDEC21154BE12getMetaClassEv
+0000000000004fd0 (__TEXT,__text) external __ZNK42com_digidesign_IOGershwinBridgeDeviceP815412getMetaClassEv
+0000000000004fe0 (__TEXT,__text) external __ZNK44com_digidesign_IOGershwinBridgeDeviceHiNTHB212getMetaClassEv
+0000000000004ff0 (__TEXT,__text) external __ZNK44com_digidesign_IOGershwinBridgeDeviceHiNTHB412getMetaClassEv
+0000000000005000 (__TEXT,__text) external __ZNK50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress12getMetaClassEv
+0000000000005010 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice5ResetEv
+0000000000005020 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice11SetRegisterEhh
+0000000000005060 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice11SetSRShadowEj
+0000000000005070 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice11GetSRShadowEv
+0000000000005080 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice17ReadPCIConfigByteEh
+00000000000050a0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice18ReadPCIConfigDwordEh
+00000000000050c0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice18WritePCIConfigByteEhh
+00000000000050e0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice19ModifyPCIConfigByteEjhh
+0000000000005180 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice28ModifyMultiplePCIConfigBytesEP32com_digidesign_PCIConfigModBytes
+00000000000051d0 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB25ResetEv
+0000000000005220 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress16WritePLXRegisterEjj
+00000000000052a0 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress15ReadPLXRegisterEj
+0000000000005310 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress4stopEP9IOService
+0000000000005370 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress5ResetEv
+0000000000005380 (__TEXT,__text) non-external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress9MetaClassD0Ev
+00000000000053a0 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress18GetMirrorPLXDeviceEv
+00000000000054b0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice11G5FindGolemEv
+0000000000005580 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress23PrintAllConfigRegistersEv
+0000000000005650 (__TEXT,__text) external __Z26com_digidesign_RunningOnG5v
+0000000000005720 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC211545ResetEv
+0000000000005770 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice14G5WhackBridgesEP11IOPCIDevice
+0000000000005810 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice5startEP9IOService
+0000000000005bc0 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress9MetaClassC2Ev
+0000000000005c00 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB49MetaClassC2Ev
+0000000000005c40 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB29MetaClassC2Ev
+0000000000005c80 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP81549MetaClassC2Ev
+0000000000005cc0 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE9MetaClassC2Ev
+0000000000005d00 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC211549MetaClassC2Ev
+0000000000005d40 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDevice9MetaClassC2Ev
+0000000000005d80 (__TEXT,__text) non-external __GLOBAL__D__ZN32com_digidesign_IOPCIBridgeDevice10gMetaClassE
+0000000000005da0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice9MetaClassC2Ev
+0000000000005de0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice17registerInterruptEP9IOServiceiP8OSObjectPFvS3_PvS1_iES4_
+0000000000005ec0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice21AllocAndFillBridgeSetEv
+0000000000005f80 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice26ReleaseInterruptControllerEv
+0000000000005fd0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice19unregisterInterruptEiP8OSObject
+0000000000006040 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice4freeEv
+0000000000006080 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice4stopEP9IOService
+00000000000060e0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice12IsDigiBridgeEP9IOService
+00000000000061c0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDevice5probeEP9IOServicePi
+0000000000006230 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDeviceC1Ev
+0000000000006270 (__TEXT,__text) external __ZNK32com_digidesign_IOPCIBridgeDevice9MetaClass5allocEv
+00000000000062a0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDeviceC2Ev
+00000000000062e0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDeviceC1EPK11OSMetaClass
+0000000000006310 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDeviceC2EPK11OSMetaClass
+0000000000006340 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDeviceC1Ev
+0000000000006380 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinBridgeDevice9MetaClass5allocEv
+00000000000063b0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDeviceC2Ev
+00000000000063f0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDeviceC1EPK11OSMetaClass
+0000000000006420 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDeviceC2EPK11OSMetaClass
+0000000000006450 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpressC1Ev
+0000000000006490 (__TEXT,__text) external __ZNK50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress9MetaClass5allocEv
+00000000000064c0 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpressC2Ev
+0000000000006500 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpressC1EPK11OSMetaClass
+0000000000006530 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpressC2EPK11OSMetaClass
+0000000000006560 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB2C1Ev
+00000000000065a0 (__TEXT,__text) external __ZNK44com_digidesign_IOGershwinBridgeDeviceHiNTHB29MetaClass5allocEv
+00000000000065d0 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB2C2Ev
+0000000000006610 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB2C1EPK11OSMetaClass
+0000000000006640 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB2C2EPK11OSMetaClass
+0000000000006670 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB4C1Ev
+00000000000066b0 (__TEXT,__text) external __ZNK44com_digidesign_IOGershwinBridgeDeviceHiNTHB49MetaClass5allocEv
+00000000000066e0 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB4C2Ev
+0000000000006720 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB4C1EPK11OSMetaClass
+0000000000006750 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB4C2EPK11OSMetaClass
+0000000000006780 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC21154C1Ev
+00000000000067c0 (__TEXT,__text) external __ZNK45com_digidesign_IOGershwinBridgeDeviceDEC211549MetaClass5allocEv
+00000000000067f0 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC21154C2Ev
+0000000000006830 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC21154C1EPK11OSMetaClass
+0000000000006860 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC21154C2EPK11OSMetaClass
+0000000000006890 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP8154C1Ev
+00000000000068d0 (__TEXT,__text) external __ZNK42com_digidesign_IOGershwinBridgeDeviceP81549MetaClass5allocEv
+0000000000006900 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP8154C2Ev
+0000000000006940 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP8154C1EPK11OSMetaClass
+0000000000006970 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP8154C2EPK11OSMetaClass
+00000000000069a0 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BEC1Ev
+00000000000069e0 (__TEXT,__text) external __ZNK47com_digidesign_IOGershwinBridgeDeviceDEC21154BE9MetaClass5allocEv
+0000000000006a10 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BEC2Ev
+0000000000006a50 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BEC1EPK11OSMetaClass
+0000000000006a80 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BEC2EPK11OSMetaClass
+0000000000006ab0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDeviceD0Ev
+0000000000006ae0 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDeviceD1Ev
+0000000000006b00 (__TEXT,__text) external __ZN32com_digidesign_IOPCIBridgeDeviceD2Ev
+0000000000006b20 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDeviceD0Ev
+0000000000006b50 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDeviceD1Ev
+0000000000006b70 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinBridgeDeviceD2Ev
+0000000000006b90 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpressD0Ev
+0000000000006bc0 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpressD1Ev
+0000000000006be0 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpressD2Ev
+0000000000006c00 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB2D0Ev
+0000000000006c30 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB2D1Ev
+0000000000006c50 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB2D2Ev
+0000000000006c70 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB4D0Ev
+0000000000006ca0 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB4D1Ev
+0000000000006cc0 (__TEXT,__text) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB4D2Ev
+0000000000006ce0 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC21154D0Ev
+0000000000006d10 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC21154D1Ev
+0000000000006d30 (__TEXT,__text) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC21154D2Ev
+0000000000006d50 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP8154D0Ev
+0000000000006d80 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP8154D1Ev
+0000000000006da0 (__TEXT,__text) external __ZN42com_digidesign_IOGershwinBridgeDeviceP8154D2Ev
+0000000000006dc0 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BED0Ev
+0000000000006df0 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BED1Ev
+0000000000006e10 (__TEXT,__text) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BED2Ev
+0000000000006e30 (__TEXT,__text) non-external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress9MetaClassD1Ev
+0000000000006e50 (__TEXT,__text) non-external __ZN32com_digidesign_IOPCIBridgeDevice9MetaClassD0Ev
+0000000000006e70 (__TEXT,__text) non-external __ZN32com_digidesign_IOPCIBridgeDevice9MetaClassD1Ev
+0000000000006e90 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinBridgeDevice9MetaClassD0Ev
+0000000000006eb0 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinBridgeDevice9MetaClassD1Ev
+0000000000006ed0 (__TEXT,__text) non-external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC211549MetaClassD0Ev
+0000000000006ef0 (__TEXT,__text) non-external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC211549MetaClassD1Ev
+0000000000006f10 (__TEXT,__text) non-external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE9MetaClassD0Ev
+0000000000006f30 (__TEXT,__text) non-external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE9MetaClassD1Ev
+0000000000006f50 (__TEXT,__text) non-external __ZN42com_digidesign_IOGershwinBridgeDeviceP81549MetaClassD0Ev
+0000000000006f70 (__TEXT,__text) non-external __ZN42com_digidesign_IOGershwinBridgeDeviceP81549MetaClassD1Ev
+0000000000006f90 (__TEXT,__text) non-external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB29MetaClassD0Ev
+0000000000006fb0 (__TEXT,__text) non-external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB29MetaClassD1Ev
+0000000000006fd0 (__TEXT,__text) non-external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB49MetaClassD0Ev
+0000000000006ff0 (__TEXT,__text) non-external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB49MetaClassD1Ev
+0000000000007010 (__TEXT,__text) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress5startEP9IOService
+00000000000071c0 (__TEXT,__text) external __ZNK31com_digidesign_IODigiUserClient12getMetaClassEv
+00000000000071d0 (__TEXT,__text) external __Z32com_digidesign_GetUserClientTaskv
+00000000000071f0 (__TEXT,__text) external __ZN25com_digidesign_CDigiPorts5ResetEv
+0000000000007250 (__TEXT,__text) external __ZN25com_digidesign_CDigiPorts7AddPortEP8ipc_portNS_15EDigiPortsTypesE
+00000000000072d0 (__TEXT,__text) external __ZN25com_digidesign_CDigiPorts11GetNextPortENS_15EDigiPortsTypesE
+0000000000007330 (__TEXT,__text) external __ZN25com_digidesign_CDigiPorts10invalidateEP8ipc_portNS_15EDigiPortsTypesE
+0000000000007390 (__TEXT,__text) external __ZN25com_digidesign_CDigiPorts8validateEv
+00000000000073c0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient10clientDiedEv
+00000000000073e0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient13Install_IOCTLEiPFiPvS0_S0_S0_S0_S0_Eyy
+0000000000007460 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient26getTargetAndMethodForIndexEPP9IOServicej
+00000000000074b0 (__TEXT,__text) external __ZN33com_digidesign_LockedOSOrderedSetD2Ev
+00000000000074d0 (__TEXT,__text) external __ZN33com_digidesign_LockedOSOrderedSetD1Ev
+00000000000074f0 (__TEXT,__text) external __ZN33com_digidesign_LockedOSOrderedSet9getObjectEj
+0000000000007510 (__TEXT,__text) non-external __ZN31com_digidesign_IODigiUserClient9MetaClassD0Ev
+0000000000007530 (__TEXT,__text) external __ZN28com_digidesign_StDigiSetLockD1Ev
+0000000000007570 (__TEXT,__text) external __ZN28com_digidesign_StDigiSetLockD2Ev
+00000000000075b0 (__TEXT,__text) external __ZN33com_digidesign_LockedOSOrderedSetC1EN31com_digidesign_IODigiUserClient12eSetListTypeE
+00000000000075f0 (__TEXT,__text) external __ZN28com_digidesign_StDigiSetLockC1EN31com_digidesign_IODigiUserClient12eSetListTypeE
+0000000000007680 (__TEXT,__text) external __ZN28com_digidesign_StDigiSetLockC2EN31com_digidesign_IODigiUserClient12eSetListTypeE
+0000000000007710 (__TEXT,__text) external __ZN33com_digidesign_LockedOSOrderedSetC2EN31com_digidesign_IODigiUserClient12eSetListTypeE
+0000000000007750 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient11SendMessageEP18DalOSXInterruptMsgbbb
+00000000000078a0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient15SendTextMessageEPcb
+0000000000007960 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient21SendInvalidateMessageEv
+0000000000007980 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient11OnInterruptEP33com_digidesign_IODigidesignDeviceP13_IOSimpleLockP18DalOSXInterruptMsg
+00000000000079c0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient19DigiFlushInterruptsEv
+0000000000007a00 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient17SetAllUserClientsEPS_
+0000000000007a80 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient24registerNotificationPortEP8ipc_portjj
+0000000000007b30 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient4stopEP9IOService
+0000000000007b80 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient12IoctlReflectEPvS0_S0_S0_S0_S0_
+0000000000007ca0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient5startEP9IOService
+0000000000007d50 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient11clientCloseEv
+0000000000007ee0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient12initWithTaskEP4taskPvj
+0000000000008050 (__TEXT,__text) external __ZN44CIODigiUserClientMessageSendCompleteCallback19MessageSendCompleteEP27com_digidesign_CMachCalloutP17mach_msg_header_ti
+0000000000008180 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClientC1EPK11OSMetaClass
+00000000000081b0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClientC1Ev
+0000000000008200 (__TEXT,__text) external __ZNK31com_digidesign_IODigiUserClient9MetaClass5allocEv
+0000000000008230 (__TEXT,__text) non-external __GLOBAL__D__ZN31com_digidesign_IODigiUserClient10gMetaClassE
+0000000000008250 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClient9MetaClassC2Ev
+0000000000008290 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClientD0Ev
+00000000000082c0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClientD1Ev
+00000000000082e0 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClientD2Ev
+0000000000008300 (__TEXT,__text) non-external __ZN31com_digidesign_IODigiUserClient9MetaClassD1Ev
+0000000000008320 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClientC2EPK11OSMetaClass
+0000000000008350 (__TEXT,__text) external __ZN31com_digidesign_IODigiUserClientC2Ev
+00000000000083a0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice27ReflectOnZeroTypeInterruptsEv
+00000000000083b0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice34SetNumAudioInterruptsPerReflectionEj
+00000000000083c0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice20ResetInterruptsCountEv
+00000000000083d0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice13SetWakeupTimeEjj
+00000000000083e0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11ResetWakeupEv
+00000000000083f0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11GetDspCountEv
+0000000000008400 (__TEXT,__text) external __ZNK29com_digidesign_IOPrestoDevice12getMetaClassEv
+0000000000008410 (__TEXT,__text) external __ZNK31com_digidesign_IOGershwinDevice12getMetaClassEv
+0000000000008420 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinEngineDevice12getMetaClassEv
+0000000000008430 (__TEXT,__text) external __ZNK35com_digidesign_IOGershwinFarmDevice12getMetaClassEv
+0000000000008440 (__TEXT,__text) external __ZNK39com_digidesign_IOGershwinIIEngineDevice12getMetaClassEv
+0000000000008450 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinIIFarmDevice12getMetaClassEv
+0000000000008460 (__TEXT,__text) external __ZNK36com_digidesign_IOGershwinIIPLXDevice12getMetaClassEv
+0000000000008470 (__TEXT,__text) external __ZNK37com_digidesign_IOMotorolaPrestoDevice12getMetaClassEv
+0000000000008480 (__TEXT,__text) external __ZNK40com_digidesign_IOGershwinIIIEngineDevice12getMetaClassEv
+0000000000008490 (__TEXT,__text) external __ZNK38com_digidesign_IOGershwinIIIFarmDevice12getMetaClassEv
+00000000000084a0 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinIIIPLXDevice12getMetaClassEv
+00000000000084b0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice5ResetEv
+00000000000084c0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice11IsOurBridgeEP32com_digidesign_IOPCIBridgeDevice
+0000000000008510 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDevice5ResetEv
+0000000000008520 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDevice11GetDspCountEv
+0000000000008530 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDevice5startEP9IOService
+0000000000008540 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDevice11GetDspCountEv
+0000000000008550 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDevice5ResetEv
+0000000000008560 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinIIIPLXDevice9MetaClassD0Ev
+0000000000008580 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDevice5startEP9IOService
+00000000000085c0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDevice13SetDeviceTypeEv
+00000000000085d0 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDevice13SetDeviceTypeEv
+00000000000085e0 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDevice13SetDeviceTypeEv
+00000000000085f0 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDevice13SetDeviceTypeEv
+0000000000008600 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDevice13SetDeviceTypeEv
+0000000000008610 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDevice13SetDeviceTypeEv
+0000000000008620 (__TEXT,__text) non-external __ZL14GetSubsystemIDP12OSDictionary
+0000000000008660 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDevice5probeEP9IOServicePi
+00000000000086f0 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDevice5probeEP9IOServicePi
+0000000000008780 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDevice5startEP9IOService
+0000000000008870 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDevice5startEP9IOService
+00000000000088f0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice18GetControlRegisterEv
+0000000000008920 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice9BoardInitEv
+00000000000089a0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDevice5startEP9IOService
+00000000000089f0 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDevice5startEP9IOService
+0000000000008a40 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDevice5startEP9IOService
+0000000000008a90 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDevice5startEP9IOService
+0000000000008af0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice17SetBridgeRegisterEP37com_digidesign_IOGershwinBridgeDevicehh
+0000000000008b10 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice14ChangeSRInputsEP37com_digidesign_IOGershwinBridgeDeviceiiii
+0000000000008bb0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice13ShiftRegisterEP37com_digidesign_IOGershwinBridgeDevicej
+0000000000008ca0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice10BoardResetEv
+0000000000008d20 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDevice5ResetEv
+0000000000008d40 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDevice5ResetEv
+0000000000008d60 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDevice5ResetEv
+0000000000008d80 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDevice5ResetEv
+0000000000008da0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice18SetControlRegisterEj
+0000000000008e40 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDevice14IsInterruptingEPj
+0000000000008e60 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDevice9MetaClassC2Ev
+0000000000008ea0 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDevice9MetaClassC2Ev
+0000000000008ee0 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDevice9MetaClassC2Ev
+0000000000008f20 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDevice9MetaClassC2Ev
+0000000000008f60 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDevice9MetaClassC2Ev
+0000000000008fa0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDevice9MetaClassC2Ev
+0000000000008fe0 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDevice9MetaClassC2Ev
+0000000000009020 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDevice9MetaClassC2Ev
+0000000000009060 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDevice9MetaClassC2Ev
+00000000000090a0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDevice9MetaClassC2Ev
+00000000000090e0 (__TEXT,__text) non-external __GLOBAL__D__ZN29com_digidesign_IOPrestoDevice10gMetaClassE
+0000000000009100 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDevice9MetaClassC2Ev
+0000000000009140 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDeviceC1Ev
+0000000000009180 (__TEXT,__text) external __ZNK36com_digidesign_IOGershwinIIPLXDevice9MetaClass5allocEv
+00000000000091b0 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDeviceC2Ev
+00000000000091f0 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDeviceC1EPK11OSMetaClass
+0000000000009220 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDeviceC2EPK11OSMetaClass
+0000000000009250 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDeviceC1Ev
+0000000000009290 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinIIIPLXDevice9MetaClass5allocEv
+00000000000092c0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDeviceC2Ev
+0000000000009300 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDeviceC1EPK11OSMetaClass
+0000000000009330 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDeviceC2EPK11OSMetaClass
+0000000000009360 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDeviceD0Ev
+0000000000009390 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDeviceD1Ev
+00000000000093b0 (__TEXT,__text) external __ZN36com_digidesign_IOGershwinIIPLXDeviceD2Ev
+00000000000093d0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDeviceD0Ev
+0000000000009400 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDeviceD1Ev
+0000000000009420 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIIPLXDeviceD2Ev
+0000000000009440 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDeviceC1Ev
+0000000000009480 (__TEXT,__text) external __ZNK29com_digidesign_IOPrestoDevice9MetaClass5allocEv
+00000000000094b0 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDeviceC2Ev
+00000000000094f0 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDeviceC1EPK11OSMetaClass
+0000000000009520 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDeviceC2EPK11OSMetaClass
+0000000000009550 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDeviceC1Ev
+0000000000009590 (__TEXT,__text) external __ZNK31com_digidesign_IOGershwinDevice9MetaClass5allocEv
+00000000000095c0 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDeviceC2Ev
+0000000000009600 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDeviceC1EPK11OSMetaClass
+0000000000009630 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDeviceC2EPK11OSMetaClass
+0000000000009660 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDeviceC1Ev
+00000000000096a0 (__TEXT,__text) external __ZNK37com_digidesign_IOMotorolaPrestoDevice9MetaClass5allocEv
+00000000000096d0 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDeviceC2Ev
+0000000000009710 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDeviceC1EPK11OSMetaClass
+0000000000009740 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDeviceC2EPK11OSMetaClass
+0000000000009770 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDeviceC1Ev
+00000000000097b0 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinIIFarmDevice9MetaClass5allocEv
+00000000000097e0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDeviceC2Ev
+0000000000009820 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDeviceC1EPK11OSMetaClass
+0000000000009850 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDeviceC2EPK11OSMetaClass
+0000000000009880 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDeviceC1Ev
+00000000000098c0 (__TEXT,__text) external __ZNK38com_digidesign_IOGershwinIIIFarmDevice9MetaClass5allocEv
+00000000000098f0 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDeviceC2Ev
+0000000000009930 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDeviceC1EPK11OSMetaClass
+0000000000009960 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDeviceC2EPK11OSMetaClass
+0000000000009990 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDeviceC1Ev
+00000000000099d0 (__TEXT,__text) external __ZNK39com_digidesign_IOGershwinIIEngineDevice9MetaClass5allocEv
+0000000000009a00 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDeviceC2Ev
+0000000000009a40 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDeviceC1EPK11OSMetaClass
+0000000000009a70 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDeviceC2EPK11OSMetaClass
+0000000000009aa0 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDeviceC1Ev
+0000000000009ae0 (__TEXT,__text) external __ZNK40com_digidesign_IOGershwinIIIEngineDevice9MetaClass5allocEv
+0000000000009b10 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDeviceC2Ev
+0000000000009b50 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDeviceC1EPK11OSMetaClass
+0000000000009b80 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDeviceC2EPK11OSMetaClass
+0000000000009bb0 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDeviceC1Ev
+0000000000009bf0 (__TEXT,__text) external __ZNK35com_digidesign_IOGershwinFarmDevice9MetaClass5allocEv
+0000000000009c20 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDeviceC2Ev
+0000000000009c60 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDeviceC1EPK11OSMetaClass
+0000000000009c90 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDeviceC2EPK11OSMetaClass
+0000000000009cc0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDeviceC1Ev
+0000000000009d00 (__TEXT,__text) external __ZNK37com_digidesign_IOGershwinEngineDevice9MetaClass5allocEv
+0000000000009d30 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDeviceC2Ev
+0000000000009d70 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDeviceC1EPK11OSMetaClass
+0000000000009da0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDeviceC2EPK11OSMetaClass
+0000000000009dd0 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDeviceD0Ev
+0000000000009e00 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDeviceD1Ev
+0000000000009e20 (__TEXT,__text) external __ZN29com_digidesign_IOPrestoDeviceD2Ev
+0000000000009e40 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDeviceD0Ev
+0000000000009e70 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDeviceD1Ev
+0000000000009e90 (__TEXT,__text) external __ZN31com_digidesign_IOGershwinDeviceD2Ev
+0000000000009eb0 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDeviceD0Ev
+0000000000009ee0 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDeviceD1Ev
+0000000000009f00 (__TEXT,__text) external __ZN37com_digidesign_IOMotorolaPrestoDeviceD2Ev
+0000000000009f20 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDeviceD0Ev
+0000000000009f50 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDeviceD1Ev
+0000000000009f70 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinIIFarmDeviceD2Ev
+0000000000009f90 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDeviceD0Ev
+0000000000009fc0 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDeviceD1Ev
+0000000000009fe0 (__TEXT,__text) external __ZN38com_digidesign_IOGershwinIIIFarmDeviceD2Ev
+000000000000a000 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDeviceD0Ev
+000000000000a030 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDeviceD1Ev
+000000000000a050 (__TEXT,__text) external __ZN39com_digidesign_IOGershwinIIEngineDeviceD2Ev
+000000000000a070 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDeviceD0Ev
+000000000000a0a0 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDeviceD1Ev
+000000000000a0c0 (__TEXT,__text) external __ZN40com_digidesign_IOGershwinIIIEngineDeviceD2Ev
+000000000000a0e0 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDeviceD0Ev
+000000000000a110 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDeviceD1Ev
+000000000000a130 (__TEXT,__text) external __ZN35com_digidesign_IOGershwinFarmDeviceD2Ev
+000000000000a150 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDeviceD0Ev
+000000000000a180 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDeviceD1Ev
+000000000000a1a0 (__TEXT,__text) external __ZN37com_digidesign_IOGershwinEngineDeviceD2Ev
+000000000000a1c0 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinIIIPLXDevice9MetaClassD1Ev
+000000000000a1e0 (__TEXT,__text) non-external __ZN29com_digidesign_IOPrestoDevice9MetaClassD0Ev
+000000000000a200 (__TEXT,__text) non-external __ZN29com_digidesign_IOPrestoDevice9MetaClassD1Ev
+000000000000a220 (__TEXT,__text) non-external __ZN31com_digidesign_IOGershwinDevice9MetaClassD0Ev
+000000000000a240 (__TEXT,__text) non-external __ZN31com_digidesign_IOGershwinDevice9MetaClassD1Ev
+000000000000a260 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinEngineDevice9MetaClassD0Ev
+000000000000a280 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinEngineDevice9MetaClassD1Ev
+000000000000a2a0 (__TEXT,__text) non-external __ZN35com_digidesign_IOGershwinFarmDevice9MetaClassD0Ev
+000000000000a2c0 (__TEXT,__text) non-external __ZN35com_digidesign_IOGershwinFarmDevice9MetaClassD1Ev
+000000000000a2e0 (__TEXT,__text) non-external __ZN39com_digidesign_IOGershwinIIEngineDevice9MetaClassD0Ev
+000000000000a300 (__TEXT,__text) non-external __ZN39com_digidesign_IOGershwinIIEngineDevice9MetaClassD1Ev
+000000000000a320 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinIIFarmDevice9MetaClassD0Ev
+000000000000a340 (__TEXT,__text) non-external __ZN37com_digidesign_IOGershwinIIFarmDevice9MetaClassD1Ev
+000000000000a360 (__TEXT,__text) non-external __ZN36com_digidesign_IOGershwinIIPLXDevice9MetaClassD0Ev
+000000000000a380 (__TEXT,__text) non-external __ZN36com_digidesign_IOGershwinIIPLXDevice9MetaClassD1Ev
+000000000000a3a0 (__TEXT,__text) non-external __ZN37com_digidesign_IOMotorolaPrestoDevice9MetaClassD0Ev
+000000000000a3c0 (__TEXT,__text) non-external __ZN37com_digidesign_IOMotorolaPrestoDevice9MetaClassD1Ev
+000000000000a3e0 (__TEXT,__text) non-external __ZN40com_digidesign_IOGershwinIIIEngineDevice9MetaClassD0Ev
+000000000000a400 (__TEXT,__text) non-external __ZN40com_digidesign_IOGershwinIIIEngineDevice9MetaClassD1Ev
+000000000000a420 (__TEXT,__text) non-external __ZN38com_digidesign_IOGershwinIIIFarmDevice9MetaClassD0Ev
+000000000000a440 (__TEXT,__text) non-external __ZN38com_digidesign_IOGershwinIIIFarmDevice9MetaClassD1Ev
+000000000000a460 (__TEXT,__text) external __ZNK40com_digidesign_IODigiInterruptController12getMetaClassEv
+000000000000a470 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController4stopEP9IOService
+000000000000a4a0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController19unregisterInterruptEi
+000000000000a4b0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController15enableInterruptEi
+000000000000a4c0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController16disableInterruptEi
+000000000000a4d0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController16getInterruptTypeEP9IOServiceiPi
+000000000000a500 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController19handleInterruptProcEP8OSObjectPvP9IOServicei
+000000000000a520 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController17vectorCanBeSharedElP17IOInterruptVector
+000000000000a530 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController10initVectorElP17IOInterruptVector
+000000000000a540 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController17disableVectorHardElP17IOInterruptVector
+000000000000a550 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController12enableVectorElP17IOInterruptVector
+000000000000a560 (__TEXT,__text) non-external __ZN40com_digidesign_IODigiInterruptController9MetaClassD0Ev
+000000000000a580 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController20findRegisteredVectorEiPv
+000000000000a640 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController11causeVectorElP17IOInterruptVector
+000000000000a660 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController15handleInterruptEPvP9IOServicei
+000000000000a700 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController4freeEv
+000000000000a790 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController5startEP9IOService
+000000000000a900 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptControllerC1EPK11OSMetaClass
+000000000000a930 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptControllerC2EPK11OSMetaClass
+000000000000a960 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptControllerC1Ev
+000000000000a9a0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptControllerC2Ev
+000000000000a9e0 (__TEXT,__text) external __ZNK40com_digidesign_IODigiInterruptController9MetaClass5allocEv
+000000000000aa10 (__TEXT,__text) non-external __GLOBAL__D__ZN40com_digidesign_IODigiInterruptController10gMetaClassE
+000000000000aa30 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController9MetaClassC2Ev
+000000000000aa70 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptControllerD0Ev
+000000000000aaa0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptControllerD1Ev
+000000000000aac0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptControllerD2Ev
+000000000000aae0 (__TEXT,__text) non-external __ZN40com_digidesign_IODigiInterruptController9MetaClassD1Ev
+000000000000ab00 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController14unregisterSelfEv
+000000000000abe0 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController16disableInterruptEiPv
+000000000000ac10 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController15enableInterruptEiPv
+000000000000ac40 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController17registerInterruptEP9IOServiceiPvPFvS2_S2_S2_iES2_
+000000000000ad90 (__TEXT,__text) external __ZN40com_digidesign_IODigiInterruptController19unregisterInterruptEiPv
+000000000000ae20 (__TEXT,__text) external __ZNK32com_digidesign_DigidesignGeneral12getMetaClassEv
+000000000000ae30 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral8instanceEv
+000000000000ae40 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral4initEP12OSDictionary
+000000000000ae90 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral5probeEP9IOServicePi
+000000000000aec0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral7messageEjP9IOServicePv
+000000000000af10 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral4freeEv
+000000000000af30 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral13newUserClientEP4taskPvjPP12IOUserClient
+000000000000af90 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral11clientCloseEv
+000000000000afb0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral10printStatsEPvS0_S0_S0_S0_S0_
+000000000000afe0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral10clearStatsEPvS0_S0_S0_S0_S0_
+000000000000b010 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral6socketEPvS0_S0_S0_S0_S0_
+000000000000b030 (__TEXT,__text) external __ZNK36com_digidesign_DigiGeneralUserClient12getMetaClassEv
+000000000000b040 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient11clientCloseEv
+000000000000b0d0 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient10getServiceEv
+000000000000b0e0 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient13connectClientEP12IOUserClient
+000000000000b0f0 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient19clientMemoryForTypeEjPjPP18IOMemoryDescriptor
+000000000000b100 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient25getExternalMethodForIndexEj
+000000000000b120 (__TEXT,__text) non-external __ZN36com_digidesign_DigiGeneralUserClient9MetaClassD0Ev
+000000000000b140 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient5startEP9IOService
+000000000000b240 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClientC1EPK11OSMetaClass
+000000000000b270 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClientC2EPK11OSMetaClass
+000000000000b2a0 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClientC1Ev
+000000000000b2e0 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClientC2Ev
+000000000000b320 (__TEXT,__text) external __ZNK36com_digidesign_DigiGeneralUserClient9MetaClass5allocEv
+000000000000b350 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClient9MetaClassC2Ev
+000000000000b390 (__TEXT,__text) non-external __GLOBAL__D__ZN32com_digidesign_DigidesignGeneral12sStatServiceE
+000000000000b3b0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral9MetaClassC2Ev
+000000000000b3f0 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClientD0Ev
+000000000000b420 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClientD1Ev
+000000000000b440 (__TEXT,__text) external __ZN36com_digidesign_DigiGeneralUserClientD2Ev
+000000000000b460 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral10getIntProfEPvS0_S0_S0_S0_S0_
+000000000000b470 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral11genericTestEPvS0_S0_S0_S0_S0_
+000000000000b680 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral13newUserClientEP4taskPvjP12OSDictionaryPP12IOUserClient
+000000000000b780 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral4stopEP9IOService
+000000000000b7f0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneral5startEP9IOService
+000000000000b8c0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneralC1Ev
+000000000000b900 (__TEXT,__text) external __ZNK32com_digidesign_DigidesignGeneral9MetaClass5allocEv
+000000000000b930 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneralC2Ev
+000000000000b970 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneralC1EPK11OSMetaClass
+000000000000b9a0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneralC2EPK11OSMetaClass
+000000000000b9d0 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneralD0Ev
+000000000000ba00 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneralD1Ev
+000000000000ba20 (__TEXT,__text) external __ZN32com_digidesign_DigidesignGeneralD2Ev
+000000000000ba40 (__TEXT,__text) non-external __ZN36com_digidesign_DigiGeneralUserClient9MetaClassD1Ev
+000000000000ba60 (__TEXT,__text) non-external __ZN32com_digidesign_DigidesignGeneral9MetaClassD0Ev
+000000000000ba80 (__TEXT,__text) non-external __ZN32com_digidesign_DigidesignGeneral9MetaClassD1Ev
+000000000000baa0 (__TEXT,__text) external __Z12WritePLX9030Pvjj
+000000000000bac0 (__TEXT,__text) external __Z11ReadPLX9030PvjPj
+000000000000bae0 (__TEXT,__text) external __Z17InitializePLX9030Pv
+000000000000bb60 (__TEXT,__text) external __ZN27com_digidesign_CMachCalloutC2Ev
+000000000000bb90 (__TEXT,__text) external __ZN27com_digidesign_CMachCalloutC1Ev
+000000000000bbc0 (__TEXT,__text) external __ZN27com_digidesign_CMachCallout4callEv
+000000000000bc00 (__TEXT,__text) external __Z16CMachCalloutFuncPvS_
+000000000000bc10 (__TEXT,__text) external __ZN27com_digidesign_CMachCallout7installEP17mach_msg_header_t
+000000000000bc70 (__TEXT,__text) external __ZN27com_digidesign_CMachCalloutD1Ev
+000000000000bce0 (__TEXT,__text) external __ZN31com_digidesign_CMachCalloutListD1Ev
+000000000000bd50 (__TEXT,__text) external __ZN31com_digidesign_CMachCalloutListD2Ev
+000000000000bdc0 (__TEXT,__text) external __ZN27com_digidesign_CMachCalloutD2Ev
+000000000000be30 (__TEXT,__text) external __ZN27com_digidesign_CMachCallout4initEiP30CMessageSendCompletionCallbackb
+000000000000bee0 (__TEXT,__text) external __ZN31com_digidesign_CMachCalloutListC1EiiP30CMessageSendCompletionCallbackb
+000000000000bff0 (__TEXT,__text) external __ZN31com_digidesign_CMachCalloutListC2EiiP30CMessageSendCompletionCallbackb
+000000000000c100 (__TEXT,__text) external __ZN31com_digidesign_CMachCalloutList11sendMessageEP17mach_msg_header_t
+000000000000c180 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface13dispatch_openEiiiP4proc
+000000000000c190 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface14PrintPoolCountEPc
+000000000000c1a0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface13IsHandleValidEPNS_18SSemaphoreLLEntry_EP4taskj
+000000000000c1d0 (__TEXT,__text) external __ZNK34com_digidesign_CSemaphoreInterface14GetPoolForTaskEP4task
+000000000000c1f0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface14ListDeletePoolEP4task
+000000000000c290 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface14ListInsertPoolEPNS_13STaskSemPool_E
+000000000000c2f0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface14DeallocatePoolEPNS_13STaskSemPool_E
+000000000000c360 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface18DeallocateAllPoolsEv
+000000000000c3b0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface14dispatch_closeEiiiP4proc
+000000000000c3d0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface23SemaphoreAcquireReleaseEP4taskyy
+000000000000c460 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface16SemaphoreReleaseEP4tasky
+000000000000c4a0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface12AllocatePoolEP4task
+000000000000c510 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface19SemaphorePoolCreateEP4task
+000000000000c580 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface15SemaphoreCreateEP4taskjPy
+000000000000c6b0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface16SemaphoreAcquireEP4taskyy
+000000000000c760 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface16SemaphoreDestroyEP4tasky
+000000000000c850 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterface14dispatch_ioctlEimPciP4proc
+000000000000c9c0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterfaceD1Ev
+000000000000ca40 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterfaceD2Ev
+000000000000cac0 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterfaceC1Ev
+000000000000cc50 (__TEXT,__text) external __ZN34com_digidesign_CSemaphoreInterfaceC2Ev
+000000000000cde0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice27ReflectOnZeroTypeInterruptsEv
+000000000000cdf0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice34SetNumAudioInterruptsPerReflectionEj
+000000000000ce00 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice20ResetInterruptsCountEv
+000000000000ce10 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice13SetWakeupTimeEjj
+000000000000ce20 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11ResetWakeupEv
+000000000000ce30 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11GetDspCountEv
+000000000000ce40 (__TEXT,__text) external __ZNK28com_digidesign_IOMandyDevice12getMetaClassEv
+000000000000ce50 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDevice5startEP9IOService
+000000000000ced0 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDevice5ResetEv
+000000000000cf70 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDevice14IsInterruptingEPj
+000000000000cf80 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDevice14IsDigiHardwareEP9IOService
+000000000000cf90 (__TEXT,__text) non-external __ZN28com_digidesign_IOMandyDevice9MetaClassD0Ev
+000000000000cfb0 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDevice13SetDeviceTypeEv
+000000000000cfc0 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDeviceC1EPK11OSMetaClass
+000000000000cff0 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDeviceC2EPK11OSMetaClass
+000000000000d020 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDeviceC1Ev
+000000000000d060 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDeviceC2Ev
+000000000000d0a0 (__TEXT,__text) external __ZNK28com_digidesign_IOMandyDevice9MetaClass5allocEv
+000000000000d0d0 (__TEXT,__text) non-external __GLOBAL__D__ZN28com_digidesign_IOMandyDevice10gMetaClassE
+000000000000d0f0 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDevice9MetaClassC2Ev
+000000000000d130 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDeviceD0Ev
+000000000000d160 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDeviceD1Ev
+000000000000d180 (__TEXT,__text) external __ZN28com_digidesign_IOMandyDeviceD2Ev
+000000000000d1a0 (__TEXT,__text) non-external __ZN28com_digidesign_IOMandyDevice9MetaClassD1Ev
+000000000000d1c0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11GetDspCountEv
+000000000000d1d0 (__TEXT,__text) non-external __ZN28com_digidesign_IOGreenDevice27ReflectOnZeroTypeInterruptsEv
+000000000000d1e0 (__TEXT,__text) external __ZNK28com_digidesign_IOGreenDevice12getMetaClassEv
+000000000000d1f0 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice4stopEP9IOService
+000000000000d210 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice14IsDigiHardwareEP9IOService
+000000000000d220 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice14IsInterruptingEPj
+000000000000d490 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice34SetNumAudioInterruptsPerReflectionEj
+000000000000d4b0 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice20ResetInterruptsCountEv
+000000000000d4c0 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice13SetWakeupTimeEjj
+000000000000d4e0 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice11ResetWakeupEv
+000000000000d510 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice22DeactivateBalanceImageEv
+000000000000d520 (__TEXT,__text) non-external __ZL26GreenGetFPGAMinMaxVersionsPjS_yPy
+000000000000d550 (__TEXT,__text) non-external __ZN28com_digidesign_IOGreenDevice9MetaClassD0Ev
+000000000000d570 (__TEXT,__text) non-external __ZL27GreenDeactivateBalanceImagePjS_yPy
+000000000000d5d0 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice5startEP9IOService
+000000000000d6c0 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice13SetDeviceTypeEv
+000000000000d6d0 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDeviceC1EPK11OSMetaClass
+000000000000d700 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDeviceC2EPK11OSMetaClass
+000000000000d730 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDeviceC1Ev
+000000000000d770 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDeviceC2Ev
+000000000000d7b0 (__TEXT,__text) external __ZNK28com_digidesign_IOGreenDevice9MetaClass5allocEv
+000000000000d7e0 (__TEXT,__text) non-external __GLOBAL__D__ZN28com_digidesign_IOGreenDevice10gMetaClassE
+000000000000d800 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDevice9MetaClassC2Ev
+000000000000d840 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDeviceD0Ev
+000000000000d870 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDeviceD1Ev
+000000000000d890 (__TEXT,__text) external __ZN28com_digidesign_IOGreenDeviceD2Ev
+000000000000d8b0 (__TEXT,__text) non-external __ZN28com_digidesign_IOGreenDevice9MetaClassD1Ev
+000000000000d8d0 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCache19FreeAllCachedMemoryEv
+000000000000d8e0 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCache16FreeCachedMemoryEP17TDalContigMemInfo
+000000000000d900 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCache20AllocateCachedMemoryEP17TDalContigMemInfo
+000000000000d970 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCache30ReleasePreAllocatedMemoryCacheEv
+000000000000d980 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCache22PreAllocateMemoryCacheEi
+000000000000d9b0 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCache14IsPreAllocatedEv
+000000000000d9d0 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCache12GetCacheSizeEv
+000000000000d9e0 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCacheD2Ev
+000000000000da00 (__TEXT,__text) non-external __GLOBAL__D_com_digidesign_gMemoryCache
+000000000000da20 (__TEXT,__text) external __ZN27com_digidesign_CMemoryCacheC2Ev
+000000000000da30 (__TEXT,__text) external __ZN23CDigiContigMemContainerD2Ev
+000000000000da90 (__TEXT,__text) external __ZN23CDigiContigMemContainerD1Ev
+000000000000daf0 (__TEXT,__text) external __ZN23CDigiContigMemContainerC1Em
+000000000000dc00 (__TEXT,__text) external __ZN23CDigiContigMemContainerC2Em
+000000000000dd10 (__TEXT,__text) non-external __ZL34IOCTL_GetContiguousMemoryAvailablePyS_yS_
+000000000000dd40 (__TEXT,__text) non-external __ZL21IOCTL_FreeMemoryCachePyyyS_
+000000000000dd80 (__TEXT,__text) non-external __ZL22IOCTL_AllocMemoryCachePyS_yS_
+000000000000ddb0 (__TEXT,__text) non-external __ZL26IOCTL_FreeContiguousMemoryP17TDalContigMemInfoS0_yPy
+000000000000de50 (__TEXT,__text) non-external __ZL30IOCTL_AllocateContiguousMemoryP17TDalContigMemInfoS0_yPy
+000000000000deb0 (__TEXT,__text) non-external __ZL17IOCTL_UnMapMemoryPPvS0_yPy
+000000000000dec0 (__TEXT,__text) non-external __ZL15IOCTL_MapMemoryP20PHYSICAL_MEMORY_INFOS0_yPy
+000000000000e0b0 (__TEXT,__text) external __Z31com_digidesign_sizecheck_contigP17TDalContigMemInfoS0_
+000000000000e0d0 (__TEXT,__text) external __Z33com_digidesign_sizecheck_physicalP20PHYSICAL_MEMORY_INFOS0_
+000000000000e0f0 (__TEXT,__text) external __Z41com_digidesign_GetSystemMemorySizeInBytesv
+000000000000e130 (__TEXT,__text) non-external __ZL20GetMappingDictionaryP4task
+000000000000e1d0 (__TEXT,__text) non-external __ZN34com_digidesign_OSIntegerDictionaryD0Ev
+000000000000e200 (__TEXT,__text) non-external __ZN34com_digidesign_OSIntegerDictionaryD1Ev
+000000000000e220 (__TEXT,__text) external __Z30com_digidesign_RememberMappingP4taskP11IOMemoryMap
+000000000000e2c0 (__TEXT,__text) external __Z28com_digidesign_RecallMappingP4taskPv
+000000000000e380 (__TEXT,__text) external __Z26com_digidesign_UnMapMemoryPPvS0_yPy
+000000000000e3e0 (__TEXT,__text) external __Z48com_digidesign_AllocateContiguousMemoryContainerP17TDalContigMemInfoS0_yPyPP23CDigiContigMemContainer
+000000000000e4d0 (__TEXT,__text) external __Z45com_digidesign_UnMapAllCachedContiguousMemoryv
+000000000000e600 (__TEXT,__text) external __Z35com_digidesign_FreeContiguousMemoryP17TDalContigMemInfoS0_yPy
+000000000000e780 (__TEXT,__text) external __Z47com_digidesign_FreeAllNonCachedContiguousMemoryv
+000000000000e810 (__TEXT,__text) external __Z38com_digidesign_FreeAllContiguousMemoryv
+000000000000e8b0 (__TEXT,__text) external __ZN17COSXKernelCPUTime11WaitFloatMSEd
+000000000000e8c0 (__TEXT,__text) external __ZN17COSXKernelCPUTime11WaitFloatUSEd
+000000000000e8d0 (__TEXT,__text) external __ZN17COSXKernelCPUTime11WaitFloatNSEd
+000000000000e8e0 (__TEXT,__text) external __ZN17COSXKernelCPUTime29ConvertRelativeIntegerCPUToMSEy
+000000000000e8f0 (__TEXT,__text) external __ZN17COSXKernelCPUTime29ConvertRelativeIntegerCPUToUSEy
+000000000000e900 (__TEXT,__text) external __ZN17COSXKernelCPUTime29ConvertRelativeIntegerCPUToNSEy
+000000000000e910 (__TEXT,__text) external __ZN17COSXKernelCPUTime29ConvertRelativeIntegerMSToCPUEy
+000000000000e920 (__TEXT,__text) external __ZN17COSXKernelCPUTime29ConvertRelativeIntegerUSToCPUEy
+000000000000e930 (__TEXT,__text) external __ZN17COSXKernelCPUTime27ConvertRelativeFloatCPUToMSEd
+000000000000e940 (__TEXT,__text) external __ZN17COSXKernelCPUTime27ConvertRelativeFloatCPUToUSEd
+000000000000e950 (__TEXT,__text) external __ZN17COSXKernelCPUTime27ConvertRelativeFloatCPUToNSEd
+000000000000e960 (__TEXT,__text) external __ZN17COSXKernelCPUTime27ConvertRelativeFloatMSToCPUEd
+000000000000e970 (__TEXT,__text) external __ZN17COSXKernelCPUTime27ConvertRelativeFloatUSToCPUEd
+000000000000e980 (__TEXT,__text) external __ZN17COSXKernelCPUTime27ConvertRelativeFloatNSToCPUEd
+000000000000e990 (__TEXT,__text) external __ZN17COSXKernelCPUTime13GetAbsoluteMSEv
+000000000000e9a0 (__TEXT,__text) external __ZN17COSXKernelCPUTime17GetCPUTicksPerSecEv
+000000000000e9b0 (__TEXT,__text) external __Z31PSAssertAbort_IsDebuggerPresentv
+000000000000e9c0 (__TEXT,__text) external __Z21PSUtil_GetDefaultPathv
+000000000000e9d0 (__TEXT,__text) external _get_malloc_size
+000000000000e9e0 (__TEXT,__text) external __Z21PSHardware_WriteReg32PVvj
+000000000000ea10 (__TEXT,__text) external __Z20PSHardware_ReadReg32PVv
+000000000000ea40 (__TEXT,__text) external __Z20PSHardware_WriteReg8PVvh
+000000000000ea50 (__TEXT,__text) external __Z19PSHardware_ReadReg8PVv
+000000000000ea60 (__TEXT,__text) non-external __GLOBAL__D_gPSCPUTime
+000000000000ea80 (__TEXT,__text) non-external __ZN17COSXKernelCPUTimeD0Ev
+000000000000eaa0 (__TEXT,__text) non-external __ZN17COSXKernelCPUTimeD1Ev
+000000000000eab0 (__TEXT,__text) non-external __ZN17IPSModule_CPUTimeD0Ev
+000000000000ead0 (__TEXT,__text) non-external __ZN17IPSModule_CPUTimeD1Ev
+000000000000eae0 (__TEXT,__text) external __Z26PSCPUTime_GetAbsoluteTicksRy
+000000000000eb10 (__TEXT,__text) external _free
+000000000000eb50 (__TEXT,__text) external _malloc
+000000000000eb80 (__TEXT,__text) external _realloc
+000000000000ec00 (__TEXT,__text) external __Z34PSAssertAbort_PlatformHandleAssertPKcS0_j
+000000000000ec20 (__TEXT,__text) external __Z33PSAssertAbort_PlatformHandleAbortPKcS0_j
+000000000000ec40 (__TEXT,__text) external __ZN17COSXKernelCPUTime13GetAbsoluteUSEv
+000000000000ec80 (__TEXT,__text) external __ZN17COSXKernelCPUTime29ConvertRelativeIntegerNSToCPUEy
+000000000000eca0 (__TEXT,__text) external __ZN17COSXKernelCPUTime13WaitIntegerNSEy
+000000000000ecd0 (__TEXT,__text) external __ZN17COSXKernelCPUTime13WaitIntegerUSEy
+000000000000ece0 (__TEXT,__text) external __ZN17COSXKernelCPUTime13WaitIntegerMSEy
+000000000000ecf0 (__TEXT,__text) non-external __ZN33com_digidesign_IODigidesignDevice11GetDspCountEv
+000000000000ed00 (__TEXT,__text) non-external __ZN29com_digidesign_IOBerlinDevice27ReflectOnZeroTypeInterruptsEv
+000000000000ed10 (__TEXT,__text) external __ZNK29com_digidesign_IOBerlinDevice12getMetaClassEv
+000000000000ed20 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice14IsDigiHardwareEP9IOService
+000000000000ed30 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice34SetNumAudioInterruptsPerReflectionEj
+000000000000ed50 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice13SetWakeupTimeEjj
+000000000000ed70 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice11ResetWakeupEv
+000000000000eda0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice20ResetPIOSyncErrCountEv
+000000000000edc0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice20ResetInterruptsCountEv
+000000000000ede0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice11DestroyHalsEv
+000000000000ee30 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice4stopEP9IOService
+000000000000ee70 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice21ClearTophatInterruptsEj
+000000000000eed0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice22EnableTophatInterruptsEjb
+000000000000ef50 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice19ClearRitzInterruptsEj
+000000000000efb0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice20EnableRitzInterruptsEjb
+000000000000f030 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice18ClearPioInterruptsEj
+000000000000f090 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice19EnablePioInterruptsEjb
+000000000000f110 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice18ClearTdmInterruptsEj
+000000000000f170 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice19EnableTdmInterruptsEjb
+000000000000f1f0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice28IsTophatAndRitzHalsAvailableEv
+000000000000f230 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice9ResetDSPsEv
+000000000000f330 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice7StopDMAEv
+000000000000f390 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice11ResetTophatEv
+000000000000f430 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice4MuteEv
+000000000000f530 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice9ResetRitzEv
+000000000000f5d0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice5ResetEv
+000000000000f6e0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice21HandlePIOErrInterruptERj
+000000000000f7e0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice21HandleTDMErrInterruptERj
+000000000000f890 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice19HandleRitzInterruptERj
+000000000000f960 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice20HandleAudioInterruptERj
+000000000000fa00 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice21HandleTophatInterruptERj
+000000000000faf0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice14IsInterruptingEPj
+000000000000fb60 (__TEXT,__text) non-external __ZN29com_digidesign_IOBerlinDevice9MetaClassD0Ev
+000000000000fb80 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice5startEP9IOService
+000000000000fce0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice13SetDeviceTypeEv
+000000000000fcf0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDeviceC1EPK11OSMetaClass
+000000000000fd20 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDeviceC2EPK11OSMetaClass
+000000000000fd50 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDeviceC1Ev
+000000000000fd90 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDeviceC2Ev
+000000000000fdd0 (__TEXT,__text) external __ZNK29com_digidesign_IOBerlinDevice9MetaClass5allocEv
+000000000000fe00 (__TEXT,__text) non-external __GLOBAL__D__ZN29com_digidesign_IOBerlinDevice10gMetaClassE
+000000000000fe20 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDevice9MetaClassC2Ev
+000000000000fe60 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDeviceD0Ev
+000000000000fe90 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDeviceD1Ev
+000000000000feb0 (__TEXT,__text) external __ZN29com_digidesign_IOBerlinDeviceD2Ev
+000000000000fed0 (__TEXT,__text) non-external __ZN29com_digidesign_IOBerlinDevice9MetaClassD1Ev
+000000000000fef0 (__TEXT,__text) external __Z21digi_thread_call_freeP10call_entry
+000000000000ff00 (__TEXT,__text) external __Z25digi_thread_call_allocatePFvPvS_ES_
+000000000000ff40 (__TEXT,__text) external __Z27digi_thread_call_initializev
+000000000000ffc0 (__TEXT,__text) non-external __ZL21digi_call_thread_procPv
+00000000000100a0 (__TEXT,__text) external __Z22digi_thread_call_enterP10call_entry
+0000000000010170 (__TEXT,__text) external __Z23digi_thread_call_cancelP10call_entry
+00000000000101d0 (__TEXT,__text) external __Z29digi_thread_call_deinitializev
+00000000000102d0 (__TEXT,__text) non-external __ZN10ITophatHal11TraceTxValsEj
+00000000000102e0 (__TEXT,__text) non-external __ZN10ITophatHal11TraceRxValsEj
+00000000000102f0 (__TEXT,__text) non-external __ZN10ITophatHal13TraceCmdQValsEj
+0000000000010300 (__TEXT,__text) external __ZN10CTophatHalC1EjPV8Tophat_s
+0000000000010320 (__TEXT,__text) external __ZN10CTophatHal12GetFactoryIdEv
+0000000000010330 (__TEXT,__text) external __ZN10CTophatHal10WrSDI0AIEnEb
+0000000000010380 (__TEXT,__text) external __ZN10CTophatHal10RdSDI0AIEnEv
+00000000000103a0 (__TEXT,__text) external __ZN10CTophatHal10WrSDI1AIEnEb
+00000000000103f0 (__TEXT,__text) external __ZN10CTophatHal10RdSDI1AIEnEv
+0000000000010410 (__TEXT,__text) external __ZN10CTophatHal12RitzIsOnlineEv
+0000000000010470 (__TEXT,__text) external __ZN10CTophatHal7TopRegsEv
+0000000000010480 (__TEXT,__text) external __ZN10CTophatHal12RdTempStatusEv
+00000000000104a0 (__TEXT,__text) external __ZN10CTophatHal11WrDSPClkSelEb
+00000000000104f0 (__TEXT,__text) external __ZN10CTophatHal15WrPowerDownDSPsEb
+0000000000010540 (__TEXT,__text) external __ZN10CTophatHal10ReloadFPGAEv
+0000000000010580 (__TEXT,__text) external __ZN10CTophatHal11RdDSPClkSelEv
+00000000000105a0 (__TEXT,__text) external __ZN10CTophatHal15RdPowerDownDSPsEv
+00000000000105c0 (__TEXT,__text) external __ZN10CTophatHal9WrBlyJtagEj
+00000000000105e0 (__TEXT,__text) external __ZN10CTophatHal9RdBlyJtagEv
+00000000000105f0 (__TEXT,__text) external __ZN10CTophatHal7RdRtzOKEv
+0000000000010610 (__TEXT,__text) external __ZN10CTophatHal9RdBlySafeEv
+0000000000010630 (__TEXT,__text) external __ZN10CTophatHal8RdAuxPwrEv
+0000000000010650 (__TEXT,__text) external __ZN10CTophatHal11RdBerlinCSREv
+0000000000010660 (__TEXT,__text) external __ZN10CTophatHal7RdRviTOEv
+0000000000010670 (__TEXT,__text) external __ZN10CTophatHal7WrIntEnEj
+0000000000010690 (__TEXT,__text) external __ZN10CTophatHal7ClrIntsEj
+00000000000106b0 (__TEXT,__text) external __ZN10CTophatHal7RdIntEnEv
+00000000000106c0 (__TEXT,__text) external __ZN10CTophatHal5RdIntEv
+00000000000106d0 (__TEXT,__text) external __ZN10CTophatHal9WrColdRstEb
+0000000000010720 (__TEXT,__text) external __ZN10CTophatHal10WrFlashRstEb
+0000000000010770 (__TEXT,__text) external __ZN10CTophatHal13WrChipLinkRstEb
+00000000000107c0 (__TEXT,__text) external __ZN10CTophatHal12WrStatDmaRstEb
+0000000000010810 (__TEXT,__text) external __ZN10CTophatHal13WrDmaRouteRstEb
+0000000000010860 (__TEXT,__text) external __ZN10CTophatHal11WrDmaEngRstEb
+00000000000108b0 (__TEXT,__text) external __ZN10CTophatHal7WrResetEj
+00000000000108d0 (__TEXT,__text) external __ZN10CTophatHal9RdColdRstEv
+00000000000108f0 (__TEXT,__text) external __ZN10CTophatHal10RdFlashRstEv
+0000000000010910 (__TEXT,__text) external __ZN10CTophatHal13RdChipLinkRstEv
+0000000000010930 (__TEXT,__text) external __ZN10CTophatHal12RdStatDmaRstEv
+0000000000010950 (__TEXT,__text) external __ZN10CTophatHal13RdDmaRouteRstEv
+0000000000010970 (__TEXT,__text) external __ZN10CTophatHal11RdDmaEngRstEv
+0000000000010990 (__TEXT,__text) external __ZN10CTophatHal7RdResetEv
+00000000000109a0 (__TEXT,__text) external __ZN10CTophatHal21WrRXAudioIntSetupSDI1Ejj
+0000000000010a00 (__TEXT,__text) external __ZN10CTophatHal21WrRXAudioIntSetupSDI0Ejj
+0000000000010a60 (__TEXT,__text) external __ZN10CTophatHal13WrDmaStatFreqEj
+0000000000010aa0 (__TEXT,__text) external __ZN10CTophatHal7WrDmaEnEj
+0000000000010ac0 (__TEXT,__text) external __ZN10CTophatHal6WrDiagEj
+0000000000010ae0 (__TEXT,__text) external __ZN10CTophatHal21RdRXAudioIntSetupSDI1Ev
+0000000000010af0 (__TEXT,__text) external __ZN10CTophatHal21RdRXAudioIntSetupSDI0Ev
+0000000000010b00 (__TEXT,__text) external __ZN10CTophatHal13RdDmaStatFreqEv
+0000000000010b20 (__TEXT,__text) external __ZN10CTophatHal7RdDmaEnEv
+0000000000010b30 (__TEXT,__text) external __ZN10CTophatHal6RdDiagEv
+0000000000010b40 (__TEXT,__text) external __ZN10CTophatHal7RdRevIdERjS0_S0_
+0000000000010b90 (__TEXT,__text) external __ZN10CTophatHal7RdRevIdEv
+0000000000010ba0 (__TEXT,__text) external __ZN10CTophatHal7RdDevIdEv
+0000000000010bb0 (__TEXT,__text) external __ZN10CTophatHal8PcieRegsEv
+0000000000010bc0 (__TEXT,__text) external __ZN10CTophatHal8WrIntCsrEj
+0000000000010be0 (__TEXT,__text) external __ZN10CTophatHal12RdPcieCreditEv
+0000000000010bf0 (__TEXT,__text) external __ZN10CTophatHal11RdConfigCsrEv
+0000000000010c00 (__TEXT,__text) external __ZN10CTophatHal8RdIntCsrEv
+0000000000010c10 (__TEXT,__text) external __ZN10CTophatHal9RdLinkCsrEv
+0000000000010c20 (__TEXT,__text) external __ZN10CTophatHal8UhpiRegsEv
+0000000000010c30 (__TEXT,__text) external __ZN10CTophatHal9WrDspCtrlEjbb
+0000000000010c60 (__TEXT,__text) external __ZN10CTophatHal9WrDspCtrlEj
+0000000000010c80 (__TEXT,__text) external __ZN10CTophatHal9WrDspDataEj
+0000000000010ca0 (__TEXT,__text) external __ZN10CTophatHal9WrDspAddrEj
+0000000000010cc0 (__TEXT,__text) external __ZN10CTophatHal15WrDspTimeoutCntEj
+0000000000010ce0 (__TEXT,__text) external __ZN10CTophatHal13ClrDspTimeoutEj
+0000000000010d00 (__TEXT,__text) external __ZN10CTophatHal8WrDspRstEj
+0000000000010d20 (__TEXT,__text) external __ZN10CTophatHal9RdDspCtrlERjRbS1_
+0000000000010d80 (__TEXT,__text) external __ZN10CTophatHal9RdDspCtrlEv
+0000000000010d90 (__TEXT,__text) external __ZN10CTophatHal9RdDspDataEv
+0000000000010da0 (__TEXT,__text) external __ZN10CTophatHal9RdDspAddrEv
+0000000000010db0 (__TEXT,__text) external __ZN10CTophatHal12RdDspTimeoutEv
+0000000000010dc0 (__TEXT,__text) external __ZN10CTophatHal8RdDspRstEv
+0000000000010dd0 (__TEXT,__text) external __ZN10CTophatHal11HostDmaRegsEv
+0000000000010de0 (__TEXT,__text) external __ZN10CTophatHal9WrChanIgnEjbb
+0000000000010e40 (__TEXT,__text) external __ZN10CTophatHal9WrChanIgnEj
+0000000000010e60 (__TEXT,__text) external __ZN10CTophatHal8WrChanEnEjbb
+0000000000010ec0 (__TEXT,__text) external __ZN10CTophatHal8WrChanEnEj
+0000000000010ee0 (__TEXT,__text) external __ZN10CTophatHal9RdChanIgnEjb
+0000000000010f20 (__TEXT,__text) external __ZN10CTophatHal9RdChanIgnEv
+0000000000010f40 (__TEXT,__text) external __ZN10CTophatHal8RdChanEnEjb
+0000000000010f80 (__TEXT,__text) external __ZN10CTophatHal8RdChanEnEv
+0000000000010fa0 (__TEXT,__text) external __ZN10CTophatHal12DmaRouteRegsEv
+0000000000010fb0 (__TEXT,__text) external __ZN10CTophatHal8FlshRegsEv
+0000000000010fc0 (__TEXT,__text) external __ZN10CTophatHal12GetFlashAddrEv
+0000000000010fd0 (__TEXT,__text) external __ZN10CTophatHal12ChipLinkRegsEv
+0000000000010fe0 (__TEXT,__text) external __ZN10CTophatHal14RdChipLinkStatEv
+0000000000010ff0 (__TEXT,__text) external __ZN10CTophatHal14RdChipLinkCtrlEv
+0000000000011000 (__TEXT,__text) external __ZN10CTophatHal14WrChipLinkStatEj
+0000000000011020 (__TEXT,__text) external __ZN10CTophatHal14WrChipLinkCtrlEj
+0000000000011040 (__TEXT,__text) external __ZN10CTophatHal11GetChanRegsEb
+0000000000011070 (__TEXT,__text) external __ZN10CTophatHal6WrTailEjbj
+00000000000110a0 (__TEXT,__text) external __ZN10CTophatHal6WrHeadEjbj
+00000000000110d0 (__TEXT,__text) external __ZN10CTophatHal13WrRingBufSizeEjbj
+0000000000011110 (__TEXT,__text) external __ZN10CTophatHal13WrRingBufBaseEjby
+0000000000011160 (__TEXT,__text) external __ZN10CTophatHal6RdTailEjb
+0000000000011180 (__TEXT,__text) external __ZN10CTophatHal6RdHeadEjb
+00000000000111a0 (__TEXT,__text) external __ZN10CTophatHal13RdRingBufSizeEjb
+00000000000111d0 (__TEXT,__text) external __ZN10CTophatHal13RdRingBufBaseEjb
+0000000000011210 (__TEXT,__text) external __ZN10CTophatHal10GetArbSlotEbj
+0000000000011260 (__TEXT,__text) external __ZN10CTophatHal9WrArbSlotEbjj
+0000000000011280 (__TEXT,__text) external __ZN10CTophatHal9RdArbSlotEbj
+00000000000112a0 (__TEXT,__text) external __ZN10CTophatHal11GetDmaRouteEj
+00000000000112c0 (__TEXT,__text) external __ZN10CTophatHal9RdCredCntEj
+00000000000112d0 (__TEXT,__text) external __ZN10CTophatHal9WrCommandEjjjjbbb
+0000000000011320 (__TEXT,__text) external __ZN10CTophatHal10RdRegisterEj
+0000000000011330 (__TEXT,__text) non-external __ZN10CTophatHalD0Ev
+0000000000011350 (__TEXT,__text) non-external __ZN10CTophatHalD1Ev
+0000000000011360 (__TEXT,__text) non-external __ZN10ITophatHalD0Ev
+0000000000011380 (__TEXT,__text) non-external __ZN10ITophatHalD1Ev
+0000000000011390 (__TEXT,__text) external __ZN10CTophatHalC2EjPV8Tophat_s
+00000000000113b0 (__TEXT,__text) external __ZN8CRitzHalC1EjPV6Ritz_s
+00000000000113d0 (__TEXT,__text) external __ZN8CRitzHal12GetFactoryIdEv
+00000000000113e0 (__TEXT,__text) external __ZN8CRitzHal28RdPioRunningTimeFromRegisterEv
+00000000000113f0 (__TEXT,__text) external __ZN8CRitzHal22ClrSDIPortBufferMemoryEj
+0000000000011560 (__TEXT,__text) external __ZN8CRitzHal7TopRegsEv
+0000000000011570 (__TEXT,__text) external __ZN8CRitzHal17RdPioBOutDitherEnEv
+0000000000011580 (__TEXT,__text) external __ZN8CRitzHal17WrPioBOutDitherEnEj
+00000000000115a0 (__TEXT,__text) external __ZN8CRitzHal17RdPioAOutDitherEnEv
+00000000000115b0 (__TEXT,__text) external __ZN8CRitzHal17WrPioAOutDitherEnEj
+00000000000115d0 (__TEXT,__text) external __ZN8CRitzHal13RdPioBOutFpEnEv
+00000000000115e0 (__TEXT,__text) external __ZN8CRitzHal13WrPioBOutFpEnEj
+0000000000011600 (__TEXT,__text) external __ZN8CRitzHal13RdPioAOutFpEnEv
+0000000000011610 (__TEXT,__text) external __ZN8CRitzHal13WrPioAOutFpEnEj
+0000000000011630 (__TEXT,__text) external __ZN8CRitzHal12RdPioBInFpEnEv
+0000000000011640 (__TEXT,__text) external __ZN8CRitzHal12WrPioBInFpEnEj
+0000000000011660 (__TEXT,__text) external __ZN8CRitzHal12RdPioAInFpEnEv
+0000000000011670 (__TEXT,__text) external __ZN8CRitzHal12WrPioAInFpEnEj
+0000000000011690 (__TEXT,__text) external __ZN8CRitzHal12WrFanControlEj
+00000000000116c0 (__TEXT,__text) external __ZN8CRitzHal12RdTachStatusEv
+00000000000116e0 (__TEXT,__text) external __ZN8CRitzHal12RdFanControlEv
+0000000000011700 (__TEXT,__text) external __ZN8CRitzHal7RdRviTOEv
+0000000000011710 (__TEXT,__text) external __ZN8CRitzHal17WrDMADataPathStatEj
+0000000000011730 (__TEXT,__text) external __ZN8CRitzHal17WrDMADataPathCtrlEj
+0000000000011750 (__TEXT,__text) external __ZN8CRitzHal12WrGenIntSyncEb
+00000000000117a0 (__TEXT,__text) external __ZN8CRitzHal16WrAudioFrameRateEj
+00000000000117e0 (__TEXT,__text) external __ZN8CRitzHal7WrCntrlEj
+0000000000011800 (__TEXT,__text) external __ZN8CRitzHal17RdDMADataPathStatEv
+0000000000011810 (__TEXT,__text) external __ZN8CRitzHal17RdDMADataPathCtrlEv
+0000000000011820 (__TEXT,__text) external __ZN8CRitzHal7RdCntrlEv
+0000000000011830 (__TEXT,__text) external __ZN8CRitzHal19RdAudioFrameRateRegEv
+0000000000011850 (__TEXT,__text) external __ZN8CRitzHal21ClearPHYTrainingErrorEv
+0000000000011870 (__TEXT,__text) external __ZN8CRitzHal18RdPHYTrainingErrorEv
+0000000000011890 (__TEXT,__text) external __ZN8CRitzHal18RdTdmXbarSyncErrorEv
+00000000000118b0 (__TEXT,__text) external __ZN8CRitzHal13RdTdmLastNodeEv
+00000000000118d0 (__TEXT,__text) external __ZN8CRitzHal12RdTdm1stNodeEv
+00000000000118f0 (__TEXT,__text) external __ZN8CRitzHal13RdTdmPhyNoLnkEv
+0000000000011910 (__TEXT,__text) external __ZN8CRitzHal12RdTdmPhyNormEv
+0000000000011930 (__TEXT,__text) external __ZN8CRitzHal14RdXbarSyncLockEv
+0000000000011950 (__TEXT,__text) external __ZN8CRitzHal6WrStatEj
+0000000000011970 (__TEXT,__text) external __ZN8CRitzHal6RdStatEv
+0000000000011980 (__TEXT,__text) external __ZN8CRitzHal7WrIntEnEj
+00000000000119a0 (__TEXT,__text) external __ZN8CRitzHal7ClrIntsEj
+00000000000119c0 (__TEXT,__text) external __ZN8CRitzHal7RdIntEnEv
+00000000000119d0 (__TEXT,__text) external __ZN8CRitzHal5RdIntEv
+00000000000119e0 (__TEXT,__text) external __ZN8CRitzHal14WrTdmPHYandLNKEb
+0000000000011a80 (__TEXT,__text) external __ZN8CRitzHal8WrTdmRstEb
+0000000000011ad0 (__TEXT,__text) external __ZN8CRitzHal8WrPioRstEb
+0000000000011b20 (__TEXT,__text) external __ZN8CRitzHal9WrXbarRstEb
+0000000000011b70 (__TEXT,__text) external __ZN8CRitzHal8WrDspRstEb
+0000000000011bc0 (__TEXT,__text) external __ZN8CRitzHal7WrResetEj
+0000000000011be0 (__TEXT,__text) external __ZN8CRitzHal8RdTdmRstEv
+0000000000011c00 (__TEXT,__text) external __ZN8CRitzHal8RdPioRstEv
+0000000000011c20 (__TEXT,__text) external __ZN8CRitzHal9RdXbarRstEv
+0000000000011c40 (__TEXT,__text) external __ZN8CRitzHal8RdDspRstEv
+0000000000011c60 (__TEXT,__text) external __ZN8CRitzHal7RdResetEv
+0000000000011c70 (__TEXT,__text) external __ZN8CRitzHal24WrMcASPDSPTransferEnableEj
+0000000000011c90 (__TEXT,__text) external __ZN8CRitzHal24RdMcASPDSPTransferEnableEv
+0000000000011ca0 (__TEXT,__text) external __ZN8CRitzHal6WrDiagEj
+0000000000011cc0 (__TEXT,__text) external __ZN8CRitzHal6RdDiagEv
+0000000000011cd0 (__TEXT,__text) external __ZN8CRitzHal7RdRevIdERjS0_S0_
+0000000000011d20 (__TEXT,__text) external __ZN8CRitzHal7RdRevIdEv
+0000000000011d30 (__TEXT,__text) external __ZN8CRitzHal7RdDevIdEv
+0000000000011d40 (__TEXT,__text) external __ZN8CRitzHal7TdmRegsEv
+0000000000011d50 (__TEXT,__text) external __ZN8CRitzHal5RdSATEj
+0000000000011d70 (__TEXT,__text) external __ZN8CRitzHal5WrSATEjj
+0000000000011da0 (__TEXT,__text) external __ZN8CRitzHal8WrTdmCntEj
+0000000000011dc0 (__TEXT,__text) external __ZN8CRitzHal9WrTdmCtrlEj
+0000000000011de0 (__TEXT,__text) external __ZN8CRitzHal10WrTdmIntEnEj
+0000000000011e00 (__TEXT,__text) external __ZN8CRitzHal8WrTdmErrEj
+0000000000011e20 (__TEXT,__text) external __ZN8CRitzHal10RdTdmIntEnEv
+0000000000011e40 (__TEXT,__text) external __ZN8CRitzHal8RdTdmErrEv
+0000000000011e60 (__TEXT,__text) external __ZN8CRitzHal8RdTdmCntEv
+0000000000011e80 (__TEXT,__text) external __ZN8CRitzHal11RdTdmStatIIEv
+0000000000011ea0 (__TEXT,__text) external __ZN8CRitzHal10RdTdmStatIEv
+0000000000011ec0 (__TEXT,__text) external __ZN8CRitzHal9RdTdmCtrlEv
+0000000000011ee0 (__TEXT,__text) external __ZN8CRitzHal7PioRegsEv
+0000000000011ef0 (__TEXT,__text) external __ZN8CRitzHal12WrPioBRx4Ch9Ej
+0000000000011f10 (__TEXT,__text) external __ZN8CRitzHal12WrPioBRx3Ch9Ej
+0000000000011f30 (__TEXT,__text) external __ZN8CRitzHal12WrPioBRx2Ch9Ej
+0000000000011f50 (__TEXT,__text) external __ZN8CRitzHal12WrPioBRx1Ch9Ej
+0000000000011f70 (__TEXT,__text) external __ZN8CRitzHal12WrPioBTx4Ch9Ej
+0000000000011f90 (__TEXT,__text) external __ZN8CRitzHal12WrPioBTx3Ch9Ej
+0000000000011fb0 (__TEXT,__text) external __ZN8CRitzHal12WrPioBTx2Ch9Ej
+0000000000011fd0 (__TEXT,__text) external __ZN8CRitzHal12WrPioBTx1Ch9Ej
+0000000000011ff0 (__TEXT,__text) external __ZN8CRitzHal12RdPioBRx4Ch9Ev
+0000000000012000 (__TEXT,__text) external __ZN8CRitzHal12RdPioBRx3Ch9Ev
+0000000000012010 (__TEXT,__text) external __ZN8CRitzHal12RdPioBRx2Ch9Ev
+0000000000012020 (__TEXT,__text) external __ZN8CRitzHal12RdPioBRx1Ch9Ev
+0000000000012030 (__TEXT,__text) external __ZN8CRitzHal12RdPioBTx4Ch9Ev
+0000000000012040 (__TEXT,__text) external __ZN8CRitzHal12RdPioBTx3Ch9Ev
+0000000000012050 (__TEXT,__text) external __ZN8CRitzHal12RdPioBTx2Ch9Ev
+0000000000012060 (__TEXT,__text) external __ZN8CRitzHal12RdPioBTx1Ch9Ev
+0000000000012070 (__TEXT,__text) external __ZN8CRitzHal12WrPioARx4Ch9Ej
+0000000000012090 (__TEXT,__text) external __ZN8CRitzHal12WrPioARx3Ch9Ej
+00000000000120b0 (__TEXT,__text) external __ZN8CRitzHal12WrPioARx2Ch9Ej
+00000000000120d0 (__TEXT,__text) external __ZN8CRitzHal12WrPioARx1Ch9Ej
+00000000000120f0 (__TEXT,__text) external __ZN8CRitzHal12WrPioATx4Ch9Ej
+0000000000012110 (__TEXT,__text) external __ZN8CRitzHal12WrPioATx3Ch9Ej
+0000000000012130 (__TEXT,__text) external __ZN8CRitzHal12WrPioATx2Ch9Ej
+0000000000012150 (__TEXT,__text) external __ZN8CRitzHal12WrPioATx1Ch9Ej
+0000000000012170 (__TEXT,__text) external __ZN8CRitzHal12RdPioARx4Ch9Ev
+0000000000012180 (__TEXT,__text) external __ZN8CRitzHal12RdPioARx3Ch9Ev
+0000000000012190 (__TEXT,__text) external __ZN8CRitzHal12RdPioARx2Ch9Ev
+00000000000121a0 (__TEXT,__text) external __ZN8CRitzHal12RdPioARx1Ch9Ev
+00000000000121b0 (__TEXT,__text) external __ZN8CRitzHal12RdPioATx4Ch9Ev
+00000000000121c0 (__TEXT,__text) external __ZN8CRitzHal12RdPioATx3Ch9Ev
+00000000000121d0 (__TEXT,__text) external __ZN8CRitzHal12RdPioATx2Ch9Ev
+00000000000121e0 (__TEXT,__text) external __ZN8CRitzHal12RdPioATx1Ch9Ev
+00000000000121f0 (__TEXT,__text) external __ZN8CRitzHal10GetRx9RegsEv
+0000000000012200 (__TEXT,__text) external __ZN8CRitzHal10GetTx9RegsEv
+0000000000012210 (__TEXT,__text) external __ZN8CRitzHal12WrChanPresEnEj
+0000000000012260 (__TEXT,__text) external __ZN8CRitzHal11WrSelMasterEj
+00000000000122b0 (__TEXT,__text) external __ZN8CRitzHal18RdMasterPioPresentEv
+00000000000122d0 (__TEXT,__text) external __ZN8CRitzHal10RdChanPresEv
+00000000000122f0 (__TEXT,__text) external __ZN8CRitzHal11RdSelMasterEv
+0000000000012300 (__TEXT,__text) external __ZN8CRitzHal12WrPioCtrlRTSEj
+0000000000012340 (__TEXT,__text) external __ZN8CRitzHal16WrPioRunningTimeEj
+0000000000012360 (__TEXT,__text) external __ZN8CRitzHal10WrPioIntEnEj
+0000000000012380 (__TEXT,__text) external __ZN8CRitzHal8WrPioErrEj
+00000000000123a0 (__TEXT,__text) external __ZN8CRitzHal11WrPioRstRegEj
+00000000000123c0 (__TEXT,__text) external __ZN8CRitzHal9WrPioCtrlEj
+00000000000123e0 (__TEXT,__text) external __ZN8CRitzHal29RdPioRunningTimeAtStreamStartEv
+00000000000123f0 (__TEXT,__text) external __ZN8CRitzHal21RdPioRunningTimeatRTSEv
+0000000000012400 (__TEXT,__text) external __ZN8CRitzHal16RdPioRunningTimeEv
+0000000000012410 (__TEXT,__text) external __ZN8CRitzHal10RdPioIntEnEv
+0000000000012420 (__TEXT,__text) external __ZN8CRitzHal8RdPioErrEv
+0000000000012430 (__TEXT,__text) external __ZN8CRitzHal11RdPioRstRegEv
+0000000000012440 (__TEXT,__text) external __ZN8CRitzHal9RdPioStatEv
+0000000000012450 (__TEXT,__text) external __ZN8CRitzHal9RdPioCtrlEv
+0000000000012460 (__TEXT,__text) external __ZN8CRitzHal8XbarRegsEv
+0000000000012470 (__TEXT,__text) external __ZN8CRitzHal13WrScaleTableFEjf
+00000000000124a0 (__TEXT,__text) external __ZN8CRitzHal12WrScaleTableEjj
+00000000000124d0 (__TEXT,__text) external __ZN8CRitzHal12WrIndexTableEjj
+0000000000012500 (__TEXT,__text) external __ZN8CRitzHal18RdCtrlTableControlERbS0_S0_S0_
+0000000000012570 (__TEXT,__text) external __ZN8CRitzHal18WrCtrlTableControlEbbbb
+00000000000125b0 (__TEXT,__text) external __ZN8CRitzHal18WrCtrlTableControlEj
+00000000000125d0 (__TEXT,__text) external __ZN8CRitzHal15WrCtrlSwitchCtlEj
+00000000000125f0 (__TEXT,__text) external __ZN8CRitzHal9XfadeRegsEv
+0000000000012600 (__TEXT,__text) external __ZN8CRitzHal14WrXfadeHAENBitEb
+0000000000012660 (__TEXT,__text) external __ZN8CRitzHal20WrXfadeManPunchGoBitEb
+00000000000126c0 (__TEXT,__text) external __ZN8CRitzHal16WrXfadeClrAllBitEb
+0000000000012710 (__TEXT,__text) external __ZN8CRitzHal11WrXfadeCtrlEj
+0000000000012730 (__TEXT,__text) external __ZN8CRitzHal19WrXfadeGlobalPOTimeEy
+0000000000012770 (__TEXT,__text) external __ZN8CRitzHal19WrXfadeGlobalPITimeEy
+00000000000127b0 (__TEXT,__text) external __ZN8CRitzHal8WrYCoeffEjf
+00000000000127e0 (__TEXT,__text) external __ZN8CRitzHal8RdYCoeffEj
+0000000000012810 (__TEXT,__text) external __ZN8CRitzHal8WrXCoeffEjf
+0000000000012840 (__TEXT,__text) external __ZN8CRitzHal8RdXCoeffEj
+0000000000012870 (__TEXT,__text) external __ZN8CRitzHal16WrXfadeIncrementEf
+0000000000012890 (__TEXT,__text) external __ZN8CRitzHal15WrXfadePIPOBitsEb
+00000000000128f0 (__TEXT,__text) external __ZN8CRitzHal29WrXfadeStreamPIPOBitSelectionEPKjj
+0000000000012940 (__TEXT,__text) external __ZN8CRitzHal20WrXfadeStreamPIPOBitEjb
+00000000000129d0 (__TEXT,__text) external __ZN8CRitzHal27WrXfadeGlobalTimedPunchBitsEb
+0000000000012a30 (__TEXT,__text) external __ZN8CRitzHal35WrXfadeGlobalTimedPunchBitSelectionEPKjj
+0000000000012a80 (__TEXT,__text) external __ZN8CRitzHal26WrXfadeGlobalTimedPunchBitEjb
+0000000000012b10 (__TEXT,__text) external __ZN8CRitzHal7SdiRegsEv
+0000000000012b20 (__TEXT,__text) external __ZN8CRitzHal12ClrSdiErrorsEv
+0000000000012b60 (__TEXT,__text) external __ZN8CRitzHal11RdSdiErrorsEv
+0000000000012b80 (__TEXT,__text) external __ZN8CRitzHal25RdSdiTxPort2BufferMemory1Ej
+0000000000012ba0 (__TEXT,__text) external __ZN8CRitzHal25RdSdiTxPort2BufferMemory0Ej
+0000000000012bc0 (__TEXT,__text) external __ZN8CRitzHal25RdSdiRxPort1BufferMemory1Ej
+0000000000012be0 (__TEXT,__text) external __ZN8CRitzHal25RdSdiRxPort1BufferMemory0Ej
+0000000000012c00 (__TEXT,__text) external __ZN8CRitzHal25RdSdiTxPort1BufferMemory1Ej
+0000000000012c20 (__TEXT,__text) external __ZN8CRitzHal25RdSdiTxPort1BufferMemory0Ej
+0000000000012c40 (__TEXT,__text) external __ZN8CRitzHal25RdSdiRxPort0BufferMemory1Ej
+0000000000012c60 (__TEXT,__text) external __ZN8CRitzHal25RdSdiRxPort0BufferMemory0Ej
+0000000000012c80 (__TEXT,__text) external __ZN8CRitzHal25RdSdiTxPort0BufferMemory1Ej
+0000000000012ca0 (__TEXT,__text) external __ZN8CRitzHal25RdSdiTxPort0BufferMemory0Ej
+0000000000012cc0 (__TEXT,__text) external __ZN8CRitzHal25WrSdiTxPort2BufferMemory1Ejj
+0000000000012cf0 (__TEXT,__text) external __ZN8CRitzHal25WrSdiTxPort2BufferMemory0Ejj
+0000000000012d20 (__TEXT,__text) external __ZN8CRitzHal25WrSdiRxPort1BufferMemory1Ejj
+0000000000012d50 (__TEXT,__text) external __ZN8CRitzHal25WrSdiRxPort1BufferMemory0Ejj
+0000000000012d80 (__TEXT,__text) external __ZN8CRitzHal25WrSdiTxPort1BufferMemory1Ejj
+0000000000012db0 (__TEXT,__text) external __ZN8CRitzHal25WrSdiTxPort1BufferMemory0Ejj
+0000000000012de0 (__TEXT,__text) external __ZN8CRitzHal25WrSdiRxPort0BufferMemory1Ejj
+0000000000012e10 (__TEXT,__text) external __ZN8CRitzHal25WrSdiRxPort0BufferMemory0Ejj
+0000000000012e40 (__TEXT,__text) external __ZN8CRitzHal25WrSdiTxPort0BufferMemory1Ejj
+0000000000012e70 (__TEXT,__text) external __ZN8CRitzHal25WrSdiTxPort0BufferMemory0Ejj
+0000000000012ea0 (__TEXT,__text) external __ZN8CRitzHal9RdSdiCtrlEv
+0000000000012ec0 (__TEXT,__text) external __ZN8CRitzHal9WrSdiCtrlEj
+0000000000012ee0 (__TEXT,__text) external __ZN8CRitzHal10RdRegisterEj
+0000000000012ef0 (__TEXT,__text) external __ZN8CRitzHalD0Ev
+0000000000012f10 (__TEXT,__text) external __ZN8CRitzHalD1Ev
+0000000000012f20 (__TEXT,__text) external __ZN8CRitzHalD2Ev
+0000000000012f30 (__TEXT,__text) non-external __ZN8IRitzHalD0Ev
+0000000000012f50 (__TEXT,__text) non-external __ZN8IRitzHalD1Ev
+0000000000012f60 (__TEXT,__text) external __ZN8CRitzHalC2EjPV6Ritz_s
+0000000000012f80 (__TEXT,__text) external __ZN8CVirtBufC2EPvjb
+0000000000012fa0 (__TEXT,__text) external __ZN8CPhysBuf9FreeSpaceEv
+0000000000012fd0 (__TEXT,__text) external __ZN8CPhysBufC2Ev
+0000000000013000 (__TEXT,__text) external __ZN8CPhysBufC1Ev
+0000000000013030 (__TEXT,__text) external __ZN8CPoolMgrC1Ev
+0000000000013040 (__TEXT,__text) external __ZN8CPoolMgr8FullSizeEv
+0000000000013060 (__TEXT,__text) external __ZN8CPoolMgr9FreeSpaceEv
+00000000000130a0 (__TEXT,__text) external __ZN8CPoolMgr17GetBMDForPhysicalEy
+0000000000013100 (__TEXT,__text) external __ZN8CPoolMgr23ContainsPhysicalAddressEy
+0000000000013160 (__TEXT,__text) external __ZN8CPoolMgr18GetPhysicalForVirtEPv
+00000000000131c0 (__TEXT,__text) external __ZN8CPhysBuf15AllocateFromBufEjPj
+00000000000132a0 (__TEXT,__text) external __ZN8CPoolMgrD1Ev
+00000000000132b0 (__TEXT,__text) external __ZN8CPhysBufD2Ev
+0000000000013310 (__TEXT,__text) external __ZN8CPhysBuf11ReturnToBufEPv
+00000000000133a0 (__TEXT,__text) external __ZN8CPoolMgr12ReturnToPoolEPv
+00000000000133f0 (__TEXT,__text) external __ZN8CPoolMgr17_AllocateFromPoolEj
+0000000000013490 (__TEXT,__text) external __ZN8CPhysBuf8AllocateEj
+0000000000013560 (__TEXT,__text) external __ZN8CPoolMgr9AddToPoolEj
+0000000000013600 (__TEXT,__text) external __ZN8CPoolMgr16AllocateFromPoolEj
+0000000000013680 (__TEXT,__text) external __ZN8CPoolMgr15PreallocatePoolEj
+00000000000136d6 (__TEXT,__text) non-external __start
+00000000000136f4 (__TEXT,__text) non-external _OSKextGetCurrentIdentifier
+0000000000013705 (__TEXT,__text) non-external _OSKextGetCurrentVersionString
+0000000000013716 (__TEXT,__text) non-external _OSKextGetCurrentLoadTag
+0000000000013726 (__TEXT,__text) non-external __stop
+0000000000013f00 (__TEXT,__const) non-external __ZZN36com_digidesign_DigiGeneralUserClient5startEP9IOServiceE14methodTemplate
+0000000000013ff0 (__TEXT,__const) non-external __ZL24cBalanceRegsMinFPGARevID
+0000000000013ff4 (__TEXT,__const) non-external __ZL24cBalanceRegsMaxFPGARevID
+0000000000014080 (__DATA,__const) external __ZN33com_digidesign_IODigidesignDevice9metaClassE
+0000000000014088 (__DATA,__const) external __ZN33com_digidesign_IODigidesignDevice10superClassE
+00000000000140a0 (__DATA,__const) external __ZTVN33com_digidesign_IODigidesignDevice9MetaClassE
+00000000000141a0 (__DATA,__const) external __ZTV33com_digidesign_IODigidesignDevice
+0000000000014a80 (__DATA,__const) external __ZN27com_digidesign_IOOnyxDevice9metaClassE
+0000000000014a88 (__DATA,__const) external __ZN27com_digidesign_IOOnyxDevice10superClassE
+0000000000014aa0 (__DATA,__const) external __ZTVN27com_digidesign_IOOnyxDevice9MetaClassE
+0000000000014ba0 (__DATA,__const) external __ZTV27com_digidesign_IOOnyxDevice
+0000000000015480 (__DATA,__const) external __ZN32com_digidesign_IOPCIBridgeDevice9metaClassE
+0000000000015488 (__DATA,__const) external __ZN32com_digidesign_IOPCIBridgeDevice10superClassE
+0000000000015490 (__DATA,__const) external __ZN37com_digidesign_IOGershwinBridgeDevice9metaClassE
+0000000000015498 (__DATA,__const) external __ZN37com_digidesign_IOGershwinBridgeDevice10superClassE
+00000000000154a0 (__DATA,__const) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC211549metaClassE
+00000000000154a8 (__DATA,__const) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC2115410superClassE
+00000000000154b0 (__DATA,__const) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE9metaClassE
+00000000000154b8 (__DATA,__const) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE10superClassE
+00000000000154c0 (__DATA,__const) external __ZN42com_digidesign_IOGershwinBridgeDeviceP81549metaClassE
+00000000000154c8 (__DATA,__const) external __ZN42com_digidesign_IOGershwinBridgeDeviceP815410superClassE
+00000000000154d0 (__DATA,__const) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB29metaClassE
+00000000000154d8 (__DATA,__const) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB210superClassE
+00000000000154e0 (__DATA,__const) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB49metaClassE
+00000000000154e8 (__DATA,__const) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB410superClassE
+00000000000154f0 (__DATA,__const) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress9metaClassE
+00000000000154f8 (__DATA,__const) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress10superClassE
+0000000000015500 (__DATA,__const) external __ZTVN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress9MetaClassE
+0000000000015600 (__DATA,__const) external __ZTV50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress
+0000000000015ea0 (__DATA,__const) external __ZTVN44com_digidesign_IOGershwinBridgeDeviceHiNTHB49MetaClassE
+0000000000015fa0 (__DATA,__const) external __ZTV44com_digidesign_IOGershwinBridgeDeviceHiNTHB4
+0000000000016840 (__DATA,__const) external __ZTVN44com_digidesign_IOGershwinBridgeDeviceHiNTHB29MetaClassE
+0000000000016940 (__DATA,__const) external __ZTV44com_digidesign_IOGershwinBridgeDeviceHiNTHB2
+00000000000171e0 (__DATA,__const) external __ZTVN42com_digidesign_IOGershwinBridgeDeviceP81549MetaClassE
+00000000000172e0 (__DATA,__const) external __ZTV42com_digidesign_IOGershwinBridgeDeviceP8154
+0000000000017b80 (__DATA,__const) external __ZTVN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE9MetaClassE
+0000000000017c80 (__DATA,__const) external __ZTV47com_digidesign_IOGershwinBridgeDeviceDEC21154BE
+0000000000018520 (__DATA,__const) external __ZTVN45com_digidesign_IOGershwinBridgeDeviceDEC211549MetaClassE
+0000000000018620 (__DATA,__const) external __ZTV45com_digidesign_IOGershwinBridgeDeviceDEC21154
+0000000000018ec0 (__DATA,__const) external __ZTVN37com_digidesign_IOGershwinBridgeDevice9MetaClassE
+0000000000018fc0 (__DATA,__const) external __ZTV37com_digidesign_IOGershwinBridgeDevice
+0000000000019860 (__DATA,__const) external __ZTVN32com_digidesign_IOPCIBridgeDevice9MetaClassE
+0000000000019960 (__DATA,__const) external __ZTV32com_digidesign_IOPCIBridgeDevice
+000000000001a200 (__DATA,__const) external __ZN31com_digidesign_IODigiUserClient9metaClassE
+000000000001a208 (__DATA,__const) external __ZN31com_digidesign_IODigiUserClient10superClassE
+000000000001a220 (__DATA,__const) external __ZTV44CIODigiUserClientMessageSendCompleteCallback
+000000000001a240 (__DATA,__const) external __ZTVN31com_digidesign_IODigiUserClient9MetaClassE
+000000000001a340 (__DATA,__const) external __ZTV31com_digidesign_IODigiUserClient
+000000000001acc0 (__DATA,__const) non-external __ZTV30CMessageSendCompletionCallback
+000000000001ace0 (__DATA,__const) external __ZN29com_digidesign_IOPrestoDevice9metaClassE
+000000000001ace8 (__DATA,__const) external __ZN29com_digidesign_IOPrestoDevice10superClassE
+000000000001acf0 (__DATA,__const) external __ZN31com_digidesign_IOGershwinDevice9metaClassE
+000000000001acf8 (__DATA,__const) external __ZN31com_digidesign_IOGershwinDevice10superClassE
+000000000001ad00 (__DATA,__const) external __ZN37com_digidesign_IOGershwinEngineDevice9metaClassE
+000000000001ad08 (__DATA,__const) external __ZN37com_digidesign_IOGershwinEngineDevice10superClassE
+000000000001ad10 (__DATA,__const) external __ZN35com_digidesign_IOGershwinFarmDevice9metaClassE
+000000000001ad18 (__DATA,__const) external __ZN35com_digidesign_IOGershwinFarmDevice10superClassE
+000000000001ad20 (__DATA,__const) external __ZN39com_digidesign_IOGershwinIIEngineDevice9metaClassE
+000000000001ad28 (__DATA,__const) external __ZN39com_digidesign_IOGershwinIIEngineDevice10superClassE
+000000000001ad30 (__DATA,__const) external __ZN37com_digidesign_IOGershwinIIFarmDevice9metaClassE
+000000000001ad38 (__DATA,__const) external __ZN37com_digidesign_IOGershwinIIFarmDevice10superClassE
+000000000001ad40 (__DATA,__const) external __ZN36com_digidesign_IOGershwinIIPLXDevice9metaClassE
+000000000001ad48 (__DATA,__const) external __ZN36com_digidesign_IOGershwinIIPLXDevice10superClassE
+000000000001ad50 (__DATA,__const) external __ZN37com_digidesign_IOMotorolaPrestoDevice9metaClassE
+000000000001ad58 (__DATA,__const) external __ZN37com_digidesign_IOMotorolaPrestoDevice10superClassE
+000000000001ad60 (__DATA,__const) external __ZN40com_digidesign_IOGershwinIIIEngineDevice9metaClassE
+000000000001ad68 (__DATA,__const) external __ZN40com_digidesign_IOGershwinIIIEngineDevice10superClassE
+000000000001ad70 (__DATA,__const) external __ZN38com_digidesign_IOGershwinIIIFarmDevice9metaClassE
+000000000001ad78 (__DATA,__const) external __ZN38com_digidesign_IOGershwinIIIFarmDevice10superClassE
+000000000001ad80 (__DATA,__const) external __ZN37com_digidesign_IOGershwinIIIPLXDevice9metaClassE
+000000000001ad88 (__DATA,__const) external __ZN37com_digidesign_IOGershwinIIIPLXDevice10superClassE
+000000000001ada0 (__DATA,__const) external __ZTVN37com_digidesign_IOGershwinIIIPLXDevice9MetaClassE
+000000000001aea0 (__DATA,__const) external __ZTV37com_digidesign_IOGershwinIIIPLXDevice
+000000000001b780 (__DATA,__const) external __ZTVN38com_digidesign_IOGershwinIIIFarmDevice9MetaClassE
+000000000001b880 (__DATA,__const) external __ZTV38com_digidesign_IOGershwinIIIFarmDevice
+000000000001c180 (__DATA,__const) external __ZTVN40com_digidesign_IOGershwinIIIEngineDevice9MetaClassE
+000000000001c280 (__DATA,__const) external __ZTV40com_digidesign_IOGershwinIIIEngineDevice
+000000000001cb80 (__DATA,__const) external __ZTVN37com_digidesign_IOMotorolaPrestoDevice9MetaClassE
+000000000001cc80 (__DATA,__const) external __ZTV37com_digidesign_IOMotorolaPrestoDevice
+000000000001d560 (__DATA,__const) external __ZTVN36com_digidesign_IOGershwinIIPLXDevice9MetaClassE
+000000000001d660 (__DATA,__const) external __ZTV36com_digidesign_IOGershwinIIPLXDevice
+000000000001df40 (__DATA,__const) external __ZTVN37com_digidesign_IOGershwinIIFarmDevice9MetaClassE
+000000000001e040 (__DATA,__const) external __ZTV37com_digidesign_IOGershwinIIFarmDevice
+000000000001e940 (__DATA,__const) external __ZTVN39com_digidesign_IOGershwinIIEngineDevice9MetaClassE
+000000000001ea40 (__DATA,__const) external __ZTV39com_digidesign_IOGershwinIIEngineDevice
+000000000001f340 (__DATA,__const) external __ZTVN35com_digidesign_IOGershwinFarmDevice9MetaClassE
+000000000001f440 (__DATA,__const) external __ZTV35com_digidesign_IOGershwinFarmDevice
+000000000001fd20 (__DATA,__const) external __ZTVN37com_digidesign_IOGershwinEngineDevice9MetaClassE
+000000000001fe20 (__DATA,__const) external __ZTV37com_digidesign_IOGershwinEngineDevice
+0000000000020700 (__DATA,__const) external __ZTVN31com_digidesign_IOGershwinDevice9MetaClassE
+0000000000020800 (__DATA,__const) external __ZTV31com_digidesign_IOGershwinDevice
+00000000000210e0 (__DATA,__const) external __ZTVN29com_digidesign_IOPrestoDevice9MetaClassE
+00000000000211e0 (__DATA,__const) external __ZTV29com_digidesign_IOPrestoDevice
+0000000000021ac0 (__DATA,__const) external __ZN40com_digidesign_IODigiInterruptController9metaClassE
+0000000000021ac8 (__DATA,__const) external __ZN40com_digidesign_IODigiInterruptController10superClassE
+0000000000021ae0 (__DATA,__const) external __ZTVN40com_digidesign_IODigiInterruptController9MetaClassE
+0000000000021be0 (__DATA,__const) external __ZTV40com_digidesign_IODigiInterruptController
+0000000000022540 (__DATA,__const) external __ZN32com_digidesign_DigidesignGeneral9metaClassE
+0000000000022548 (__DATA,__const) external __ZN32com_digidesign_DigidesignGeneral10superClassE
+0000000000022550 (__DATA,__const) external __ZN36com_digidesign_DigiGeneralUserClient9metaClassE
+0000000000022558 (__DATA,__const) external __ZN36com_digidesign_DigiGeneralUserClient10superClassE
+0000000000022560 (__DATA,__const) external __ZTVN36com_digidesign_DigiGeneralUserClient9MetaClassE
+0000000000022660 (__DATA,__const) external __ZTV36com_digidesign_DigiGeneralUserClient
+0000000000022fe0 (__DATA,__const) external __ZTVN32com_digidesign_DigidesignGeneral9MetaClassE
+00000000000230e0 (__DATA,__const) external __ZTV32com_digidesign_DigidesignGeneral
+0000000000023960 (__DATA,__const) external __ZN28com_digidesign_IOMandyDevice9metaClassE
+0000000000023968 (__DATA,__const) external __ZN28com_digidesign_IOMandyDevice10superClassE
+0000000000023980 (__DATA,__const) external __ZTVN28com_digidesign_IOMandyDevice9MetaClassE
+0000000000023a80 (__DATA,__const) external __ZTV28com_digidesign_IOMandyDevice
+0000000000024360 (__DATA,__const) external __ZN28com_digidesign_IOGreenDevice9metaClassE
+0000000000024368 (__DATA,__const) external __ZN28com_digidesign_IOGreenDevice10superClassE
+0000000000024380 (__DATA,__const) external __ZTVN28com_digidesign_IOGreenDevice9MetaClassE
+0000000000024480 (__DATA,__const) external __ZTV28com_digidesign_IOGreenDevice
+0000000000024d60 (__DATA,__const) non-external __ZTV34com_digidesign_OSIntegerDictionary
+0000000000024fe0 (__DATA,__const) external __ZTV17COSXKernelCPUTime
+00000000000250c0 (__DATA,__const) non-external __ZTV17IPSModule_CPUTime
+00000000000251a0 (__DATA,__const) external __ZN29com_digidesign_IOBerlinDevice9metaClassE
+00000000000251a8 (__DATA,__const) external __ZN29com_digidesign_IOBerlinDevice10superClassE
+00000000000251c0 (__DATA,__const) external __ZTVN29com_digidesign_IOBerlinDevice9MetaClassE
+00000000000252c0 (__DATA,__const) external __ZTV29com_digidesign_IOBerlinDevice
+0000000000025ba0 (__DATA,__const) external __ZTV10CTophatHal
+0000000000025ee0 (__DATA,__const) non-external __ZTV10ITophatHal
+0000000000026220 (__DATA,__const) external __ZTV8CRitzHal
+00000000000267c0 (__DATA,__const) non-external __ZTV8IRitzHal
+0000000000026dc0 (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice15m_InterruptLockE
+0000000000026dc8 (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice14gActiveDevicesE
+0000000000026dcc (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice26m_CurrentInterruptTypeBitsE
+0000000000026dd0 (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice19gIntThreadIsBlockedE
+0000000000026dd4 (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice17gExitIntThreadNowE
+0000000000026dd8 (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice10mxIntFiredE
+0000000000026ddc (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice10mxIntIsIntE
+0000000000026de0 (__DATA,__data) external __ZN33com_digidesign_IODigidesignDevice11mxIntNotIntE
+0000000000026e00 (__DATA,__data) non-external __ZL12gPowerStates
+0000000000026f80 (__DATA,__data) external __ZN23com_digidesign_DEC211523B04E
+0000000000026f88 (__DATA,__data) external __ZN23com_digidesign_DEC211523B05E
+0000000000026f90 (__DATA,__data) external __ZN23com_digidesign_DEC211523B1BE
+0000000000026f98 (__DATA,__data) external __ZN23com_digidesign_DEC211523B3EE
+0000000000026fa0 (__DATA,__data) external __ZN23com_digidesign_DEC211523B3FE
+0000000000026fa8 (__DATA,__data) external __ZN23com_digidesign_DEC211523B40E
+0000000000026fb0 (__DATA,__data) external __ZN23com_digidesign_DEC211523B43E
+0000000000026fc0 (__DATA,__data) external __ZN23com_digidesign_DEC211528ModBytesE
+0000000000027018 (__DATA,__data) external __ZN19com_digidesign_HiNT3B04E
+0000000000027020 (__DATA,__data) external __ZN19com_digidesign_HiNT3B05E
+0000000000027028 (__DATA,__data) external __ZN19com_digidesign_HiNT3B1BE
+0000000000027030 (__DATA,__data) external __ZN19com_digidesign_HiNT3B3EE
+0000000000027038 (__DATA,__data) external __ZN19com_digidesign_HiNT3B3FE
+0000000000027040 (__DATA,__data) external __ZN19com_digidesign_HiNT8ModBytesE
+0000000000027098 (__DATA,__data) external __ZN23com_digidesign_DEC211543B04E
+00000000000270a0 (__DATA,__data) external __ZN23com_digidesign_DEC211543B05E
+00000000000270a8 (__DATA,__data) external __ZN23com_digidesign_DEC211543B1BE
+00000000000270b0 (__DATA,__data) external __ZN23com_digidesign_DEC211543B3EE
+00000000000270b8 (__DATA,__data) external __ZN23com_digidesign_DEC211543B3FE
+00000000000270c0 (__DATA,__data) external __ZN23com_digidesign_DEC211543B40E
+00000000000270c8 (__DATA,__data) external __ZN23com_digidesign_DEC211543B43E
+00000000000270e0 (__DATA,__data) external __ZN23com_digidesign_DEC211548ModBytesE
+0000000000027138 (__DATA,__data) external __ZN7PLX81113B04E
+0000000000027140 (__DATA,__data) external __ZN7PLX81113B05E
+0000000000027148 (__DATA,__data) external __ZN7PLX81113B1BE
+0000000000027150 (__DATA,__data) external __ZN7PLX81113B3EE
+0000000000027158 (__DATA,__data) external __ZN7PLX81113B3FE
+0000000000027160 (__DATA,__data) external __ZN7PLX81118ModBytesE
+00000000000271b8 (__DATA,__data) non-external __ZZ26com_digidesign_RunningOnG5vE2g5
+00000000000271c0 (__DATA,__data) external __ZN31com_digidesign_IODigiUserClient12nAttachCountE
+00000000000271c8 (__DATA,__data) external __ZN31com_digidesign_IODigiUserClient10gDeviceSetE
+00000000000271d0 (__DATA,__data) external __ZN31com_digidesign_IODigiUserClient10gBridgeSetE
+00000000000271d8 (__DATA,__data) external __ZN40com_digidesign_IODigiInterruptController28kDigiInterruptControllerNameE
+00000000000271e0 (__DATA,__data) external __ZN40com_digidesign_IODigiInterruptController9gIntFiredE
+00000000000271e4 (__DATA,__data) external __ZN40com_digidesign_IODigiInterruptController14gIntNotHandledE
+00000000000271e8 (__DATA,__data) external __ZN32com_digidesign_DigidesignGeneral12sStatServiceE
+00000000000271f0 (__DATA,__data) external __ZN34com_digidesign_CSemaphoreInterface15sSharedInstanceE
+00000000000271f8 (__DATA,__data) external _com_digidesign_gMaps
+00000000000271fc (__DATA,__data) external _com_digidesign_gUnMaps
+0000000000027200 (__DATA,__data) external _gPSCPUTime
+0000000000027220 (__DATA,__data) external _lock
+0000000000027240 (__DATA,__data) external _callQueue
+0000000000027640 (__DATA,__data) external _callQueueRead
+0000000000027644 (__DATA,__data) external _callQueueWrite
+0000000000027648 (__DATA,__data) external _runThread
+0000000000027660 (__DATA,__data) external _kmod_info
+0000000000027728 (__DATA,__data) non-external __realmain
+0000000000027730 (__DATA,__data) non-external __antimain
+0000000000027738 (__DATA,__data) non-external __kext_apple_cc
+0000000000027800 (__DATA,__common) external __ZN27com_digidesign_IoctlHandler15m_IOMethodTableE
+0000000000027f40 (__DATA,__common) external __ZN33com_digidesign_IODigidesignDevice10gMetaClassE
+0000000000027f68 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GET_DAL_VERSIONHandler
+0000000000027f69 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GET_DEVICE_COUNTHandler
+0000000000027f6a (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GET_DEVICE_COUNT_DEPRECATEDHandler
+0000000000027f6b (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GET_DEVICE_INFOHandler
+0000000000027f6c (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GET_ONE_DEVICE_INFOHandler
+0000000000027f6d (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_RESET_DEVICEHandler
+0000000000027f6e (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_FLUSH_INTERRUPTSHandler
+0000000000027f6f (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_EXCHANGE_DEVICE_INTERRUPT_REFDATAHandler
+0000000000027f70 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GET_GERSHWIN_CONTROLHandler
+0000000000027f71 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_SET_GERSHWIN_CONTROLHandler
+0000000000027f72 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_IGNORE_INTERRUPTSHandler
+0000000000027f73 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_ALLOW_INTERRUPTSHandler
+0000000000027f74 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GREEN_SETNUMAUDIOINTERRUPTSPERREFLECTIONHandler
+0000000000027f75 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GREEN_RESETINTERRUPTSCOUNTHandler
+0000000000027f76 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GREEN_SETWAKEUPTIMEHandler
+0000000000027f77 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GREEN_RESETWAKEUPHandler
+0000000000027f78 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_SET_NUM_AUDIO_INTERRUPTS_PER_REFLECTIONHandler
+0000000000027f79 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_RESET_INTERRUPTS_COUNTHandler
+0000000000027f7a (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_SET_WAKEUP_TIMEHandler
+0000000000027f7b (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_RESET_WAKEUPHandler
+0000000000027f80 (__DATA,__common) external __ZN27com_digidesign_IOOnyxDevice10gMetaClassE
+0000000000027fc0 (__DATA,__common) external __ZN32com_digidesign_IOPCIBridgeDevice10gMetaClassE
+0000000000028000 (__DATA,__common) external __ZN37com_digidesign_IOGershwinBridgeDevice10gMetaClassE
+0000000000028040 (__DATA,__common) external __ZN45com_digidesign_IOGershwinBridgeDeviceDEC2115410gMetaClassE
+0000000000028080 (__DATA,__common) external __ZN47com_digidesign_IOGershwinBridgeDeviceDEC21154BE10gMetaClassE
+00000000000280c0 (__DATA,__common) external __ZN42com_digidesign_IOGershwinBridgeDeviceP815410gMetaClassE
+0000000000028100 (__DATA,__common) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB210gMetaClassE
+0000000000028140 (__DATA,__common) external __ZN44com_digidesign_IOGershwinBridgeDeviceHiNTHB410gMetaClassE
+0000000000028180 (__DATA,__common) external __ZN50com_digidesign_IOGershwinBridgeDevicePLXPCIExpress10gMetaClassE
+00000000000281c0 (__DATA,__common) external __ZN31com_digidesign_IODigiUserClient10gMetaClassE
+0000000000028200 (__DATA,__common) external __ZN29com_digidesign_IOPrestoDevice10gMetaClassE
+0000000000028240 (__DATA,__common) external __ZN31com_digidesign_IOGershwinDevice10gMetaClassE
+0000000000028280 (__DATA,__common) external __ZN37com_digidesign_IOGershwinEngineDevice10gMetaClassE
+00000000000282c0 (__DATA,__common) external __ZN35com_digidesign_IOGershwinFarmDevice10gMetaClassE
+0000000000028300 (__DATA,__common) external __ZN39com_digidesign_IOGershwinIIEngineDevice10gMetaClassE
+0000000000028340 (__DATA,__common) external __ZN37com_digidesign_IOGershwinIIFarmDevice10gMetaClassE
+0000000000028380 (__DATA,__common) external __ZN36com_digidesign_IOGershwinIIPLXDevice10gMetaClassE
+00000000000283c0 (__DATA,__common) external __ZN37com_digidesign_IOMotorolaPrestoDevice10gMetaClassE
+0000000000028400 (__DATA,__common) external __ZN40com_digidesign_IOGershwinIIIEngineDevice10gMetaClassE
+0000000000028440 (__DATA,__common) external __ZN38com_digidesign_IOGershwinIIIFarmDevice10gMetaClassE
+0000000000028480 (__DATA,__common) external __ZN37com_digidesign_IOGershwinIIIPLXDevice10gMetaClassE
+00000000000284c0 (__DATA,__common) external __ZN40com_digidesign_IODigiInterruptController10gMetaClassE
+0000000000028500 (__DATA,__common) external __ZN32com_digidesign_DigidesignGeneral10gMetaClassE
+0000000000028540 (__DATA,__common) external __ZN36com_digidesign_DigiGeneralUserClient10gMetaClassE
+0000000000028580 (__DATA,__common) external __ZN28com_digidesign_IOMandyDevice10gMetaClassE
+00000000000285c0 (__DATA,__common) external __ZN28com_digidesign_IOGreenDevice10gMetaClassE
+00000000000285e8 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GREEN_GETFPGAMINMAXVERSIONSHandler
+00000000000285e9 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GREEN_DEACTIVATEBALANCEIMAGEHandler
+00000000000285f0 (__DATA,__common) external _com_digidesign_gMemoryCache
+00000000000285f8 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_MAP_MEMORYHandler
+00000000000285f9 (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_UNMAP_MEMORYHandler
+00000000000285fa (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_ALLOC_CONTIGUOUS_MEMORYHandler
+00000000000285fb (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_FREE_CONTIGUOUS_MEMORYHandler
+00000000000285fc (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_GET_CONTIG_MEM_AVAILABLEHandler
+00000000000285fd (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_ALLOC_MEMORY_CACHEHandler
+00000000000285fe (__DATA,__common) external __com_digidesign_IOMethod_IOCTL_FREE_MEMORY_CACHEHandler
+0000000000028600 (__DATA,__common) external __ZN29com_digidesign_IOBerlinDevice10gMetaClassE
+0000000000028628 (__DATA,__common) external _callThread
+0000000000028630 (__DATA,__bss) non-external __ZL21gContigMemoryRequired
+0000000000028634 (__DATA,__bss) non-external __ZL21gLimitEngineBandwidth
+0000000000028638 (__DATA,__bss) non-external __ZL13gWaitAsserted
+0000000000028640 (__DATA,__bss) non-external __ZZN33com_digidesign_IODigidesignDevice16GetNextInterruptEP8TISRDataS1_yPyE17cpuTimeAfterBlock
+0000000000028648 (__DATA,__bss) non-external __ZL5gLock
+0000000000028650 (__DATA,__bss) non-external __ZL15gUserClientTask
+0000000000028658 (__DATA,__bss) non-external __ZL16gClientIsClosing
+0000000000028660 (__DATA,__bss) non-external __ZL13gContigMemSet
+0000000000028668 (__DATA,__bss) non-external __ZZL20GetMappingDictionaryP4taskE18pMappingDictionary
+0000000000028670 (__DATA,__bss) non-external __ZL12gCurMemUsage
+0000000000028674 (__DATA,__bss) non-external __ZL17gMemHighWaterMark
+0000000000028678 (__DATA,__bss) non-external __ZL17gOSXKernelCPUTime
