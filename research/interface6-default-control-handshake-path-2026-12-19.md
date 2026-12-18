@@ -15,7 +15,7 @@ Apple documents two relevant APIs:
 - `IOUSBHostInterface` inherits `sendDeviceRequest:data:bytesTransferred:completionTimeout:error:` from `IOUSBHostObject`. This sends a synchronous request on the device's default control endpoint.
 - The legacy `IOUSBInterfaceInterface182` and later interfaces expose `ControlRequestTO`. Apple specifies that `pipeRef = 0` selects the default device control pipe. The current service uses `IOUSBInterfaceInterface500`, so this method family is available on the retained interface-6 handle.
 
-The second route is particularly attractive because the existing service already opens interface 6 ordinarily. It may be possible to issue the vendor request through `ControlRequestTO(interface6, pipeRef=0, ...)` without calling `USBDeviceOpen()` at all. This is a control transfer on endpoint zero, not an endpoint transfer on interface 6's interrupt or bulk pipes.
+The second route is particularly attractive because the existing service already opens interface 6 ordinarily. It may be possible to issue the vendor request through `ControlRequestTO(interface6, pipeRef=0, ...)` without calling `USBDeviceOpen()` at all. This is a control transfer on endpoint zero, not an endpoint transfer on interface 6's interrupt or bulk pipes. Apple's documentation notes that a standard request which changes device state requires the device to be open; the Mbox request is vendor-specific rather than a standard USB request, so that specific rule does not itself establish a need for `USBDeviceOpen()`. It also does not guarantee that the vendor request is harmless.
 
 ## Candidate one-shot request
 
