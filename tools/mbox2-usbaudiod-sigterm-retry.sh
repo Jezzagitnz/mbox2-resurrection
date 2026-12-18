@@ -71,19 +71,25 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 ' "$OUT/usb-devices-before.txt" || {
   echo "Standard Mbox 2 (0x0DBA:0x3000, product Mbox 2) not positively identified; no signal sent." >&2; exit 2;
 }
-/usr/sbin/ioreg -p IOService -r -c IOUSBHostDevice -l -w0 >"$OUT/ownership-before.txt" 2>&1
+# IOUSBHostInterface records carry UsbExclusiveOwner; the parent
+# IOUSBHostDevice record does not. Match interface records to the exact Mbox
+# by their registry path (Mbox 2@...) and require usbaudiod ownership there.
+ /usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-before.txt" 2>&1
 /usr/bin/awk '
-  /^\+-o / { if (record != "" && owned(record)) found=1; record=$0; next }
+  /^\+-o / {
+    if (record != "" && owned(record)) found=1
+    record=$0
+    next
+  }
   { record = record "\n" $0 }
   function owned(s) {
-    return index(s, "idVendor") && index(s, "3514") &&
-           index(s, "idProduct") && index(s, "12288") &&
-           index(s, "USB Product Name") && index(s, "Mbox 2") &&
+    return index(s, "Mbox 2@") &&
+           index(s, "UsbExclusiveOwner") &&
            index(s, "usbaudiod")
   }
   END { if (record != "" && owned(record)) found=1; exit(found ? 0 : 1) }
 ' "$OUT/ownership-before.txt" || {
-  echo "No usbaudiod owner found beneath the exact Mbox 2 registry entry; no signal sent." >&2; exit 2;
+  echo "No usbaudiod-owned IOUSBHostInterface found for the Mbox 2 registry entry; no signal sent." >&2; exit 2;
 }
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-before.txt"
 /bin/launchctl print "$LABEL" >"$OUT/launchd-before.txt" 2>&1
