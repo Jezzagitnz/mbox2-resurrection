@@ -108,9 +108,11 @@ static UInt32 count(AudioDeviceID d, AudioObjectPropertyScope scope) {
 static UInt32 channels(AudioDeviceID d, AudioObjectPropertyScope scope) {
     AudioObjectPropertyAddress a={kAudioDevicePropertyStreamConfiguration,scope,kAudioObjectPropertyElementMain};
     UInt32 bytes=0; if(AudioObjectGetPropertyDataSize(d,&a,0,nullptr,&bytes)!=noErr || !bytes) return 0;
-    std::vector<unsigned char> mem(bytes);
-    if(AudioObjectGetPropertyData(d,&a,0,nullptr,&bytes,mem.data())!=noErr) return 0;
-    auto* list=(AudioBufferList*)mem.data(); UInt32 total=0;
+    // AudioBufferList requires normal object alignment; byte-vector storage
+    // does not promise that alignment. uint64_t storage is suitably aligned.
+    std::vector<uint64_t> storage((bytes + sizeof(uint64_t) - 1) / sizeof(uint64_t));
+    if(AudioObjectGetPropertyData(d,&a,0,nullptr,&bytes,storage.data())!=noErr) return 0;
+    auto* list=reinterpret_cast<AudioBufferList*>(storage.data()); UInt32 total=0;
     for(UInt32 i=0;i<list->mNumberBuffers;i++) total+=list->mBuffers[i].mNumberChannels;
     return total;
 }
