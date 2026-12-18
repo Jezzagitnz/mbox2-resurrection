@@ -896,3 +896,60 @@ This is a genuine Apple Silicon/current-SDK compilation result, not just a sourc
 5. Record LED state, log messages, and exact hardware revision independently.
 
 The last four steps require an approved HAL load and/or active audio I/O. Do not install the upstream package or run its helper to achieve this: that path evicts `usbaudiod` and restarts Core Audio. The current build PASS is not permission to perform those operations.
+
+
+## 3.16 Fail-closed MboxDIY diagnostic implementation — in CI (18 December 2026)
+
+A separate working branch, `mboxdiy-safe-diagnostics`, has been created from
+`mbox2-matt-integration`. The pinned upstream submodule and original source
+remain unchanged. The derived-source generator is
+`tools/mboxdiy-validation/make-safe-variant.py`.
+
+The generated diagnostic source changes the upstream startup policy:
+
+- USB startup is disabled by default at compile time
+  (`MBOXDIY_ENABLE_USB=0`). The default bundle does not enumerate, open, poll,
+  configure or stream to a USB device.
+- If separately enabled for a future approved test, startup makes one READY
+  request and requires a successful IOReturn, all 18 bytes transferred, and
+  response byte 0 equal to 0x02. No repeated poll loop.
+- It removes the configuration reset and all interface-open retry/wait logic.
+  Capture interface 4 and playback interface 2 are each attempted once using
+  ordinary opens. An ownership conflict is logged and causes immediate
+  cleanup/abort; no waiting for or evicting `usbaudiod`.
+- It contains no seize fallback, no service termination, and no re-enumeration.
+- USB control request logs include the request tuple, requested and transferred
+  byte counts, and exact IOReturn. Startup messages identify the failed stage.
+- If one interface opens and the other fails, the opened handle is closed and
+  released before returning.
+
+The build-only validation script now generates and compiles both the original
+upstream bundle and the separate safe diagnostic bundle. The offline test suite
+also inspects the generated source for the default-off guard, single READY
+request, one-shot interface attempts, and absence of configuration reset,
+unbounded wait, seize and service termination.
+
+GitHub Actions push run [#15](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234407489)
+was queued after the implementation commits. Its result must be checked before
+calling the derived source build-validated. The user has already successfully
+built the original upstream source locally; that earlier result does not
+validate this new derived variant.
+
+**No hardware operation has been performed or authorised.** The Mbox does not
+need to be connected for this source transformation, tests or compilation.
+Do not enable `MBOXDIY_ENABLE_USB`, install/load either bundle, run the
+diagnostic USB path, or start audio I/O until a separate operation plan is
+reviewed and explicitly approved.
+
+### Remaining implementation questions
+
+1. Check CI for Python transformation, source-contract and arm64 compile
+   failures; fix those before asking the user to run another local build.
+2. Review the generated C source and confirm the default-off guard is compiled
+   into the produced bundle, not merely present in the source.
+3. Assess whether a separate user-space USB process plus shared-memory HAL is
+   preferable to the upstream direct-USB-in-coreaudiod design. The present
+   diagnostic variant is a guarded reference, not the target architecture.
+4. Preserve the full project requirements: 4-channel capture (including
+   S/PDIF) and 2-channel playback, 24-bit capture, no SIP changes, no seize,
+   no `usbaudiod` eviction, and no DriverKit/dext dependency.
