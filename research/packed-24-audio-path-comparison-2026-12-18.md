@@ -133,3 +133,47 @@ The existing public function-reference packet includes the relevant symbol names
 **Not yet confirmed:** the exact original Digidesign alt-3 USB sample representation, the actual AdaptiveRead conversion routine, the actual AsyncWrite conversion routine, and the per-channel byte ordering of the four-input alt-3 stream.
 
 No hardware operations or USB requests were performed for this analysis.
+
+
+## 7. Original default alt-3 wire endianness and conversion are now confirmed
+
+The full archived disassembly is available in `research/mavericks-deep-reference-20261216T235004Z/mbox2-deep-reference-20261216T235004Z.tar.gz`. The relevant methods were recovered from `main-disassembly.txt`.
+
+### EndianType mapping
+
+`MaudioShDrRayUsbInterfaceService::CreateAudioInterface(InterfaceType, EndianType, SampleBuffer)` constructs the concrete interface class and places the `EndianType` argument into `InitStruct` at offset +8. The base `MaudioShDrRayUsbInterface::initWithStruct()` copies that field to object offset `0x90`.
+
+Both active default-profile converters test that object field:
+- value 1 selects little-endian conversion;
+- any other value selects big-endian conversion.
+
+The decoded default `kAltInfo` entries have `EndianType=0` for interfaces 2, 4 and 5. Therefore the original default alt-3 profile selects big-endian conversion for both playback and capture.
+
+### Playback conversion
+
+`AsyncWrite::TransferAudioPerform(float*, unsigned int, unsigned int)`:
+- checks the configured sample bit depth;
+- for 24-bit samples and `EndianType=0`, calls `_ClipFloat32ToSInt24BE`;
+- copies the resulting packed bytes into the USB output buffer.
+
+This is the direct original-driver proof that default alt-3 playback is signed, packed 24-bit big-endian PCM.
+
+### Capture conversion
+
+`AdaptiveRead::TransferAudio(float*, unsigned int, unsigned int)`:
+- uses the same `EndianType` selector;
+- for 24-bit samples and `EndianType=0`, calls `_ConvertSInt24BEToFloat32`.
+
+The helper reads three bytes per sample, sign-extends the 24-bit value, and divides by 8388608.0 to produce float32. `AdaptiveRead::CopyInputFrames()` first copies completed USB payload bytes into the sample ring without byte swapping or widening. Conversion occurs when `TransferAudio()` serves samples to the engine.
+
+### Comparison with MboxDIY
+
+MboxDIY capture uses the same three-byte big-endian sign extension and the same 1/8388608 scaling as the original driver.
+
+MboxDIY playback uses `lrintf(sample * 8388607.0f)`; the original Digidesign `ClipFloat32ToSInt24BE` helper uses its own clipping/rounding implementation and does not simply call MboxDIY's quantizer. Both produce packed S24_3BE, but they should not be assumed bit-identical for every float input.
+
+### First-priority conclusion
+
+The standard Mbox 2 default alt-3 profile is now **confirmed S24_3BE at the USB boundary** for both playback and both capture pairs. The packed-24 codec added to `protocol/include/mbox2/packed_s24_3be.h` is therefore the correct byte codec for the default profile, not merely an alt-2 experiment.
+
+The original driver uses float32 at its stream-engine boundary. The replacement does not have to reproduce that internal representation: keep the USB codec and the HAL/shared-memory representation as separate decisions. The user's request to defer unnecessary float conversion remains compatible with a packed-24 engine transport and a later, explicitly tested HAL boundary conversion.
