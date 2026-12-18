@@ -37,6 +37,10 @@ add_executable(mbox2_engine_boot_sequence_tests tests/engine_boot_sequence_tests
 target_link_libraries(mbox2_engine_boot_sequence_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_engine_boot_sequence_tests COMMAND mbox2_engine_boot_sequence_tests)
 
+add_executable(mbox2_boot_protocol_tests tests/boot_protocol_tests.cpp)
+target_link_libraries(mbox2_boot_protocol_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_boot_protocol_tests COMMAND mbox2_boot_protocol_tests)
+
 add_executable(mbox2_pcm_cadence_tests tests/pcm_cadence_tests.cpp)
 target_include_directories(mbox2_pcm_cadence_tests PRIVATE include)
 add_test(NAME mbox2_pcm_cadence_tests COMMAND mbox2_pcm_cadence_tests)
