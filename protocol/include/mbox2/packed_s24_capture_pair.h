@@ -24,6 +24,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#define MBOX2_CAPTURE_MAX_SAMPLE_FRAMES_PER_USB_PACKET 49
+
+static inline bool
+Mbox2PackedCaptureRingAtomicsAreLockFree(void) {
+    uint64_t probe = 0;
+    return __atomic_is_lock_free(sizeof(probe), &probe);
+}
+
 /* One shared read cursor is the invariant that keeps both pairs aligned. */
 typedef struct Mbox2PackedCapturePairState {
     uint32_t capacity_frames;
@@ -61,7 +69,8 @@ Mbox2PackedCapturePairInit(Mbox2PackedCapturePairState *pair,
                            uint32_t capacity,
                            uint64_t generation) {
     if (!pair || !interface4 || !interface5 || interface4 == interface5 ||
-        !Mbox2PackedCaptureCapacityIsValid(capacity)) {
+        !Mbox2PackedCaptureCapacityIsValid(capacity) ||
+        !Mbox2PackedCaptureRingAtomicsAreLockFree()) {
         return false;
     }
 
