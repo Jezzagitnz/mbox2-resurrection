@@ -4,7 +4,7 @@ PLIST="/System/Library/LaunchDaemons/com.apple.usbaudiod.plist"
 LABEL="system/com.apple.usbaudiod"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SOURCE="$ROOT/tools/mbox2-usbaudiod-interface-claim.cpp"
-MODE="\${1:---help}"
+MODE="${1:---help}"
 log() { printf '[%s] %s\n' "$(/bin/date '+%H:%M:%S')" "$*"; }
 service_pid() { /usr/bin/pgrep -x usbaudiod 2>/dev/null | /usr/bin/head -1 || true; }
 service_loaded() { /bin/launchctl print "$LABEL" >/dev/null 2>&1; }
