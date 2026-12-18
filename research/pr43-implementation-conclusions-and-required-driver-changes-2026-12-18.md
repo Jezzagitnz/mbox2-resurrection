@@ -223,3 +223,12 @@ The original `AsyncWrite::FinalizeBuffers` allocates 100 request buffers, 100 co
 The branch now records this geometry in `engine_boot_sequence.hpp` and implements `protocol/include/mbox2/async_write_request_pool.h`: 100 fixed slots, each holding one four-frame batch, with explicit FREE/COMPOSING/READY/SUBMITTED/COMPLETED/FAILED states, request IDs and stream generations, stale-completion rejection, short-frame detection and non-blocking pool exhaustion. The C11 request-pool test compiled with `-Wall -Wextra -Werror` and passed.
 
 This follows the original Mbox 2 request geometry rather than copying Matt's Eleven Rack high-speed request count or frames-per-request. The pool remains host-independent and is not yet connected to macOS USB submission/completion callbacks.
+
+
+## 15. AdaptiveRead packed capture ingestion added
+
+`packed_s24_capture_pair.h` now includes `Mbox2PackedCaptureRingPushIsochPacket()`. The helper accepts raw completed packet bytes plus the expected sample-frame count, copies packed S24_3BE data without conversion, zero-fills any short-transfer tail, records per-interface underruns and commits the entire expected packet atomically. A ring-full condition rejects the whole packet rather than inserting a partial range.
+
+The existing paired reader still gates on the minimum ready count across interfaces 4 and 5, preserving one shared sample-time cursor for all four capture channels. The expanded C11 capture-pair tests passed locally with `-Wall -Wextra -Werror`.
+
+This completes host-independent packet-to-ring ingestion, not the actual AdaptiveRead USB request/completion callback, timestamp handling or CoreAudio capture delivery.
