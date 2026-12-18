@@ -192,23 +192,32 @@ inline constexpr std::array<std::uint8_t, 3> kDefaultAlt3DataEndpointAddresses{{
 inline constexpr std::uint8_t kDefaultAlt3FeedbackEndpointAddress = 0x83;
 
 // USB Audio Class 1.0 full-speed explicit feedback profile. bRefresh=2
-// means a new feedback value every 2^2 = 4 ms. The three-byte value is
-// 10.14 fixed-point samples per 1 ms USB frame; at 48 kHz its nominal value
-// is 48 << 14 = 0x0C0000. The original driver's decoder still needs tracing.
+// means the feedback value is refreshed every 4 ms; the original driver
+// nevertheless polls the three-byte endpoint once per 1 ms USB frame.
+// The wire value is little-endian 10.14 samples per USB frame. The original
+// ProcessFeedbackData shifts it left two bits to a 10.16 scheduler value.
 struct ExplicitFeedbackProfile {
     std::uint8_t interfaceNumber;
     std::uint8_t endpointAddress;
     std::uint8_t payloadBytes;
     std::uint8_t refreshExponent;
     std::uint8_t refreshIntervalMilliseconds;
+    std::uint8_t pollIntervalMilliseconds;
+    std::uint8_t requestSlots;
     std::uint8_t integerBits;
     std::uint8_t fractionalBits;
-    std::uint32_t nominalFixedPointValue;
+    std::uint8_t schedulerFractionalBits;
+    SampleEndianType wireEndian;
+    std::uint32_t nominal10_14Value;
+    std::uint32_t nominal10_16Value;
 };
 
 inline constexpr ExplicitFeedbackProfile kDefaultAlt3Feedback{
-    2, 0x83, 3, 2, 4, 10, 14, 0x000C0000
+    2, 0x83, 3, 2, 4, 1, 25, 10, 14, 16,
+    SampleEndianType::littleEndian, 0x000C0000, 0x00300000
 };
+
+inline constexpr std::uint8_t kAsyncWriteFramesPerFrameList = 4;
 
 inline constexpr std::uint32_t kDefaultSampleRate = 48'000;
 inline constexpr std::uint8_t kDefaultClockSource = 0; // Internal
