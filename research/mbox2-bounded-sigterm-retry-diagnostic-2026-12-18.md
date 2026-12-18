@@ -2,7 +2,7 @@
 
 **Date:** 18 December 2026  
 **Branch:** `mboxdiy-sigterm-research`  
-**Status:** implementation prepared offline; no hardware test performed.
+**Status:** macOS CI build and static safety checks passed; no hardware test performed.
 
 ## Purpose
 
@@ -12,9 +12,9 @@ The previous `launchctl bootout` attempt is not reused. SIP rejected it with err
 
 ## Files
 
-- `tools/mbox2-usbaudiod-sigterm-claim.cpp`: performs ordinary `USBDeviceOpen`, then retries ordinary `USBInterfaceOpen` on interfaces 2 and 4. Uses `std::chrono::steady_clock` for the post-signal deadline. Every successful interface open is closed immediately. It writes a ready marker before the coordinator sends the signal and waits for a signal marker before measuring the five-second acquisition window.
+- `tools/mbox2-usbaudiod-sigterm-claim.cpp`: performs ordinary `USBDeviceOpen` once and keeps that device session open for the bounded run, then retries ordinary `USBInterfaceOpen` on interfaces 2 and 4. Uses `std::chrono::steady_clock` for the post-signal deadline. Every successful interface open is closed immediately; a close failure aborts the test and triggers cleanup. It writes a ready marker before the coordinator sends the signal and waits for a signal marker before measuring the five-second acquisition window.
 - `tools/mbox2-usbaudiod-sigterm-retry.sh`: checks the exact standard Mbox 2 VID/PID/product identity, one daemon PID, loaded/running launchd job, and a positive `usbaudiod` ownership observation. Builds the claimant before the service action. It requires an exact typed confirmation, starts a separate root watchdog, starts the claimant, revalidates the PID, and sends exactly one `SIGTERM` to that PID. It records the replacement PID, claimant result, process/launchd snapshots, and interface ownership before/after.
-- `.github/workflows/sigterm-retry-build.yml`: build-only macOS CI. No hardware actions.
+- `.github/workflows/sigterm-retry-build.yml`: build-only macOS CI. The CI run passed shell syntax, Apple-SDK C++ compilation with `-Wall -Wextra -Werror`, and static checks for prohibited USB/launchd calls. No hardware actions.
 
 ## Strict limits
 
