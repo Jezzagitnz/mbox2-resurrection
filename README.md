@@ -54,7 +54,7 @@ The production implementation will not require or recommend:
 - Forced USB device capture or device-seize fallbacks.
 - Permanently terminating or suppressing Apple's existing USB audio clients to take ownership.
 
-A separately documented, opt-in development experiment may briefly stop and restore Apple's `usbaudiod` launchd job to test whether ordinary interface opens become possible. This is a bounded diagnostic exception, not the production ownership strategy. It requires an independent recovery watchdog, explicit interactive confirmation, and verification that Apple's service returns. It must not edit or disable Apple's system plist. See [Bounded usbaudiod handover experiment](docs/bounded-usbaudiod-handover-experiment-2026-12-18.md).
+A separately documented, opt-in development diagnostic may send one `SIGTERM` to the verified `usbaudiod` PID while an ordinary interface claimant is already retrying. It relies on launchd to restart the service and uses a bounded recovery watchdog. This is a diagnostic exception, not the production ownership strategy; it requires explicit interactive confirmation and verification that Apple's service returns. The earlier `launchctl bootout` experiment was blocked by SIP and is abandoned. The SIGTERM diagnostic does not edit or disable Apple's system plist. See [bounded active-claimant SIGTERM diagnostic](research/mbox2-bounded-sigterm-retry-diagnostic-2026-12-18.md) and the [historical bootout experiment record](docs/bounded-usbaudiod-handover-experiment-2026-12-18.md).
 
 All interface acquisition in this experiment remains ordinary, non-seizing access. If an ordinary open fails, it is recorded as a failure; it must not escalate to capture or security reduction.
 
