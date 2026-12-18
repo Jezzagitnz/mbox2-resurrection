@@ -31,7 +31,7 @@ typedef struct Mbox2PackedS24StereoFrame {
     uint8_t bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME];
 } Mbox2PackedS24StereoFrame;
 
-/* Combined order is interface 4's pair first, then interface 5's pair. */
+/* Combined order: interface 4 = analogue inputs 1-2; interface 5 = S/PDIF inputs 3-4. */
 typedef struct Mbox2PackedS24QuadFrame {
     uint8_t bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_QUAD_FRAME];
 } Mbox2PackedS24QuadFrame;
