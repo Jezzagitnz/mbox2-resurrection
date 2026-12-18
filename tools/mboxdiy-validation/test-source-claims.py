@@ -5,14 +5,20 @@ These tests parse/transform source text only. They never execute driver code or
 communicate with a USB device.
 """
 from pathlib import Path
+import importlib.util
 import re
 import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = ROOT / "third_party" / "mbox2-macos-driver"
-sys.path.insert(0, str(ROOT / "tools" / "mboxdiy-validation"))
-from make_safe_variant import make_variant
+GENERATOR = ROOT / "tools" / "mboxdiy-validation" / "make-safe-variant.py"
+SPEC = importlib.util.spec_from_file_location("make_safe_variant", GENERATOR)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("Cannot load safe-variant generator")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+make_variant = MODULE.make_variant
 
 SOURCE = (UPSTREAM / "MboxDIY.c").read_text(encoding="utf-8")
 SAFE_SOURCE = make_variant(SOURCE)
