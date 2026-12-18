@@ -233,3 +233,26 @@ The companion `DigidesignMbox2Boot.kext` handler for `MessageId == 3` dispatches
 **Not established:** firmware upload, a firmware image, LED control, the normal-mode `RayUserClientDevice` initialisation sequence, or any safe modern-macOS equivalent. Do not replay this legacy re-enumeration operation on modern macOS; it is static historical evidence, not a proposed implementation.
 
 **Collection scope:** read-only static inspection only. No Mbox 2 connection, USB request, interface open, reset, reconfiguration, kext operation, or hardware test was performed.
+
+
+## 10. 18 December late-session metadata confirmation — user-client type encodings
+
+A further read-only Mavericks command reprinted the existing Objective-C metadata and the complete `__OBJC,__message_refs` table. It did not include new caller disassembly, so it does not close the remaining normal-path call-site questions. It does, however, confirm the following Objective-C method type encodings:
+
+| Method | Implementation | Objective-C type encoding |
+|---|---:|---|
+| `SetPreferenceData:` | `0x4bf3` | `i12@0:4^{PreferenceData=CC}8` |
+| `GetPreferenceData:` | `0x4c62` | `i12@0:4^{PreferenceData=CC}8` |
+| `SetData:::` | `0x4cd1` | `i20@0:4I8^v12L16` |
+| `GetData::::::::` | `0x4d35` | `i40@0:4I8^v12^I16L20L24L28L32L36` |
+
+The preference wrappers' kernel external-method selectors remain `0x3ea` (set) and `0x3e9` (get), as already documented in the 17 December preference-exchange note. The generic `SetData` and `GetData` wrappers pass caller-supplied selectors and buffers; their method signatures alone do not reveal the values or structures used by the normal device path.
+
+The metadata also confirms that `RayConfigurableDevice` has methods `FindConfigurationDriver` (`0x497d`) and `GetFirmwareVersion:` (`0x4ae5`), in addition to its message construction/delivery methods. These are useful static-tracing targets, but their presence does not prove they are called during normal arrival or that they perform firmware transfer.
+
+### Evidence boundary and next action
+
+- The selector table and method metadata are confirmed; the latest command did not show any cross-reference/caller instructions.
+- The normal branch is still proven only through `Connect::` followed by `LoadPreferences` and `SetPreferences:`.
+- Next static task remains Phase C: trace callers of the user-client wrappers and `RayConfigurableDevice` methods, then identify the kernel-side `RayUserClientDevice` service implementation and its external-method dispatch.
+- No Mbox connection, USB request, interface open, reset, or reconfiguration was involved. The Mbox is not required for this analysis.
