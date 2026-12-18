@@ -193,7 +193,7 @@ final class Mbox2USBService {
                 0x0001,
                 1,
                 buffer.baseAddress,
-                1000,       // No-data timeout, milliseconds
+                300,        // No-data timeout, milliseconds
                 1000,       // Completion timeout, milliseconds
                 &transferred
             )
