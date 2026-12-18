@@ -197,3 +197,39 @@ The current code's manual one-byte/wIndex-1 handshake method and MboxDIY's autom
 ## Apple Silicon build validation result
 
 The pinned upstream source was compiled by GitHub Actions on a `macos-26` Apple Silicon runner using Xcode 26.6 / macOS 26.5 SDK. All 10 offline source-contract tests passed; the original HAL bundle compiled as arm64, its Info.plist and ad-hoc signature validated, and the three HAL test utilities compiled as arm64. The workflow did not install/load the bundle or access USB hardware. Run details: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50223654104. This confirms source/build compatibility with the current Apple Silicon SDK, not actual Mbox hardware operation.
+
+
+## Fail-closed diagnostic derivative (18 December 2026)
+
+The project has now added a derived-source generator at
+`tools/mboxdiy-validation/make-safe-variant.py` on the separate
+`mboxdiy-safe-diagnostics` branch. The MIT upstream submodule remains pinned
+and unmodified.
+
+The generator replaces the upstream startup sequence with a fail-closed
+sequence and inserts a compile-time USB-disabled default:
+
+- Default build uses `MBOXDIY_ENABLE_USB=0`; startup returns before device
+  discovery or any USB operation.
+- The opt-in path is bounded: one READY request, full 18-byte transfer
+  required, response byte 0 must be 0x02, and each required interface gets one
+  ordinary open attempt.
+- It does not call `SetConfiguration`, retry interface opens, wait for
+  `usbaudiod`, use seize, terminate the service, or re-enumerate the device.
+- A partial interface-open success is cleaned up by closing and releasing the
+  handle obtained by that attempt.
+- Control-request diagnostics report the setup tuple, requested and
+  transferred byte counts, and IOReturn. Startup logs label device-open,
+  READY and interface-open stages.
+
+The build script compiles the original upstream bundle and this distinct
+default-off diagnostic bundle. The offline source tests inspect the generated
+variant. CI run
+[50234407489](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234407489)
+was queued at the time this audit update was written; do not describe the
+variant as build-validated until that run completes successfully.
+
+This derivative is not yet a hardware test driver and does not demonstrate
+that MboxDIY's READY request, interface topology or streaming works on this
+Mac. It deliberately avoids the upstream configuration reset and ownership
+wait workaround. No hardware operation has been performed or authorised.
