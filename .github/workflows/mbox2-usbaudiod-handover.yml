@@ -1,0 +1,20 @@
+name: Mbox 2 usbaudiod handover diagnostic
+
+on:
+  push:
+    branches: [mboxdiy-usbaudiod-handover]
+  pull_request:
+    paths:
+      - "tools/mbox2-usbaudiod-handover.sh"
+      - "tools/tests/test_usbaudiod_handover.py"
+      - ".github/workflows/mbox2-usbaudiod-handover.yml"
+
+jobs:
+  validate:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Bash syntax
+        run: bash -n tools/mbox2-usbaudiod-handover.sh
+      - name: Check safety contract
+        run: python3 tools/tests/test_usbaudiod_handover.py
