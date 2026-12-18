@@ -18,7 +18,6 @@ add_test(NAME mbox2_transport_abi_tests COMMAND mbox2_transport_abi_tests)
 add_executable(mbox2_transport_abi_c_test tests/transport_abi_c_compatibility_test.c)
 target_include_directories(mbox2_transport_abi_c_test PRIVATE include)
 set_target_properties(mbox2_transport_abi_c_test PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
-
 add_test(NAME mbox2_transport_abi_c_test COMMAND mbox2_transport_abi_c_test)
 
 add_executable(mbox2_capture_ring_tests tests/capture_ring_tests.cpp)
@@ -60,6 +59,14 @@ add_test(NAME mbox2_capture_pair_sync_tests COMMAND mbox2_capture_pair_sync_test
 add_executable(mbox2_engine_lifecycle_tests tests/engine_lifecycle_tests.cpp)
 target_link_libraries(mbox2_engine_lifecycle_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_engine_lifecycle_tests COMMAND mbox2_engine_lifecycle_tests)
+
+add_executable(mbox2_capture_ring_24_tests tests/capture_ring_24_tests.cpp)
+target_link_libraries(mbox2_capture_ring_24_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_capture_ring_24_tests COMMAND mbox2_capture_ring_24_tests)
+
+add_executable(mbox2_playback_ring_24_tests tests/playback_ring_24_tests.cpp)
+target_link_libraries(mbox2_playback_ring_24_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_playback_ring_24_tests COMMAND mbox2_playback_ring_24_tests)
 
 find_package(Threads REQUIRED)
 
