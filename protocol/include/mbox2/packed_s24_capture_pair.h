@@ -1,0 +1,213 @@
+#pragma once
+
+/*
+ * Engine-private packed S24_3BE capture rings for the two Mbox 2 input pairs.
+ *
+ * Each ring is single-producer/single-consumer. The pair reader consumes the
+ * same absolute sample-frame range from interface 4 and interface 5, and
+ * publishes both read counters together after copying the paired frames.
+ *
+ * This is not the float32 transport ABI. It keeps USB capture bytes packed
+ * until a later, separately chosen HAL/shared-memory boundary.
+ */
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#define MBOX2_PACKED_CAPTURE_BYTES_PER_CHANNEL_FRAME 3
+#define MBOX2_PACKED_CAPTURE_CHANNELS_PER_INTERFACE 2
+#define MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME 6
+#define MBOX2_PACKED_CAPTURE_BYTES_PER_QUAD_FRAME 12
+
+typedef struct Mbox2PackedS24StereoFrame {
+    uint8_t bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME];
+} Mbox2PackedS24StereoFrame;
+
+/* Combined order is interface 4's pair first, then interface 5's pair. */
+typedef struct Mbox2PackedS24QuadFrame {
+    uint8_t bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_QUAD_FRAME];
+} Mbox2PackedS24QuadFrame;
+
+typedef struct Mbox2PackedCaptureRingState {
+    uint32_t capacity_frames;
+    uint32_t reserved;
+    uint64_t generation;
+    uint64_t write_frame;
+    uint64_t read_frame;
+    uint64_t overrun_events;
+} Mbox2PackedCaptureRingState;
+
+typedef enum Mbox2PackedCaptureResult {
+    MBOX2_PACKED_CAPTURE_OK = 0,
+    MBOX2_PACKED_CAPTURE_NOT_READY = 1,
+    MBOX2_PACKED_CAPTURE_FULL = 2,
+    MBOX2_PACKED_CAPTURE_STALE_GENERATION = 3,
+    MBOX2_PACKED_CAPTURE_INVALID = 4,
+    MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED = 5
+} Mbox2PackedCaptureResult;
+
+static inline bool
+Mbox2PackedCaptureCapacityIsValid(uint32_t capacity) {
+    return capacity >= 2 && (capacity & (capacity - 1)) == 0;
+}
+
+/* Initialise only while the producer and consumer are quiesced. */
+static inline bool
+Mbox2PackedCaptureRingInit(Mbox2PackedCaptureRingState *state,
+                           uint32_t capacity,
+                           uint64_t generation) {
+    if (!state || !Mbox2PackedCaptureCapacityIsValid(capacity)) {
+        return false;
+    }
+
+    state->capacity_frames = capacity;
+    state->reserved = 0;
+    __atomic_store_n(&state->generation, generation, __ATOMIC_RELAXED);
+    __atomic_store_n(&state->write_frame, UINT64_C(0), __ATOMIC_RELAXED);
+    __atomic_store_n(&state->read_frame, UINT64_C(0), __ATOMIC_RELAXED);
+    __atomic_store_n(&state->overrun_events, UINT64_C(0), __ATOMIC_RELAXED);
+    return true;
+}
+
+static inline Mbox2PackedCaptureResult
+Mbox2PackedCaptureRingPush(Mbox2PackedCaptureRingState *state,
+                           Mbox2PackedS24StereoFrame *slots,
+                           const Mbox2PackedS24StereoFrame *frame,
+                           uint64_t expected_generation) {
+    if (!state || !slots || !frame ||
+        !Mbox2PackedCaptureCapacityIsValid(state->capacity_frames)) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+    if (__atomic_load_n(&state->generation, __ATOMIC_ACQUIRE) !=
+        expected_generation) {
+        return MBOX2_PACKED_CAPTURE_STALE_GENERATION;
+    }
+
+    const uint64_t write =
+        __atomic_load_n(&state->write_frame, __ATOMIC_RELAXED);
+    const uint64_t read =
+        __atomic_load_n(&state->read_frame, __ATOMIC_ACQUIRE);
+    if (write < read) {
+        return MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED;
+    }
+
+    const uint64_t used = write - read;
+    if (used > state->capacity_frames) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+    if (used == state->capacity_frames) {
+        __atomic_fetch_add(&state->overrun_events, UINT64_C(1),
+                           __ATOMIC_RELAXED);
+        return MBOX2_PACKED_CAPTURE_FULL;
+    }
+    if (write == UINT64_MAX) {
+        return MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED;
+    }
+
+    slots[write & (state->capacity_frames - 1)] = *frame;
+    __atomic_store_n(&state->write_frame, write + 1, __ATOMIC_RELEASE);
+    return MBOX2_PACKED_CAPTURE_OK;
+}
+
+static inline Mbox2PackedCaptureResult
+Mbox2PackedCapturePairReadyFrames(
+    const Mbox2PackedCaptureRingState *interface4,
+    const Mbox2PackedCaptureRingState *interface5,
+    uint64_t expected_generation,
+    uint64_t *ready_frames) {
+    if (!interface4 || !interface5 || !ready_frames ||
+        !Mbox2PackedCaptureCapacityIsValid(interface4->capacity_frames) ||
+        !Mbox2PackedCaptureCapacityIsValid(interface5->capacity_frames)) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+    if (__atomic_load_n(&interface4->generation, __ATOMIC_ACQUIRE) !=
+            expected_generation ||
+        __atomic_load_n(&interface5->generation, __ATOMIC_ACQUIRE) !=
+            expected_generation) {
+        return MBOX2_PACKED_CAPTURE_STALE_GENERATION;
+    }
+
+    const uint64_t read4 =
+        __atomic_load_n(&interface4->read_frame, __ATOMIC_ACQUIRE);
+    const uint64_t read5 =
+        __atomic_load_n(&interface5->read_frame, __ATOMIC_ACQUIRE);
+    if (read4 != read5) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+
+    const uint64_t write4 =
+        __atomic_load_n(&interface4->write_frame, __ATOMIC_ACQUIRE);
+    const uint64_t write5 =
+        __atomic_load_n(&interface5->write_frame, __ATOMIC_ACQUIRE);
+    if (write4 < read4 || write5 < read5) {
+        return MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED;
+    }
+
+    const uint64_t available4 = write4 - read4;
+    const uint64_t available5 = write5 - read5;
+    if (available4 > interface4->capacity_frames ||
+        available5 > interface5->capacity_frames) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+
+    *ready_frames = available4 < available5 ? available4 : available5;
+    return MBOX2_PACKED_CAPTURE_OK;
+}
+
+/*
+ * Consume a common sample-frame range from both capture rings. The caller
+ * chooses frame_count no greater than PairReadyFrames(). Both read counters
+ * advance only after both channel pairs have been copied successfully.
+ */
+static inline Mbox2PackedCaptureResult
+Mbox2PackedCapturePairRead(
+    Mbox2PackedCaptureRingState *interface4,
+    const Mbox2PackedS24StereoFrame *slots4,
+    Mbox2PackedCaptureRingState *interface5,
+    const Mbox2PackedS24StereoFrame *slots5,
+    Mbox2PackedS24QuadFrame *output,
+    uint32_t frame_count,
+    uint64_t expected_generation) {
+    if (!interface4 || !slots4 || !interface5 || !slots5 ||
+        (!output && frame_count != 0)) {
+        return MBOX2_PACKED_CAPTURE_INVALID;
+    }
+
+    uint64_t ready = 0;
+    const Mbox2PackedCaptureResult status =
+        Mbox2PackedCapturePairReadyFrames(
+            interface4, interface5, expected_generation, &ready);
+    if (status != MBOX2_PACKED_CAPTURE_OK) {
+        return status;
+    }
+    if (frame_count > ready) {
+        return MBOX2_PACKED_CAPTURE_NOT_READY;
+    }
+    if (frame_count == 0) {
+        return MBOX2_PACKED_CAPTURE_OK;
+    }
+
+    const uint64_t read =
+        __atomic_load_n(&interface4->read_frame, __ATOMIC_RELAXED);
+    if (frame_count > UINT64_MAX - read) {
+        return MBOX2_PACKED_CAPTURE_COUNTER_EXHAUSTED;
+    }
+
+    const uint32_t mask4 = interface4->capacity_frames - 1;
+    const uint32_t mask5 = interface5->capacity_frames - 1;
+    for (uint32_t i = 0; i < frame_count; ++i) {
+        const uint64_t sample_frame = read + i;
+        const Mbox2PackedS24StereoFrame *a = &slots4[sample_frame & mask4];
+        const Mbox2PackedS24StereoFrame *b = &slots5[sample_frame & mask5];
+        memcpy(&output[i].bytes[0], a->bytes,
+               MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME);
+        memcpy(&output[i].bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME],
+               b->bytes, MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME);
+    }
+
+    const uint64_t next_read = read + frame_count;
+    __atomic_store_n(&interface4->read_frame, next_read, __ATOMIC_RELEASE);
+    __atomic_store_n(&interface5->read_frame, next_read, __ATOMIC_RELEASE);
+    return MBOX2_PACKED_CAPTURE_OK;
+}
