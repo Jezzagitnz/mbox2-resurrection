@@ -163,7 +163,7 @@ Mbox2AsyncWriteExternalRateNextSampleFrames(
     uint16_t *requestBytes) {
     if (!state || !sampleFrames || !requestBytes ||
         state->q16Carry >= MBOX2_FEEDBACK_Q16_ONE ||
-        state->thousandthsAccumulator >= 2000 ||
+        state->thousandthsAccumulator > UINT32_MAX - 2000 ||
         bytesPerSampleFrame == 0 ||
         !Mbox2FeedbackSampleRateFitsPacket(
             rate.whole, rate.fraction,
