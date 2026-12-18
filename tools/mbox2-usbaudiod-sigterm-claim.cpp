@@ -116,7 +116,7 @@ int main(int argc,char **argv) {
   if(!end||*end!='\\0'||seconds<1||seconds>20)return 64;
   const std::string logPath=out+"/claimant-events.log";
   const auto launch=Clock::now();
-  bool seen2=false,seen4=false,signalSeen=false,ready=false;
+  bool seen2=false,seen4=false,signalSeen=false;
   append(logPath,"claimant started; monotonic clock active");
   const auto warmDeadline=launch+std::chrono::seconds(3);
   while(Clock::now()<warmDeadline) {
@@ -124,7 +124,7 @@ int main(int argc,char **argv) {
     if(!ready){atomicWrite(out+"/CLAIMANT_READY","ready");ready=true;}
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
-  atomicWrite(out+"/CLAIMANT_READY","ready");\n  ready=true;\n  append(logPath,"pre-signal warm-up complete; waiting for SIGNAL_SENT marker");
+  atomicWrite(out+"/CLAIMANT_READY","ready");\n  append(logPath,"pre-signal warm-up complete; waiting for SIGNAL_SENT marker");
   const auto waitDeadline=Clock::now()+std::chrono::seconds(10);
   while(!signalSeen&&Clock::now()<waitDeadline) {
     std::ifstream marker(out+"/SIGNAL_SENT");
