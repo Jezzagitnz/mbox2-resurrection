@@ -21,6 +21,7 @@ int main(void) {
     Mbox2PackedPlaybackSlot slots[8] = {0};
     Mbox2PackedPlaybackFrame frame = {0};
 
+    assert(Mbox2PackedPlaybackRingAtomicsAreLockFree());
     assert(!Mbox2PackedPlaybackRingInit(&state, slots, 7, 3));
     assert(Mbox2PackedPlaybackRingInit(&state, slots, 8, 3));
 
@@ -65,8 +66,8 @@ int main(void) {
     assert(batch[1].sample_time == 7 && batch[1].samples.bytes[0] == 76);
     assert(batch[2].sample_time == 8 && batch[2].samples.bytes[0] == 180);
     assert(batch[3].sample_time == 9);
-    for (uint8_t byte : batch[3].samples.bytes) {
-        assert(byte == 0);
+    for (unsigned int i = 0; i < MBOX2_PACKED_S24_STEREO_FRAME_BYTES; ++i) {
+        assert(batch[3].samples.bytes[i] == 0);
     }
 
     assert(Mbox2PackedPlaybackRingRead(&state, slots, 8, 4, &frame) ==
