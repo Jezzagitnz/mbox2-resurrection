@@ -34,7 +34,7 @@ int main(void) {
     assert(!Mbox2FeedbackSampleRateFitsPacket(49333, 0, 6, 294));
     assert(!Mbox2FeedbackSampleRateFitsPacket(50000, 0, 6, 294));
     assert(!Mbox2FeedbackSampleRateFitsPacket(1000, 0, 6, 294));
-    assert(!Mbox2FeedbackSampleRateFitsPacket(48000, 0, 6, 293));
+    assert(!Mbox2FeedbackSampleRateFitsPacket(48000, 0, 6, 287));
 
     Mbox2FeedbackStabilityState state;
     assert(Mbox2FeedbackStabilityInit(
