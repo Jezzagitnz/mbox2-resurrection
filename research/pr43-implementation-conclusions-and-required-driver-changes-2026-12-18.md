@@ -188,3 +188,18 @@ The health contract keeps `streamsPublished` as a separate fact. It does not rep
 Exclusive device/interface access is a hard fault. There is no seize fallback. Transfer errors, capture overrun and sample-time regression are explicit health failures. The model is updated on a serialized engine/control thread; the HAL real-time callback must not call it directly.
 
 The C++ health test compiled with `-Wall -Wextra -Werror` and passed. It verifies that publishing streams alone is insufficient and that a single sample-time observation is not evidence of progression.
+
+
+## 12. Playback now has a packed-24 packet-composition path
+
+The branch now contains:
+- `protocol/include/mbox2/packed_s24_frames.h`: common six-byte stereo and twelve-byte four-channel packed frame definitions;
+- `protocol/include/mbox2/packed_s24_playback_ring.h`: absolute-sample-time S24_3BE playback ring with slot sequence tags, stale-write rejection and silence for missing sample times;
+- `protocol/include/mbox2/async_write_batch.h`: composes the original four-frame AsyncWrite batch directly from the latest feedback value and packed playback ring;
+- `protocol/tests/packed_s24_playback_ring_tests.c` and `protocol/tests/async_write_batch_tests.c`: tests for absolute-time wrap, stale samples, missing-sample silence, 48 kHz, 44.1 kHz, 48.5 frames/ms clock drift, 49-frame/294-byte USB packets, generation errors and transactional sample-time/accumulator rollback.
+
+The composer returns four independent packet buffers, each with its own sample-frame count and exact byte request. It does not convert to float32. Its fractional accumulator and next sample time are committed only after the whole four-packet batch has been planned and filled.
+
+The feedback sanity range is deliberately not the exact descriptor nominal range: it allows a small clock deviation around 8–48 kHz, while the 296-byte endpoint maximum remains the final packet-size guard. A 49-frame stereo S24 packet is 294 bytes and is therefore valid; rejecting all feedback values above exactly 48.000 frames/ms would be too strict for an asynchronous clock.
+
+The C11 feedback and integrated AsyncWrite tests compiled with `-Wall -Wextra -Werror` and passed. This completes the host-independent packed-24 playback packet composer. It is not yet wired to `IOUSBInterfaceInterface500::WriteIsochPipeAsync()`, and the original 248-count feedback-rate-change callback remains to be decoded and implemented.
