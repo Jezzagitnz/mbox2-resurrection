@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Generate a fail-closed, USB-disabled-by-default MboxDIY source variant.
 
-This transforms only the pinned upstream MboxDIY.c in memory/on disk. It
-never imports or executes driver code and never communicates with USB hardware.
-The generated source retains an opt-in USB path for a separately approved
-future hardware test; the normal build has MBOXDIY_ENABLE_USB=0.
+This transforms only the pinned upstream MboxDIY.c. It never imports or
+executes driver code and never communicates with USB hardware. The generated
+source retains an opt-in USB path for a separately approved future test.
 """
 from pathlib import Path
 import argparse
-import re
 
 EXPECTED_SOURCE_MARKERS = (
     "static int usb_start(void)",
@@ -21,7 +19,6 @@ def make_variant(source: str) -> str:
         if marker not in source:
             raise ValueError(f"Upstream source drift: missing {marker!r}")
 
-    # Report both the USB request result and the device-reported transfer size.
     old_ctl = """static IOReturn ctl(UInt8 type, UInt8 req, UInt16 val, UInt16 idx, void *data, UInt16 len)
 {
     IOUSBDevRequest r = { type, req, val, idx, len, data, 0 };
@@ -39,9 +36,11 @@ def make_variant(source: str) -> str:
         raise ValueError("Upstream ctl() body changed; refusing an unsafe partial patch")
     source = source.replace(old_ctl, new_ctl, 1)
 
-    # Replace the upstream startup sequence: no READY polling loop, no
-    # SetConfiguration reset, no retry loop, and no wait for usbaudiod.
-    start = source.index("    IOReturn r = (*uDev)->USBDeviceOpen(uDev);", source.index("static int usb_start(void)"))
+    # Replace READY/configuration/ownership startup with bounded fail-closed logic.
+    start = source.index(
+        "    IOReturn r = (*uDev)->USBDeviceOpen(uDev);",
+        source.index("static int usb_start(void)")
+    )
     end_marker = '    if (!uIntf) { LOG("capture interface unavailable 0x%x", e4); return 0; }'
     end = source.index(end_marker, start) + len(end_marker)
     replacement = """    IOReturn r = (*uDev)->USBDeviceOpen(uDev);
@@ -92,26 +91,28 @@ def make_variant(source: str) -> str:
     }"""
     source = source[:start] + replacement + source[end:]
 
-    # The generated variant is inert by default, even if someone loads it.
-    # Enabling USB requires an explicit build-time override after a separate
-    # hardware-test approval.
+    log_line = '#define LOG(fmt, ...) os_log(OS_LOG_DEFAULT, "MboxDIY: " fmt, ##__VA_ARGS__)'
+    if source.count(log_line) != 1:
+        raise ValueError("Upstream logging macro changed; refusing to patch")
     source = source.replace(
-        "#define LOG(fmt, ...) os_log(OS_LOG_DEFAULT, \\"MboxDIY: \\" fmt, ##__VA_ARGS__)",
-        "#define LOG(fmt, ...) os_log(OS_LOG_DEFAULT, \\"MboxDIY: \\" fmt, ##__VA_ARGS__)\\n"
-        "#ifndef MBOXDIY_ENABLE_USB\\n#define MBOXDIY_ENABLE_USB 0\\n#endif",
+        log_line,
+        log_line + "\n#ifndef MBOXDIY_ENABLE_USB\n#define MBOXDIY_ENABLE_USB 0\n#endif",
         1,
     )
-    anchor = "static int usb_start(void)\\n{\\n"
-    guarded = anchor + """#if !MBOXDIY_ENABLE_USB
+
+    anchor = "static int usb_start(void)\n{\n"
+    if source.count(anchor) != 1:
+        raise ValueError("usb_start() signature changed; refusing to patch")
+    source = source.replace(
+        anchor,
+        anchor + """#if !MBOXDIY_ENABLE_USB
     LOG("USB startup disabled at compile time; no device or interface operations performed");
     return 0;
 #endif
-"""
-    if source.count(anchor) != 1:
-        raise ValueError("usb_start() signature changed; refusing to patch")
-    source = source.replace(anchor, guarded, 1)
+""",
+        1,
+    )
 
-    # Safety assertions on the resulting source.
     body_start = source.index("static int usb_start(void)")
     body_open = source.index("{", body_start)
     depth = 0
@@ -129,7 +130,7 @@ def make_variant(source: str) -> str:
         raise ValueError("Fail-closed invariant failed: unbounded wait/config reset/ownership wait remains")
     if body.count("try_open_iface(") != 2:
         raise ValueError("Fail-closed invariant failed: expected exactly two single interface-open attempts")
-    if "MBOXDIY_ENABLE_USB 0" not in source:
+    if "#define MBOXDIY_ENABLE_USB 0" not in source:
         raise ValueError("Fail-closed invariant failed: USB startup is not disabled by default")
     if "transferred=%u" not in source:
         raise ValueError("Fail-closed invariant failed: USB transfer count is not logged")
@@ -141,8 +142,7 @@ def main() -> None:
     parser.add_argument("--source", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    original = args.source.read_text(encoding="utf-8")
-    variant = make_variant(original)
+    variant = make_variant(args.source.read_text(encoding="utf-8"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(variant, encoding="utf-8")
     print(f"Generated fail-closed variant: {args.output}")
