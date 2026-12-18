@@ -65,7 +65,7 @@ The output sample format is stereo packed S24_3BE, so bytes per sample frame are
 - 44 sample frames → 264 bytes;
 - 45 sample frames → 270 bytes.
 
-The descriptor maximum of 296 bytes is capacity, not a fixed request size. It can carry 49 stereo S24 sample frames (294 bytes), so a small positive clock deviation above nominal 48.0 frames/ms must not be rejected merely because it occasionally schedules 49 frames.
+The endpoint descriptor maximum is 296 bytes, but original `AsyncWrite::FinalizeBuffers` rounds it down to a whole six-byte stereo S24 frame: 294 usable bytes. It can therefore carry 49 sample frames per USB frame, and a small positive clock deviation above nominal 48.0 frames/ms must not be rejected merely because it occasionally schedules 49 frames.
 
 `AsyncWrite::CheckForCompletedFrames()` at `0xe3ca` advances the frame-list index through a 400-frame circular list and triggers another `UsbFrameListSubmit()` on each four-frame boundary. The four-frame playback batch is consistent with, but not proof of a direct lockstep relationship to, the feedback endpoint's four-millisecond refresh.
 
@@ -87,15 +87,15 @@ MboxDIY's alt-2 playback composer always emits 48 stereo sample frames (288 byte
 ## Implementation groundwork
 
 The branch now contains:
-- `protocol/include/mbox2/feedback_10_14.h`: three-byte little-endian 10.14 to Q16 decoder, broad plausibility bounds around the descriptor's 8–48 kHz range, fractional sample-frame accumulator and transactional four-frame packet planner. The upper bound is 48.5 sample frames/ms; the endpoint's 296-byte maximum is the final per-packet guard.
+- `protocol/include/mbox2/feedback_10_14.h`: three-byte little-endian 10.14 to Q16 decoder, broad plausibility bounds around the descriptor's 8–48 kHz range, fractional sample-frame accumulator and transactional four-frame packet planner. The upper bound is 48.5 sample frames/ms; the original sample-frame-aligned playback packet limit is 294 bytes (296-byte descriptor maximum rounded down to a multiple of six).
 - `protocol/include/mbox2/packed_s24_frames.h`: common six-byte stereo and twelve-byte four-channel packed frame types.
 - `protocol/include/mbox2/packed_s24_playback_ring.h`: absolute-sample-time packed S24_3BE playback ring, with per-slot sequence/sample-time tags, stale-write rejection and zero-fill on missing samples.
 - `protocol/include/mbox2/async_write_batch.h`: integrated host-independent composer that turns feedback plus four consecutive playback-ring ranges into four packed-24 USB frame buffers. It commits the fractional accumulator and sample time only after all four packets have been composed successfully.
-- `protocol/tests/feedback_10_14_tests.c`, `packed_s24_playback_ring_tests.c`, `async_write_batch_tests.c` and `feedback_stability_tests.c`: nominal 48 kHz, fractional 44.1 kHz, 48.5-frame/ms clock drift, 49-frame/294-byte packets, missing-sample silence, stale generation, stale sample-time, dynamic 128-observation rate/mode stability and bandwidth-gate tests.
+- `protocol/tests/feedback_10_14_tests.c`, `packed_s24_playback_ring_tests.c`, `async_write_batch_tests.c`, `async_write_request_pool_tests.c` and `feedback_stability_tests.c`: nominal 48 kHz, fractional 44.1 kHz, 48.5-frame/ms clock drift, 49-frame/294-byte packets, missing-sample silence, stale generation, stale sample-time, dynamic 128-observation rate/mode stability and bandwidth-gate tests.
 - CMake registration for the C11 tests;
 - `engine_boot_sequence.hpp` metadata for the one-millisecond poll, 25 feedback slots, four-millisecond refresh, 10.14 wire format and 10.16 scheduler value, plus four-frame AsyncWrite batches.
 
-The C11 feedback, packed playback-ring, integrated AsyncWrite-composer and feedback-stability tests compiled with `-Wall -Wextra -Werror` and passed. The branch now has a host-independent feedback-Q16 playback packet-composition path and a behavioral model of the original two-track stability countdown/mode mapping. Neither is yet wired to the actual USB request/completion callbacks or the service's closest-valid-rate callback; the external-sample-rate fallback also remains to be implemented.
+The C11 feedback, packed playback-ring, integrated AsyncWrite-composer, 100-slot request-pool and feedback-stability tests compiled with `-Wall -Wextra -Werror` and passed. The branch now has a host-independent feedback-Q16 playback packet-composition path and a behavioral model of the original two-track stability countdown/mode mapping. Neither is yet wired to the actual USB request/completion callbacks or the service's closest-valid-rate callback; the external-sample-rate fallback also remains to be implemented.
 
 ## Disassembly references
 
