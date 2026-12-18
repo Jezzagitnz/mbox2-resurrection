@@ -522,7 +522,7 @@ static int usb_start(void)
         LOG("boot did not reach READY after 12 polls; refusing to configure or stream");
         return 0;
     }
-    LOG("boot READY");
+    LOG("boot READY (Linux-derived 18-byte status request)");
     /* SetConfiguration may invalidate interface services. All interface handles
        are acquired only after this point, using fresh iterators and objects. */
     IOReturn e4 = 0, e2 = 0;
