@@ -201,8 +201,8 @@ Mbox2PackedCapturePairRead(
         const Mbox2PackedS24StereoFrame *b = &slots5[sample_frame & mask];
         memcpy(&output[i].bytes[0], a->bytes,
                MBOX2_PACKED_S24_STEREO_FRAME_BYTES);
-        memcpy(&output[i].bytes[MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME],
-               b->bytes, MBOX2_PACKED_CAPTURE_BYTES_PER_STEREO_FRAME);
+        memcpy(&output[i].bytes[MBOX2_PACKED_S24_STEREO_FRAME_BYTES],
+               b->bytes, MBOX2_PACKED_S24_STEREO_FRAME_BYTES);
     }
 
     __atomic_store_n(&pair->read_frame, read + frame_count, __ATOMIC_RELEASE);
