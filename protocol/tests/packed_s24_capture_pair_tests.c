@@ -108,5 +108,57 @@ int main(void) {
                &pair, &interface4, &interface5, 8, &ready) ==
            MBOX2_PACKED_CAPTURE_STALE_GENERATION);
 
+    // AdaptiveRead packet ingestion preserves the expected frame count when
+    // the USB completion is short, zero-filling missing packed-S24 bytes.
+    Mbox2PackedCapturePairState packetPair;
+    Mbox2PackedCaptureRingState packetInterface4;
+    Mbox2PackedCaptureRingState packetInterface5;
+    Mbox2PackedS24StereoFrame packetSlots4[64] = {0};
+    Mbox2PackedS24StereoFrame packetSlots5[64] = {0};
+    Mbox2PackedS24QuadFrame packetOutput[64] = {0};
+    uint8_t fullPacket[48 * MBOX2_PACKED_S24_STEREO_FRAME_BYTES];
+    uint8_t shortPacket[45 * MBOX2_PACKED_S24_STEREO_FRAME_BYTES];
+    for (unsigned int i = 0; i < sizeof(fullPacket); ++i) {
+        fullPacket[i] = (uint8_t)i;
+    }
+    for (unsigned int i = 0; i < sizeof(shortPacket); ++i) {
+        shortPacket[i] = (uint8_t)(200 + i);
+    }
+    assert(Mbox2PackedCapturePairInit(
+        &packetPair, &packetInterface4, &packetInterface5, 64, 9));
+    assert(Mbox2PackedCaptureRingPushIsochPacket(
+        &packetPair, &packetInterface4, packetSlots4,
+        fullPacket, sizeof(fullPacket), 48, 9) == MBOX2_PACKED_CAPTURE_OK);
+    assert(Mbox2PackedCaptureRingPushIsochPacket(
+        &packetPair, &packetInterface5, packetSlots5,
+        shortPacket, sizeof(shortPacket), 48, 9) ==
+        MBOX2_PACKED_CAPTURE_UNDERRUN);
+    assert(packetInterface4.write_frame == 48);
+    assert(packetInterface5.write_frame == 48);
+    assert(packetInterface4.underrun_events == 0);
+    assert(packetInterface5.underrun_events == 1);
+    assert(Mbox2PackedCapturePairRead(
+        &packetPair, &packetInterface4, packetSlots4,
+        &packetInterface5, packetSlots5, packetOutput, 48, 9) ==
+        MBOX2_PACKED_CAPTURE_OK);
+    assert(packetOutput[0].bytes[0] == fullPacket[0]);
+    assert(packetOutput[0].bytes[6] == shortPacket[0]);
+    for (unsigned int i = 0; i < MBOX2_PACKED_S24_STEREO_FRAME_BYTES; ++i) {
+        assert(packetOutput[45].bytes[6 + i] == 0);
+        assert(packetOutput[46].bytes[6 + i] == 0);
+        assert(packetOutput[47].bytes[6 + i] == 0);
+    }
+    assert(packetPair.read_frame == 48);
+
+    // A packet larger than the expected isochronous request is rejected
+    // without advancing that interface's producer cursor.
+    assert(Mbox2PackedCapturePairInit(
+        &packetPair, &packetInterface4, &packetInterface5, 64, 10));
+    assert(Mbox2PackedCaptureRingPushIsochPacket(
+        &packetPair, &packetInterface4, packetSlots4,
+        fullPacket, sizeof(fullPacket), 47, 10) ==
+        MBOX2_PACKED_CAPTURE_INVALID);
+    assert(packetInterface4.write_frame == 0);
+
     return 0;
 }
