@@ -64,11 +64,12 @@ struct Context {
   IOUSBDeviceInterface100 **device=nullptr;
   IOUSBInterfaceInterface500 **interface2=nullptr;
   IOUSBInterfaceInterface500 **interface4=nullptr;
-  ~Context() {
-    if(interface2)(*interface2)->Release(interface2);
-    if(interface4)(*interface4)->Release(interface4);
-    if(device){(*device)->USBDeviceClose(device);(*device)->Release(device);}
+  void reset() {
+    if(interface2){(*interface2)->Release(interface2);interface2=nullptr;}
+    if(interface4){(*interface4)->Release(interface4);interface4=nullptr;}
+    if(device){(*device)->USBDeviceClose(device);(*device)->Release(device);device=nullptr;}
   }
+  ~Context(){reset();}
 };
 bool initialise(Context &ctx,const std::string &logPath) {
   CFMutableDictionaryRef match=IOServiceMatching("IOUSBDevice");
@@ -110,6 +111,7 @@ bool initialise(Context &ctx,const std::string &logPath) {
   IOObjectRelease(dev);
   if(!ctx.interface2||!ctx.interface4) {
     append(logPath,"required interface service(s) 2/4 not found");
+    ctx.reset();
     return false;
   }
   append(logPath,"device opened once; interface services 2 and 4 resolved");
