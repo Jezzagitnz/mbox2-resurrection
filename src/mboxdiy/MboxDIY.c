@@ -147,6 +147,7 @@ typedef IOUSBDeviceInterface320    **DevIf;
 typedef IOUSBInterfaceInterface300 **IntfIf;
 
 static DevIf   uDev;
+static int     uDevOpened;
 static IntfIf  uIntf;
 static UInt8   uPipe;
 static UInt16  uMaxPacket;
@@ -482,9 +483,10 @@ static void usb_teardown(void)
         uIntf = NULL;
     }
     if (uDev) {
-        (*uDev)->USBDeviceClose(uDev);
+        if (uDevOpened) (*uDev)->USBDeviceClose(uDev);
         (*uDev)->Release(uDev);
         uDev = NULL;
+        uDevOpened = 0;
     }
     uPipe = 0; uInFlight = 0;
     atomic_store(&gDeviceConnected, 0);
@@ -501,6 +503,7 @@ static int usb_start(void)
         LOG("USBDeviceOpen failed 0x%x; refusing to send boot request", r);
         return 0;
     }
+    uDevOpened = 1;
 
     UInt8 resp[0x12];
     int ready = 0;
