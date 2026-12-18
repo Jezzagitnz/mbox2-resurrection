@@ -871,3 +871,28 @@ The validation pack now also builds three test utilities (but never runs them):
 The workflow uploads these alongside the compiled plug-in bundle. This gives the Mac-side test sequence concrete tools to answer: does the device appear in HAL, are both directions advertised, does capture produce samples without timestamp jumps, and can playback be heard?
 
 These utilities do not install/load the HAL plug-in. A separate approval is still required before driver loading or audio capture/playback. In particular, the upstream package/helper is not used.
+
+## 3.15 MboxDIY Apple Silicon build validation — PASS (18 December 2026)
+
+GitHub Actions run [#3 — MboxDIY upstream source validation](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50223654104) completed successfully on a `macos-26` Apple Silicon runner using Xcode 26.6 / macOS 26.5 SDK.
+
+Results:
+- Pinned submodule checkout succeeded at `0d34c7b883e0ecb6caa07e8a72902b5866c594e4`.
+- All 10 offline source-contract tests passed.
+- Upstream `MboxDIY.c` compiled and linked as an arm64 HAL bundle.
+- Upstream `Info.plist` passed `plutil -lint`; the HAL factory metadata was readable.
+- Ad-hoc code signature verified successfully.
+- All three test utilities compiled as arm64 executables: upstream `halrec`, our read-only HAL inspector, and our explicit low-level playback tone test.
+- Build artifact uploaded successfully: [mboxdiy-build-only-macos-26-arm64](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50223654104/artifacts/17193568278), SHA-256 `3a6616c2be7ec6095551183d8b7e2af6953cc95f3e3d24c41347cbd73b95f536`. Artifact expires 1 January 2027.
+
+This is a genuine Apple Silicon/current-SDK compilation result, not just a source review. It does **not** prove the HAL bundle can be loaded in the user's Core Audio instance, that USB startup/LED illumination works, or that the device streams audio. No driver was installed/loaded and no hardware was accessed during CI.
+
+### Mac-side validation order once hardware testing is separately approved
+
+1. Run the offline source tests and build script.
+2. If a MboxDIY HAL instance is already available through an approved test setup, run `mboxdiy-hal-inspect` to check HAL device presence, alive state, 48 kHz nominal rate, and stereo input/output stream publication.
+3. Run `mboxdiy-halrec 5` to check actual capture, sample rate, timestamp continuity and signal activity.
+4. Run `mboxdiy-hal-play-tone` at low listening volume to confirm output.
+5. Record LED state, log messages, and exact hardware revision independently.
+
+The last four steps require an approved HAL load and/or active audio I/O. Do not install the upstream package or run its helper to achieve this: that path evicts `usbaudiod` and restarts Core Audio. The current build PASS is not permission to perform those operations.

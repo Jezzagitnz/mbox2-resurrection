@@ -193,3 +193,7 @@ The current code's manual one-byte/wIndex-1 handshake method and MboxDIY's autom
 3. Design the audio transport boundary so the USB owner remains outside the HAL/CoreAudio process; transfer samples through the planned shared-memory ABI.
 4. Model the four capture channels and two playback channels required by the full-size Mbox 2, rather than copying MboxDIY's stereo-only stream topology.
 5. Keep configuration, alternate-setting and sample-rate operations as documented candidate stages only. Any future hardware operation requires its own explicit approval and safety review; this source comparison authorises none.
+
+## Apple Silicon build validation result
+
+The pinned upstream source was compiled by GitHub Actions on a `macos-26` Apple Silicon runner using Xcode 26.6 / macOS 26.5 SDK. All 10 offline source-contract tests passed; the original HAL bundle compiled as arm64, its Info.plist and ad-hoc signature validated, and the three HAL test utilities compiled as arm64. The workflow did not install/load the bundle or access USB hardware. Run details: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50223654104. This confirms source/build compatibility with the current Apple Silicon SDK, not actual Mbox hardware operation.
