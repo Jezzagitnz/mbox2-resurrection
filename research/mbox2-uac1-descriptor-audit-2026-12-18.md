@@ -193,3 +193,38 @@ The last point matters to the control-app architecture: keep CoreAudio device di
 - USB terminal type definition: https://www.usb.org/sites/default/files/termt10.pdf
 
 No hardware or Mbox USB endpoint was accessed for this audit.
+
+
+## 9. Direct comparison with the published AppleUSBAudio 273.4.1 parser
+
+The legacy Apple source was inspected beyond its default-format selector:
+
+- `AUAControlDictionary::parseACInterfaceDescriptor` accepts ADC 1.0, reads the AC header's `bInCollection` and interface-number array, and parses Input Terminal and Output Terminal descriptors.
+- `AUAConfigurationDictionary::parseConfigurationDescriptor` obtains the streaming-interface list from that AudioControl header and dispatches each listed AudioStreaming interface to `AUAStreamDictionary::parseASInterfaceDescriptor`.
+- `AUAStreamDictionary::parseASInterfaceDescriptor` supports Format Type I and Type III, reads channel count, subframe size, bit resolution and continuous sample-rate minimum/maximum, then records standard endpoint descriptors including `bRefresh` and `bSynchAddress`, followed by the class-specific endpoint descriptor.
+- The Mbox descriptor's four interface numbers, terminal links, Type-I PCM descriptors, continuous sample-rate ranges, endpoint descriptors and class-specific endpoint descriptors fit the structures this legacy parser expects.
+
+This reduces the likelihood that the descriptor is simply malformed for that historical Apple parser. It does not establish that the current macOS user-space USB Audio driver uses the same parser or has no additional constraints.
+
+### Default format selection is still significant
+
+The same source's `AppleUSBAudioStream::GetDefaultSettings` tries stereo 16-bit, then mono 16-bit, before falling back to the first supported PCM alternate. The Mbox's first PCM alternate is alternate 2. The original driver, by contrast, selects alternate 3 for its default Internal-clock preference.
+
+Therefore the alternate-setting mismatch remains a concrete compatibility concern even though the descriptors are structurally parseable by the legacy source.
+
+### The firmware-ready gate is a separate, possibly earlier blocker
+
+The original Digidesign startup path calls its one-byte `FirmwareHandshake(false)` before `RayDevice::CreateAudioEngines()`. Linux independently documents a device-level `C0/85` 18-byte status request as its Mbox 2 onboard-firmware boot sequence and refuses to continue unless byte 0 is `0x02` READY. MboxDIY uses that Linux-style request but continues even when READY is absent.
+
+The companion `DigidesignMbox2Boot.kext` and Mbox2CS analysis establishes a different operation: `MessageId = 3` is delivered to the boot service and dispatches to `IOUSBDevice::ReEnumerateDevice(0)`. No firmware image transfer was found in that boot-kext path. Do not conflate that re-enumeration request with either `C0/85` handshake.
+
+The current control-app branch already contains manual-only methods `performFirmwareHandshakeProbe()` and `performFirmwareHandshakePolling()`, using an ordinary device-level open and the original one-byte request. They are not called automatically. The previous modern one-byte attempt ended in `kIOReturnNoDevice` with a changed USB session identity. This could be a session/re-enumeration side effect or an error; it has not been resolved. No further request is proposed here.
+
+### Current ranking of explanations for zero streams
+
+1. **Device not past its required Mbox-specific readiness/boot state.** The original driver performs a Mbox-specific handshake before audio-engine creation; Apple's generic class driver does not know this protocol. This is the strongest architectural gap, but the exact response semantics and current runtime state remain unproven.
+2. **Alternate-setting / clock-mode mismatch.** The original default is alternate 3 (Internal), while the historical Apple default-format fallback chooses the first PCM alternate, alternate 2. ADC1 clock inference is ambiguous. This is a concrete secondary candidate.
+3. **Current Apple driver parser/runtime incompatibility not represented in the legacy source snapshot.** The 2010 source structurally accepts the descriptors, but current macOS Tahoe's user-space driver is not available for equivalent source inspection.
+4. **Physical capture terminal mislabelling.** The S/PDIF input is described as generic Analog Connector `0x0601`; this may affect connector identification but is not a sufficient explanation for zero streams.
+
+None of these explanations is confirmed. They must remain separate hypotheses until current runtime evidence distinguishes them.
