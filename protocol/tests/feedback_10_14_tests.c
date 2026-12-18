@@ -7,7 +7,7 @@ int main(void) {
     const uint8_t feedback_48k[3] = {0x00, 0x00, 0x0C};
     const uint32_t q16_48k = Mbox2Feedback10_14ToQ16(feedback_48k);
     assert(q16_48k == UINT32_C(0x00300000));
-    assert(Mbox2FeedbackQ16IsSupportedRate(q16_48k));
+    assert(Mbox2FeedbackQ16IsPlausibleRate(q16_48k));
 
     uint32_t accumulator = 0;
     uint16_t sample_frames = 0;
@@ -63,6 +63,22 @@ int main(void) {
         assert(plan[i].requestBytes == 288);
     }
     assert(accumulator == 0);
+
+    // A slightly fast 48 kHz clock can legitimately require 49 samples in
+    // some 1 ms frames; 49 stereo S24 frames occupy 294 of the 296 bytes.
+    const uint32_t q16_48k_plus_half =
+        (UINT32_C(48) << 16) + (UINT32_C(1) << 15);
+    assert(Mbox2FeedbackQ16IsPlausibleRate(q16_48k_plus_half));
+    accumulator = 0;
+    assert(Mbox2AsyncWriteBuildFrameList(
+        q16_48k_plus_half, &accumulator, 6, 296, plan));
+    assert(plan[0].sampleFrames == 48 && plan[0].requestBytes == 288);
+    assert(plan[1].sampleFrames == 49 && plan[1].requestBytes == 294);
+    assert(plan[2].sampleFrames == 48 && plan[2].requestBytes == 288);
+    assert(plan[3].sampleFrames == 49 && plan[3].requestBytes == 294);
+    assert(!Mbox2FeedbackQ16IsPlausibleRate(q16_48k_plus_half + 1));
+    assert(!Mbox2FeedbackQ16IsPlausibleRate(
+        MBOX2_FEEDBACK_Q16_MIN - 1));
 
     accumulator = 0;
     total_frames = 0;
