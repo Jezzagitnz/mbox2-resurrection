@@ -46,6 +46,11 @@ target_include_directories(mbox2_async_write_batch_tests PRIVATE include)
 set_target_properties(mbox2_async_write_batch_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_async_write_batch_tests COMMAND mbox2_async_write_batch_tests)
 
+add_executable(mbox2_feedback_stability_tests tests/feedback_stability_tests.c)
+target_include_directories(mbox2_feedback_stability_tests PRIVATE include)
+set_target_properties(mbox2_feedback_stability_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_feedback_stability_tests COMMAND mbox2_feedback_stability_tests)
+
 add_executable(mbox2_capture_ring_tests tests/capture_ring_tests.cpp)
 target_link_libraries(mbox2_capture_ring_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_capture_ring_tests COMMAND mbox2_capture_ring_tests)
