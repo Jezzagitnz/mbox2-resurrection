@@ -1,4 +1,4 @@
-name: MboxDIY upstream source validation
+name: MboxDIY upstream and fail-closed source validation
 
 on:
   push:
