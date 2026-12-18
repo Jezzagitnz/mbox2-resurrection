@@ -35,7 +35,11 @@ static long propNumber(io_registry_entry_t e, CFStringRef key) {
 }
 static uint64_t nowMs() {
     static mach_timebase_info_data_t tb{}; if(!tb.denom) mach_timebase_info(&tb);
-    return mach_absolute_time()*tb.numer/tb.denom/1000000;
+    const uint64_t ticks=mach_absolute_time();
+    // Divide before multiplying so long uptimes cannot overflow the
+    // intermediate ticks * numer expression.
+    return (ticks/1000000)*tb.numer/tb.denom
+         + ((ticks%1000000)*tb.numer/tb.denom)/1000000;
 }
 static std::string registryID(io_registry_entry_t e) {
     uint64_t id=0; IORegistryEntryGetRegistryEntryID(e,&id); return std::to_string(id);
@@ -135,7 +139,7 @@ static std::map<AudioDeviceID,Audio> audioSnapshot() {
 }
 int main(int argc,char**argv) {
     int interval=250;
-    if(argc==3 && strcmp(argv[1],"--interval-ms")==0) interval=std::max(100,atoi(argv[2]));
+    if(argc==3 && strcmp(argv[1],"--interval-ms")==0) interval=std::min(60000,std::max(100,atoi(argv[2])));
     printf("Mbox2 lifecycle observer: READ ONLY; Ctrl-C to stop; interval=%dms\n",interval);
     printf("No USB interfaces are opened and no USB requests are sent.\n"); fflush(stdout);
     auto oldUSB=usbSnapshot(); auto oldAudio=audioSnapshot();
