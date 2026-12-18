@@ -103,7 +103,7 @@ echo "$WATCHDOG_PID" >"$OUT/watchdog.pid"
 # Claimant performs a three-second pre-signal warm-up, then waits for marker.
 "$CLAIMANT" --out "$OUT" --seconds 5 >"$OUT/claimant.stdout" 2>&1 &
 CLAIM_PID=$!
-for _ in $(/usr/bin/seq 1 50); do
+for _ in $(/usr/bin/seq 1 100); do
   [[ -f "$OUT/CLAIMANT_READY" ]] && break
   /bin/kill -0 "$CLAIM_PID" 2>/dev/null || { echo "Claimant exited before ready; no signal sent." >&2; exit 3; }
   /bin/sleep 0.1
