@@ -73,7 +73,7 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 }
 # IOUSBHostInterface records carry UsbExclusiveOwner; the parent
 # IOUSBHostDevice record does not. Match interface records to the exact Mbox
-# by their registry path (Mbox 2@...) and require usbaudiod ownership there.
+# by their registry node name (Mbox 2) and require usbaudiod ownership there.
 /usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-before.txt" 2>&1
 /usr/bin/awk '
   /^\+-o / {
