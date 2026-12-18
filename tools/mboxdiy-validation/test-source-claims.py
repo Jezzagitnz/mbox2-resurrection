@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
-"""Offline source-contract checks for the pinned MboxDIY implementation.
+"""Offline source-contract checks for pinned upstream and derived MboxDIY code.
 
-These tests parse source text only. They do not import, execute, install, or
-communicate with the driver or any USB device.
+These tests parse/transform source text only. They never execute driver code or
+communicate with a USB device.
 """
 from pathlib import Path
+import importlib.util
 import re
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = ROOT / "third_party" / "mbox2-macos-driver"
+GENERATOR = ROOT / "tools" / "mboxdiy-validation" / "make-safe-variant.py"
+SPEC = importlib.util.spec_from_file_location("make_safe_variant", GENERATOR)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("Cannot load safe-variant generator")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+make_variant = MODULE.make_variant
+
 SOURCE = (UPSTREAM / "MboxDIY.c").read_text(encoding="utf-8")
+SAFE_SOURCE = make_variant(SOURCE)
 INSTALL = (UPSTREAM / "install.sh").read_text(encoding="utf-8")
 PACKAGE = (UPSTREAM / "make_installer.sh").read_text(encoding="utf-8")
 HELPER = (UPSTREAM / "helper" / "mboxdiy-helper.c").read_text(encoding="utf-8")
@@ -36,16 +47,13 @@ class MboxDIYSourceClaims(unittest.TestCase):
         self.assertRegex(SOURCE, r"#define\s+VID\s+0x0dba")
         self.assertRegex(SOURCE, r"#define\s+PID\s+0x3000")
 
-    def test_ready_query_is_linux_style_18_byte_request(self):
+    def test_upstream_ready_query_is_linux_style_18_byte_request(self):
         body = function_body(SOURCE, "static int usb_start(void)")
         self.assertIn("UInt8 resp[0x12]", body)
-        self.assertRegex(
-            body,
-            r"ctl\(0xC0,\s*0x85,\s*0x0001,\s*0x0000,\s*resp,\s*sizeof resp\)",
-        )
+        self.assertRegex(body, r"ctl\(0xC0,\s*0x85,\s*0x0001,\s*0x0000,\s*resp,\s*sizeof resp\)")
         self.assertIn("resp[0] == 0x02", body)
 
-    def test_ready_failure_is_not_a_startup_gate(self):
+    def test_upstream_ready_failure_is_not_a_startup_gate(self):
         body = function_body(SOURCE, "static int usb_start(void)")
         ready_log = body.index('LOG("boot')
         set_config = body.index("SetConfiguration(uDev, 1)")
@@ -75,8 +83,7 @@ class MboxDIYSourceClaims(unittest.TestCase):
         self.assertIn("out_submit(", SOURCE)
         self.assertIn("streaming (playback", SOURCE)
 
-    def test_main_plugin_does_not_itself_signal_usbaudiod(self):
-        # The helper does this; the main plug-in merely detects/waits for ownership.
+    def test_upstream_main_plugin_does_not_signal_usbaudiod(self):
         self.assertNotRegex(SOURCE, r"\bkill\s*\(")
         self.assertIn("iface_held_by_usbaudiod", SOURCE)
         self.assertRegex(HELPER, r"kill\s*\([^;]*SIGTERM")
@@ -97,6 +104,36 @@ class MboxDIYSourceClaims(unittest.TestCase):
         self.assertIn("AudioServerPlugIn_IOKitUserClients", PLIST)
         self.assertIn("AppleUSBHostDeviceUserClient", PLIST)
         self.assertIn("AppleUSBHostInterfaceUserClient", PLIST)
+
+    def test_safe_variant_is_usb_disabled_by_default(self):
+        self.assertIn("#define MBOXDIY_ENABLE_USB 0", SAFE_SOURCE)
+        body = function_body(SAFE_SOURCE, "static int usb_start(void)")
+        self.assertRegex(body, r"#if !MBOXDIY_ENABLE_USB\s+LOG\(")
+        self.assertIn("no device or interface operations performed", body)
+
+    def test_safe_variant_has_no_configuration_reset_or_ownership_wait(self):
+        body = function_body(SAFE_SOURCE, "static int usb_start(void)")
+        self.assertNotIn("SetConfiguration(", body)
+        self.assertNotIn("iface_held_by_usbaudiod(", body)
+        self.assertNotIn("for (;;)", body)
+        self.assertNotIn("usleep(", body)
+
+    def test_safe_variant_requires_ready_and_opens_interfaces_once(self):
+        body = function_body(SAFE_SOURCE, "static int usb_start(void)")
+        self.assertEqual(body.count("try_open_iface("), 2)
+        self.assertIn("r != kIOReturnSuccess || uLastControlBytes != sizeof resp || resp[0] != 0x02", body)
+        self.assertIn("stage=ready", body)
+        self.assertIn("stage=interface-open", body)
+
+    def test_safe_variant_logs_usb_transfer_count(self):
+        self.assertIn("transferred=%u", SAFE_SOURCE)
+        self.assertIn("r.wLenDone", SAFE_SOURCE)
+        self.assertIn("uLastControlBytes != sizeof resp", SAFE_SOURCE)
+
+    def test_safe_variant_has_no_seize_or_service_termination(self):
+        self.assertNotIn("USBInterfaceOpenSeize", SAFE_SOURCE)
+        self.assertNotIn("iface_held_by_usbaudiod", SAFE_SOURCE)
+        self.assertNotRegex(SAFE_SOURCE, r"\bkill\s*\(")
 
 
 if __name__ == "__main__":

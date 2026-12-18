@@ -1,4 +1,4 @@
-name: MboxDIY upstream source validation
+name: MboxDIY fail-closed diagnostic source validation
 
 on:
   push:
@@ -38,6 +38,8 @@ jobs:
           name: mboxdiy-build-only-macos-26-arm64
           path: |
             ${{ runner.temp }}/mboxdiy-validation/MboxDIY.driver.zip
+            ${{ runner.temp }}/mboxdiy-validation/MboxDIY-SafeDiagnostics.driver/**
+            ${{ runner.temp }}/mboxdiy-validation/MboxDIY-SafeDiagnostics.c
             ${{ runner.temp }}/mboxdiy-validation/mboxdiy-halrec
             ${{ runner.temp }}/mboxdiy-validation/mboxdiy-hal-inspect
             ${{ runner.temp }}/mboxdiy-validation/mboxdiy-hal-play-tone

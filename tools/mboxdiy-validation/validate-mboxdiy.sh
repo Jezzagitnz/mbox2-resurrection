@@ -57,7 +57,24 @@ xcrun --sdk macosx clang -isysroot "$SDK" -O2 -Wall -Wextra \
   -framework CoreAudio -framework CoreFoundation -framework IOKit
 
 echo
-echo "== Sign locally for structural validation only"
+echo "== Generate fail-closed diagnostic source (USB disabled by default)"
+SAFE_SOURCE="$OUT/MboxDIY-SafeDiagnostics.c"
+python3 "$ROOT/tools/mboxdiy-validation/make-safe-variant.py" \
+  --source "$UPSTREAM/MboxDIY.c" --output "$SAFE_SOURCE"
+SAFE_BUNDLE="$OUT/MboxDIY-SafeDiagnostics.driver"
+SAFE_CONTENTS="$SAFE_BUNDLE/Contents"
+SAFE_MACOS="$SAFE_CONTENTS/MacOS"
+mkdir -p "$SAFE_MACOS"
+cp "$UPSTREAM/Info.plist" "$SAFE_CONTENTS/Info.plist"
+xcrun --sdk macosx clang -isysroot "$SDK" -O2 -Wall -Wextra \
+  -bundle -arch arm64 -mmacosx-version-min=11.0 \
+  -o "$SAFE_MACOS/MboxDIY" "$SAFE_SOURCE" \
+  -framework CoreAudio -framework CoreFoundation -framework IOKit
+codesign --force --deep --sign - "$SAFE_BUNDLE"
+codesign --verify --deep --strict --verbose=2 "$SAFE_BUNDLE"
+
+echo
+echo "== Sign original source locally for structural validation only"
 codesign --force --deep --sign - "$BUNDLE"
 codesign --verify --deep --strict --verbose=2 "$BUNDLE"
 
@@ -91,7 +108,8 @@ ditto -c -k --sequesterRsrc --keepParent "$BUNDLE" "$OUT/MboxDIY.driver.zip"
 file "$OUT/mboxdiy-halrec" "$OUT/mboxdiy-hal-inspect" "$OUT/mboxdiy-hal-play-tone"
 
 echo
-echo "PASS: upstream plug-in source compiled and bundle metadata/signature validated."
-echo "IMPORTANT: this does not prove USB startup, LED illumination, or audio streaming."
+echo "PASS: upstream and fail-closed diagnostic sources compiled and bundle signatures validated."
+echo "IMPORTANT: safe diagnostic bundle defaults to MBOXDIY_ENABLE_USB=0; it performs no USB operations when loaded."
+echo "This does not prove USB startup, LED illumination, or audio streaming."
 echo "No helper, USB probe, installer, launch daemon, or hardware operation was run."
-echo "Artifacts: $OUT/MboxDIY.driver.zip and the three HAL test utilities"
+echo "Artifacts: $OUT/MboxDIY.driver.zip, $SAFE_BUNDLE, and the three HAL test utilities"
