@@ -97,6 +97,29 @@ def make_variant(source: str) -> str:
     }"""
     source = source[:start] + replacement + source[end:]
 
+    # Remove the now-unneeded usbaudiod registry-wait helper entirely.
+    ownership_helper = "static int iface_held_by_usbaudiod(int num)"
+    if source.count(ownership_helper) != 1:
+        raise ValueError("Ownership helper changed; refusing to patch")
+    helper_start = source.index(ownership_helper)
+    helper_comment = source.rfind("/* Is interface", 0, helper_start)
+    helper_open = source.index("{", helper_start)
+    depth = 0
+    helper_end = None
+    for i in range(helper_open, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                helper_end = i + 1
+                break
+    if helper_end is None:
+        raise ValueError("Could not isolate ownership helper")
+    if helper_comment >= 0 and source[helper_comment:helper_start].strip().startswith("/* Is interface"):
+        helper_start = helper_comment
+    source = source[:helper_start] + source[helper_end:]
+
     log_line = '#define LOG(fmt, ...) os_log(OS_LOG_DEFAULT, "MboxDIY: " fmt, ##__VA_ARGS__)'
     if source.count(log_line) != 1:
         raise ValueError("Upstream logging macro changed; refusing to patch")
