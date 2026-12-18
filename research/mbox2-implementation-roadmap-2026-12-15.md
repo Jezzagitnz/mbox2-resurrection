@@ -33,7 +33,7 @@ The next work session should be short, targeted and evidence-led. It must not re
 | Read-only EP0 descriptor access via interface 6 | **Complete** | Device and full configuration descriptors were successfully read. This does not prove vendor-control-request safety. |
 | Audio MIDI Setup visibility | **Complete, limited** | The Mbox appears, but visibility alone does not establish usable Core Audio streams. |
 | Original Mavericks driver startup path | **Substantially reconstructed** | Configuration 1, interface rematch gates, one-byte handshake routine and engine creation path are known. |
-| Original Mbox2CS monitor / DeviceAdded path | **Partially reconstructed; normal branch substantially mapped** | Vendor/product filtering, Boot-vs-normal branch, `RayUserClientDevice` connection, and the `LoadPreferences` → `SetPreferences:` sequence are established. Remaining work is the exact Boot-helper object/call chain and the kernel-side implementation/operations behind the normal user client. |
+| Original Mbox2CS monitor / DeviceAdded path | **Boot branch reconstructed; normal user-client path remains open** | Vendor/product filtering, Boot-vs-normal branch, `RayUserClientDevice` connection, preference sequence, and the Boot helper → message-3 → companion-kext re-enumeration chain are established. Remaining work is the normal user-client kernel implementation and actual wrapper call sites. |
 | Companion boot kext | **Substantially reconstructed** | It advertises `MAudioDriverType=Boot`; message ID 3 is handled by a provider call consistent with USB re-enumeration. The Mbox2CS-to-helper call chain is not yet proven. |
 | Modern USB audio-interface ownership | **Known blocker / feasibility gate** | `usbaudiod` has been observed owning interfaces 1–5. Ordinary opens of required audio interfaces returned exclusive access. No seize or eviction is allowed. |
 | Modern Core Audio stream publication | **Not yet adequately verified** | Historical inventory showed no active channels/usable stream inventory. A dedicated read-only inventory tool exists but has not been confirmed run on the current Mac. |
@@ -250,23 +250,19 @@ New note:
 
 ## 4. Current blockers and decision gates
 
-### Gate 1 — Finish the original Mbox2CS Boot path (static; no hardware)
+### Gate 1 — Normal `RayUserClientDevice` path (static; no hardware)
 
-**Question:** Does `ConfigurationService::ReenumerateDevice:` actually reach `RayBootDriver::SendReenumerateMessage`, and if so through which object and selectors?
+**Status:** The separate Boot branch is now closed by static evidence. `ConfigurationService::ReenumerateDevice:` creates/initialises the `RayBootDriver` helper, invokes its Boolean `ReenumerateDevice` method, and releases it. That method dispatches to `SendReenumerateMessage`, which sends `MessageId = 3` through `IORegistryEntrySetCFProperties`; the companion boot kext handles message 3 with a provider operation consistent with USB re-enumeration. This proves the Boot helper chain, but does not establish firmware upload or normal-mode initialisation. Do not reopen this branch without contradictory evidence.
 
-Why it matters:
-- The companion boot kext's message-3 handler is known.
-- The helper that sends message 3 is known.
-- The missing proof is the connecting Objective-C call chain. We must not infer it from method names.
+**Current question:** Which kernel class implements the `RayUserClientDevice` service, and which external methods are actually called from the normal Mbox2CS path?
 
 Required evidence:
-1. Resolve selector references used by `ConfigurationService::ReenumerateDevice:`.
-2. Identify the receiver class/object returned by the factory call.
-3. Trace the Boolean-returning method and subsequent cleanup/release method.
-4. Prove or disprove the call to `RayBootDriver::SendReenumerateMessage`.
-5. Map the normal `RayUserClientDevice` service to its kernel implementation and external-method dispatch.
+1. Trace callers of `RayConfigurableDevice::initWithDeviceEntry:`, `FindConfigurationDriver`, and `GetFirmwareVersion:`.
+2. Map actual call sites and arguments for `Open`, `GetProperty`, `SetProperty`, `SetData`, `GetData`, and `SendMessage` in the normal path.
+3. Identify the kernel IOKit personality/class that publishes `RayUserClientDevice` and map its external-method dispatch table to the wrapper selectors.
+4. Establish whether `RayUserClientDevice` is implemented by one of the original kexts, a separate installed component, or a framework/service.
 
-Exit criterion: a continuous, sourced call graph from device arrival through the Boot branch to the boot-kext message handler, or a clear finding that the helper is not reached from that branch.
+Exit criterion: a sourced call graph for normal device arrival and a concrete mapping from each used user-client selector to its kernel-side operation. The saved Mbox2CS disassembly and metadata already exist on Mavericks; do not regenerate them.
 
 ### Gate 2 — Establish native Core Audio readiness (read-only modern-host evidence)
 
@@ -607,3 +603,14 @@ The metadata also identifies `RayConfigurableDevice::FindConfigurationDriver` (`
 **Current status:** the Boot helper call chain (Phase A/B) is closed by the 18 December callgraph addendum. Phase C remains the active static task: find the kernel implementation/personality for `RayUserClientDevice`, map its external-method dispatch, and trace actual Mbox2CS callers/arguments for the wrappers and `RayConfigurableDevice` methods. The command output shown in chat was metadata and message-reference data only; it did not contain the caller instructions needed to close that task.
 
 No further terminal work is needed from the user for this checkpoint. No hardware was connected or accessed; no USB operation occurred. The Mbox is not required for the remaining static research.
+
+
+### 3.8 Remote-only research boundary and collection gap — 18 December
+
+A fresh inventory of the current GitHub tree confirms that the repository contains the original installer DMG and interpreted research notes, but does not contain the expanded package payload, the Mbox2CS executable, or its raw disassembly. The saved Mbox2CS instruction listing and Objective-C metadata remain on the Mavericks reference host only. Consequently, GitHub-only work can audit the research ledger, compare public source, check project constraints, and prepare a precise next extraction; it cannot independently reconstruct new Mbox2CS instruction-level call sites that are not present in the repository.
+
+The existing `tools/collect_original_driver_static.sh` is specifically a collector for the main `DigidesignMbox2.kext` and optional companion `DigidesignMbox2Boot.kext`. It does **not** collect the StartupItem `Mbox2CS` executable or its Objective-C metadata/disassembly. The existing installer DMG can be used as the source archive, but the proprietary extracted payload/raw disassembly should remain private rather than being committed publicly. The Mbox2CS hash has already been recorded in the installer inventory.
+
+The raw 646-byte configuration descriptor is also not in the GitHub tree. Its parsed summary is present, but the descriptor's endpoint synchronization/usage bits and complete AudioControl entity graph cannot be independently re-audited from the repository. This is a separate modern Core Audio compatibility blocker; do not ask for a repeat capture because the original raw file is believed to remain on the development Mac.
+
+**Remote-only work that remains useful:** review the normal user-client call graph notes for internal consistency; identify public source for the Linux quirk and Apple USB Audio constraints; check that the current source and roadmap do not contradict the agreed no-seize/no-reset/no-dext architecture; and prepare a single narrow, read-only Mavericks extraction request for when that host is available. Do not invent new hardware tests to fill a static evidence gap.
