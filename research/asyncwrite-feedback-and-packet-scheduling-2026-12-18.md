@@ -85,12 +85,12 @@ MboxDIY's alt-2 playback composer always emits 48 stereo sample frames (288 byte
 ## Implementation groundwork
 
 The branch now contains:
-- `protocol/include/mbox2/feedback_10_14.h`: three-byte little-endian 10.14 to Q16 decoder, supported-rate check and fractional sample-frame accumulator;
-- `protocol/tests/feedback_10_14_tests.c`: nominal 48 kHz and fractional 44.1 kHz packet-pacing tests;
+- `protocol/include/mbox2/feedback_10_14.h`: three-byte little-endian 10.14 to Q16 decoder, supported-rate check, fractional sample-frame accumulator and transactional four-frame AsyncWrite packet planner;
+- `protocol/tests/feedback_10_14_tests.c`: nominal 48 kHz and fractional 44.1 kHz packet-pacing tests, four-frame request-byte checks and invalid-plan rollback;
 - CMake registration for the new C11 test;
 - `engine_boot_sequence.hpp` metadata for the one-millisecond poll, 25 feedback slots, four-millisecond refresh, 10.14 wire format and 10.16 scheduler value, plus four-frame AsyncWrite batches.
 
-The C11 feedback helper test compiled with `-Wall -Wextra -Werror` and passed. It is a standalone helper; it is not yet wired into a USB transfer engine.
+The C11 feedback/packet-planner test compiled with `-Wall -Wextra -Werror` and passed. It is a standalone helper; it is not yet wired into a USB transfer engine or the original rate-change debounce callback.
 
 ## Disassembly references
 
