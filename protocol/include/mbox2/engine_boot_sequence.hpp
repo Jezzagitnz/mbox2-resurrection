@@ -118,13 +118,25 @@ inline constexpr std::array<DefaultAlt3Interface, 3> kDefaultAlt3Interfaces{{
     {5, 3, TransferImplementation::adaptiveRead, SampleEndianType::bigEndian},
 }};
 
-/* TransferFromInputInterfaces appends the capture services in collection
- * order. CreateStreams follows kStreamInterface order, so interface 4's
- * stereo pair precedes interface 5's pair in the original engine buffer.
- * This does not identify which physical pair is analogue versus S/PDIF.
+enum class CapturePairSource : std::uint8_t {
+    analog,
+    spdif,
+};
+
+struct DefaultAlt3CapturePair {
+    std::uint8_t interfaceNumber;
+    std::uint8_t firstCoreAudioChannel; // One-based channel number.
+    std::uint8_t channelCount;
+    CapturePairSource source;
+};
+
+/* The original engine appends interface 4 before interface 5. The Mbox 2
+ * Getting Started Guide labels the first stereo input path Analog 1–2 and
+ * the second S/PDIF L–R 3–4. Together these establish the default channel map.
  */
-inline constexpr std::array<std::uint8_t, 2> kDefaultAlt3CaptureInterfaceOrder{{
-    4, 5,
+inline constexpr std::array<DefaultAlt3CapturePair, 2> kDefaultAlt3CapturePairs{{
+    {4, 1, 2, CapturePairSource::analog},
+    {5, 3, 2, CapturePairSource::spdif},
 }};
 
 // The PCM format descriptor advertises Type I, two channels per endpoint,
