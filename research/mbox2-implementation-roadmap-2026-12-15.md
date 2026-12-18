@@ -641,3 +641,30 @@ Trace the original device-side/driver-side path that makes the boot-stage device
 **Safety boundary:** no new USB operation is authorised by this finding. The previous modern-Mac request ended in `kIOReturnNoDevice` and must not be repeated. This section is static research only; the Mbox does not need to be connected.
 
 **Primary references:** Linux Mbox 2 support patch, commit `cb99864d40e46dea9c2aa3eaa97517b776f91024`; current upstream implementation in `sound/usb/quirks.c`. The original patch author explicitly described the work as trial-and-error because no device specifications were available.
+
+
+## 3.10 Firmware-version and LED-startup cross-check (18 December 2026)
+
+A public community investigation and the official Digidesign v1.43 updater release notes were checked to distinguish the device's installed firmware revision from the boot-ready transition.
+
+### Evidence
+
+- A public report describes a unit initially reporting firmware v1.24. After installing the legacy Pro Tools 7 driver stack, the author reports that the Mbox 2 front-panel lights illuminated; a subsequent firmware-updater utility reported the installed revision and could update it to v1.38. This is an anecdotal report, not a captured USB trace, so it does not identify which driver operation illuminated the LEDs.
+- The same report says v1.38 appeared sufficient for Linux support. The user's target has already been observed as USB bcdDevice 0x0138 (displayed as 1.38), so there is no present evidence that this target needs a firmware-version upgrade merely to reach its original working state.
+- Digidesign's official v1.43 updater notes describe a specific S/PDIF sample-rate lock issue fix. They do not describe v1.43 as a general boot-readiness fix. Firmware updating is therefore a separate maintenance/feature path, not the leading explanation for the missing ready transition on this 1.38 unit.
+- The community report identifies the v1.43 Mac updater bundle as containing a firmware.bin payload. Other commenters report risky or failed DFU attempts; do not treat the suggested third-party flashing workflows as a safe or necessary project step.
+- The Mbox 2 Getting Started guide also documents that the USB LED may fail to illuminate after installation and describes host-side reconnect/restart troubleshooting. This is consistent with LED state being an observable initialisation symptom, but does not expose the underlying command.
+
+### Interpretation for this project
+
+The firmware-version evidence lowers the priority of “wrong firmware revision” as the explanation for this specific device: it is already at 1.38, a revision publicly reported as Linux-compatible, and the known-good Mavericks installation operates it. The anecdote that LEDs illuminated after a legacy driver installation is a useful lead that host-side driver initialisation matters, but the report does not isolate the decisive request.
+
+Keep three operations separate in the evidence ledger:
+
+1. **Boot-ready transition:** device reports loading (0x01) then ready (0x02). The trigger remains unknown.
+2. **Post-ready audio configuration:** Linux's later descriptor refresh/configuration and 48/24 setup requests; not the ready trigger.
+3. **Firmware update/DFU:** changes the installed firmware revision (for example 1.24 to 1.38 or 1.43); not shown to be required for a unit already at 1.38.
+
+**Next static target:** trace the original Mac GetFirmwareVersion: and FindConfigurationDriver implementations and their callers in the saved Mbox2CS disassembly, then correlate with the main kext's FirmwareHandshake and its caller. The key question is whether the Mac driver initiates a device-side boot action before polling, or merely waits for the onboard process to finish. No Mbox connection or hardware operation is required for this static work.
+
+**Sources:** official Digidesign *Mbox 2 Firmware Updater v1.43* release notes (16 December 2006); public vectorsigma/upgrading-mbox2-firmware.md account and comments; Mbox 2 Getting Started Guide LED troubleshooting section.
