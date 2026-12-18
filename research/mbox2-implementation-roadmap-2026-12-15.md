@@ -965,3 +965,52 @@ reviewed and explicitly approved.
 3. Preserve the full project requirements: 4-channel capture (including
    S/PDIF) and 2-channel playback, 24-bit capture, no SIP changes, no seize,
    no `usbaudiod` eviction, and no DriverKit/dext dependency.
+
+
+## 3.17 Modern user-space architecture and shared-transport prototype (18 December 2026)
+
+A separate implementation branch, `mbox2-transport-foundation`, now carries the next software-only stage. It does not modify or merge the MboxDIY diagnostic branch.
+
+Added:
+- `research/mbox2-modern-user-space-architecture-2026-12-18.md`: separates the future USB engine, Core Audio AudioServerPlugIn and configuration application; records the shared-memory contract; and makes the Apple USB-interface ownership issue an explicit feasibility gate.
+- `Mbox2Transport/include/Mbox2SharedTransport.hpp`: fixed-width, versioned in-memory ABI prototype for a four-channel packed-24 capture ring and a sample-time-addressed two-channel packed-24 playback ring.
+- `Mbox2Transport/tests/transport_contract_test.cpp`: synthetic tests for ABI validation, capture FIFO ordering/bounds, playback sample-time lookup and overwrite detection.
+- `tools/test-mbox2-transport.sh`: compiles and runs the software-only contract test.
+- `.github/workflows/mbox2-transport-contract.yml`: macOS 26 CI for the software-only test.
+
+### Descriptor-level channel topology reconciliation
+
+The preserved descriptor parse resolves an important part of the four-input question without another hardware operation:
+
+- Interface 4 alternate settings 2/3 expose endpoint 0x85 IN isochronous, max packet 296 bytes; its Type-I PCM descriptor is two-channel, three-byte subframe, 24-bit.
+- Interface 5 alternate settings 2/3 expose endpoint 0x86 IN isochronous, max packet 296 bytes; its Type-I PCM descriptor is likewise two-channel, three-byte subframe, 24-bit.
+- Interface 2 alternate settings 2/3 expose endpoint 0x03 OUT isochronous, max packet 296 bytes, plus small 0x83 IN endpoint.
+- Interface 3 has a second OUT path (0x04, alt 2/3) and a special alt-6 OUT path (192 bytes); the original normal preference path disables interface 3.
+- The original driver's default interface enablement therefore aligns with interface 2 playback plus interfaces 4 and 5 capture. This is strong static/descriptor evidence for 2-out/4-in, with each capture interface carrying a stereo PCM stream.
+- MboxDIY's interface-4-only capture explains why its implementation is stereo-in rather than the project's required four-channel capture.
+- The purpose of the small IN endpoints 0x83/0x84 and exact mapping of the two capture pairs to analogue versus S/PDIF remain open. Do not label those channels or infer clock lock until the original stream tables and control paths establish it.
+
+This is descriptor/static evidence only. It does not prove simultaneous stream operation, modern macOS ownership feasibility, or actual audio.
+
+### Design constraints carried forward
+
+- The USB engine and HAL plug-in are separate processes/components. The HAL side does not perform USB I/O.
+- Capture is a bounded SPSC queue. Playback is indexed by Core Audio sample time; it is not an append-only FIFO.
+- The ABI reserves four capture channels and two playback channels, but this is not proof that the Mbox 2 can currently expose four USB capture channels.
+- MboxDIY demonstrates stereo capture/playback only. Original-driver static analysis identifies AudioStreaming interfaces 2, 3, 4 and 5 and table-driven alternate settings, but the opaque table fields and physical channel mapping still require reconciliation.
+- The existing macOS ownership constraint remains decisive: a separate process cannot bypass Apple's exclusive ownership of interfaces 1–5. No seize or service eviction is permitted. If ordinary interface access is denied, stop and record the blocker.
+- The shared ABI is a prototype. Cross-process mapping, memory-ordering review, lifecycle/generation handling, real-time scheduling, and ABI stability still need dedicated validation before use by two live processes.
+
+### Evidence boundary and next tasks
+
+This branch has not opened or communicated with the Mbox, loaded a HAL bundle, installed a process, or started audio I/O. Passing synthetic tests and CI will establish only the software data contract and buildability.
+
+Completed in this stage:
+- The macOS 26 transport-contract workflow passed on the initial implementation and again after the descriptor-topology update (run #4, success). The test exercises synthetic memory only.
+- The preserved descriptor parse and existing legacy-driver notes were correlated for interfaces 2–5, endpoints 0x03/0x04/0x85/0x86, and the default enabled-interface set. This is static evidence; no new USB operation was performed.
+
+Remaining next tasks:
+1. Review the prototype for counter wraparound, process restart/generation handling, multi-process mapping and real-time constraints.
+2. Decode the 12 legacy alternate-setting records and trace the small IN endpoints 0x83/0x84 and clock/feedback routing. The existing saved notes leave these semantics open.
+3. Build independent USB-engine and HAL skeletons that compile but do not install or load. Do not implement USB streaming until ownership feasibility is resolved.
+4. Keep hardware bring-up as a separate, explicitly approved milestone. The existing no-repeat live handshake restriction remains in force.

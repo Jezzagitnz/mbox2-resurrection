@@ -1,0 +1,17 @@
+name: Mbox 2 transport contract
+
+on:
+  push:
+    branches:
+      - mbox2-transport-foundation
+  pull_request:
+    branches:
+      - mboxdiy-safe-diagnostics
+
+jobs:
+  transport-contract:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run hardware-independent transport tests
+        run: bash tools/test-mbox2-transport.sh
