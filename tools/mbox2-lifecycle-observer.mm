@@ -4,12 +4,12 @@
 #include <IOKit/usb/IOUSBLib.h>
 #include <mach/mach_time.h>
 #include <unistd.h>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 
