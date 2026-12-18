@@ -84,12 +84,8 @@ int main(int argc,char **argv) {
     if(!rawDev) { IOObjectRelease(dev); status(statusPath,"DEVICE_INTERFACE_FAILED"); return 2; }
     auto device=(IOUSBDeviceInterface100 **)rawDev;
     io_iterator_t it=IO_OBJECT_NULL;
-    IOReturn ir=(*device)->CreateInterfaceIterator(device,nullptr,&it);
-    // A null request is not valid on all SDKs; use an explicit wildcard request.
-    if(ir!=kIOReturnSuccess) {
-        IOUSBFindInterfaceRequest req={0xFFFF,0xFFFF,0xFFFF,0xFFFF};
-        ir=(*device)->CreateInterfaceIterator(device,&req,&it);
-    }
+    IOUSBFindInterfaceRequest req={0xFFFF,0xFFFF,0xFFFF,0xFFFF};
+    IOReturn ir=(*device)->CreateInterfaceIterator(device,&req,&it);
     std::vector<Held> held;
     bool seen2=false,seen4=false;
     if(ir==kIOReturnSuccess) {
