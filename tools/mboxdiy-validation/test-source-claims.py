@@ -115,13 +115,14 @@ class MboxDIYSourceClaims(unittest.TestCase):
     def test_safe_variant_requires_ready_and_opens_interfaces_once(self):
         body = function_body(SAFE_SOURCE, "static int usb_start(void)")
         self.assertEqual(body.count("try_open_iface("), 2)
-        self.assertIn("r != kIOReturnSuccess || resp[0] != 0x02", body)
+        self.assertIn("r != kIOReturnSuccess || uLastControlBytes != sizeof resp || resp[0] != 0x02", body)
         self.assertIn("stage=ready", body)
         self.assertIn("stage=interface-open", body)
 
     def test_safe_variant_logs_usb_transfer_count(self):
         self.assertIn("transferred=%u", SAFE_SOURCE)
         self.assertIn("r.wLenDone", SAFE_SOURCE)
+        self.assertIn("uLastControlBytes != sizeof resp", SAFE_SOURCE)
 
     def test_safe_variant_has_no_seize_or_service_termination(self):
         self.assertNotIn("USBInterfaceOpenSeize", SAFE_SOURCE)
