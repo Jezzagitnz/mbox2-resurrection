@@ -43,7 +43,7 @@ typedef struct Mbox2AsyncWriteRequestPool {
     uint16_t capacity;
     uint16_t nextScanIndex;
     uint16_t inFlight;
-    uint16_t reserved;
+    uint16_t maxInFlight;
     uint32_t generation;
     uint64_t nextRequestId;
     uint64_t submittedRequests;
@@ -74,8 +74,20 @@ Mbox2AsyncWriteRequestPoolInit(Mbox2AsyncWriteRequestPool *pool,
     memset(pool, 0, sizeof(*pool));
     memset(slots, 0, sizeof(*slots) * capacity);
     pool->capacity = capacity;
+    pool->maxInFlight = capacity;
     pool->generation = generation;
     pool->nextRequestId = 1;
+    return true;
+}
+
+static inline bool
+Mbox2AsyncWriteRequestPoolSetMaxInFlight(Mbox2AsyncWriteRequestPool *pool,
+                                         uint16_t maxInFlight) {
+    if (!pool || maxInFlight == 0 || maxInFlight > pool->capacity ||
+        pool->inFlight > maxInFlight) {
+        return false;
+    }
+    pool->maxInFlight = maxInFlight;
     return true;
 }
 
@@ -163,9 +175,11 @@ Mbox2AsyncWriteRequestPoolMarkSubmitted(Mbox2AsyncWriteRequestPool *pool,
         slot->requestId != requestId) {
         return MBOX2_ASYNC_WRITE_POOL_STALE;
     }
-    if (slot->state != MBOX2_ASYNC_WRITE_REQUEST_READY ||
-        pool->inFlight >= pool->capacity) {
+    if (slot->state != MBOX2_ASYNC_WRITE_REQUEST_READY) {
         return MBOX2_ASYNC_WRITE_POOL_INVALID;
+    }
+    if (pool->inFlight >= pool->maxInFlight) {
+        return MBOX2_ASYNC_WRITE_POOL_BUSY;
     }
     slot->state = MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED;
     ++pool->inFlight;
