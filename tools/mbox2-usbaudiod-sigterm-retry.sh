@@ -75,9 +75,9 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 ' "$OUT/usb-devices-before.txt" || {
   echo "Standard Mbox 2 (0x0DBA:0x3000, product Mbox 2) not positively identified; no signal sent." >&2; exit 2;
 }
-# UsbExclusiveOwner belongs to child IOUSBHostInterface entries. Walk the
-# complete IOService tree so the owner is tied to an interface beneath the
-# exact Mbox 2 device, rather than an unrelated USB audio device.
+# Each IOUSBHostInterface record repeats the Mbox VID/PID/product identity.
+# Verify the required capture interface 4 and playback interface 2 directly;
+# do not depend on fragile indentation-based parent/child reconstruction.
 /usr/sbin/ioreg -p IOService -l -w0 >"$OUT/io-service-before.txt" 2>&1
 /usr/bin/awk '
   # Every IOUSBHostInterface record carries the Mbox USB identity itself.
