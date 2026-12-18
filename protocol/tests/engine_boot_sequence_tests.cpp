@@ -129,6 +129,10 @@ int main() {
     assert(kDefaultAlt3Feedback.nominal10_14Value == 0x000C0000);
     assert(kDefaultAlt3Feedback.nominal10_16Value == 0x00300000);
     assert(kAsyncWriteFramesPerFrameList == 4);
+    assert(kDefaultAlt3AlignedPlaybackPacketBytes == 294);
+    assert(kAsyncWriteRequestCount == 100);
+    assert(kAsyncWriteFrameListCount == 400);
+    assert(kAsyncWriteBufferBytesPerRequest == 1176);
     assert(kDefaultAlt3Endpoints[2].interfaceNumber == 4);
     assert(kDefaultAlt3Endpoints[2].address == 0x85);
     assert(kDefaultAlt3Endpoints[3].interfaceNumber == 5);
