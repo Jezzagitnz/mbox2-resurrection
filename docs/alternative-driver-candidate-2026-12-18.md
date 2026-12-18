@@ -336,3 +336,17 @@ Until these are answered, no claim is made that the replacement can stream audio
 - Project source: `research/reconstructed-standard-mbox2-boot-sequence-2026-12-15.md`, `research/standard-mbox2-default-altsetting-and-interface-selection-2026-12-15.md`, `research/standard-mbox2-default-sample-rate-request-targets-2026-12-15.md`, `research/user-space-audioserverplugin-usb-ownership-architecture-gate-2026-12-16.md`, `research/matt-eleven-rack-shared-ring-source-audit-2026-12-15.md`, `research/mboxdiy-complete-source-audit-2026-12-18.md`.
 
 No hardware was accessed and no USB request, service operation, installation, reset, re-enumeration or security change was performed for this design.
+
+
+## 12. First source-level candidate added on this branch
+
+The initial offline implementation now includes:
+
+- `protocol/include/mbox2/pcm24.h`: checked packed 24-bit big-endian encode/decode helpers. The encoder rejects out-of-range values rather than clipping or wrapping; no float conversion is performed.
+- `protocol/include/mbox2/backend_policy.hpp`: an explicit no-dext backend gate. It permits the Apple CoreAudio route only when the real device exposes input/output streams with exactly 4-in/2-out, packed signed 24-bit samples and an available supported sample rate. There is intentionally no direct-USB, seize, dext or service-eviction fallback.
+- `protocol/tests/pcm24_tests.cpp` and `protocol/tests/backend_policy_tests.cpp`: boundary, round-trip, invalid-argument and backend-gate tests.
+- Updated `protocol/CMakeLists.txt` and `protocol/README.md`.
+
+GitHub Actions run [50269206315](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50269206315) completed successfully on 18 December 2026. Configure, build and the complete protocol CTest suite all passed. This is an offline software result only; it does not establish that Apple's driver exposes Mbox audio streams or that any hardware operation works.
+
+The next code-level task is a pure, deterministic synchronisation model for the two independent capture endpoints (interfaces 4 and 5). It must pair data by USB-frame/sample-time identity and expose gaps explicitly before any shared ring or CoreAudio stream is connected.
