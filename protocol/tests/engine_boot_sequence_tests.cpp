@@ -93,6 +93,8 @@ int main() {
     assert(kDefaultAlt3Interfaces[0].endianType == SampleEndianType::bigEndian);
     assert(kDefaultAlt3Interfaces[1].endianType == SampleEndianType::bigEndian);
     assert(kDefaultAlt3Interfaces[2].endianType == SampleEndianType::bigEndian);
+    assert(kDefaultAlt3CaptureInterfaceOrder[0] == 4);
+    assert(kDefaultAlt3CaptureInterfaceOrder[1] == 5);
     assert(kDefaultAlt3Interfaces[1].interfaceNumber == 4);
     assert(kDefaultAlt3Interfaces[1].implementation ==
            TransferImplementation::adaptiveRead);
