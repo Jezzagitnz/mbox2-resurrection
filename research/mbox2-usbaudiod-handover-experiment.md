@@ -14,9 +14,12 @@ them through ordinary (non-seizing) opens.
 - `--restart` requires an explicit interactive confirmation.
 - It sends one `SIGTERM` to exactly one PID found by `pgrep -x usbaudiod`.
 - It refuses to signal if zero or multiple matching processes are found.
+- It verifies that the Mbox 2 is present in the USB inventory and rechecks the
+  original service PID immediately before signalling.
 - It waits up to 20 seconds for a different PID, as evidence that the service
-  restarted.
-- It records complete before/after IOUSBHostInterface registry snapshots.
+  restarted, while polling IORegistry twice per second for ownership changes.
+- It saves full interface snapshots whenever the `UsbExclusiveOwner` lines
+  change, plus complete before/after snapshots.
 - It does not open USB interfaces, issue Mbox control requests, change alternate
   settings, reset/re-enumerate the device, seize interfaces, install a helper,
   create a launch daemon, or modify SIP/system security settings.
@@ -47,8 +50,10 @@ Logs are written under:
 ~/Library/Logs/Mbox2-usbaudiod-handover/<timestamp>/
 ```
 
-The before/after registry snapshots are evidence, not proof of successful
-interface acquisition. A new `usbaudiod` PID proves only that a process with a
+The before/after registry snapshots and any intermediate ownership-change
+snapshots are evidence, not proof of successful interface acquisition. Polling
+may still miss a very short ownership window; this first experiment does not
+attempt to open an interface during the restart. A new `usbaudiod` PID proves only that a process with a
 different PID appeared. It does not prove that launchd policy, interface
 ownership, or other USB audio devices recovered correctly.
 
