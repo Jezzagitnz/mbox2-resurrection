@@ -82,8 +82,8 @@ The Mbox2CS `RayUsbUserClient` methods provide an IPC wrapper around an IOKit us
 | `Close` | 1 | scalar method, no inputs |
 | `GetProperty` | 2 | scalar input and scalar output |
 | `SetProperty` | 3 | two scalar inputs |
-| `SetData` | 3 | structured input, 40-byte structure |
-| `GetData` | 4 | structured output, 40-byte buffer |
+| `SetData` | 3 | structured input, 28-byte structure |
+| `GetData` | 4 | structured output, 28-byte buffer |
 | `SendMessage` | 6 | one scalar input |
 
 The shared selector number 3 is not a contradiction: `SetProperty` uses `IOConnectCallScalarMethod`, while `SetData` uses `IOConnectCallMethod` with structured input. Selector numbers alone do not identify the kernel-side operation names or the meanings of their arguments.
