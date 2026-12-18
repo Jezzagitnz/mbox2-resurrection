@@ -410,3 +410,19 @@ The parser rejects a failed transfer or an unexpected transferred length. This i
 This makes a previously easy-to-confuse point executable and testable: the original one-byte poll's non-`0x01` exit is not equivalent to the Linux `0x02` READY result. A future engine must not collapse them into one generic `firmwareReady` Boolean.
 
 The latest protocol test run is pending after this addition; the prior complete run passed. No hardware was accessed.
+
+
+## 16. Packed-24-bit shared transport v2
+
+The existing protocol branch contained an earlier shared-memory ABI prototype using `float` samples. That remains in the tree for historical comparison and its existing tests, but it is **not** the selected hardware-engine transport. This respects the agreed decision not to add 32-bit-float conversion to the first implementation.
+
+A separate packed-24-bit ABI v2 has now been added:
+
+- `protocol/include/mbox2/transport_abi_v2.h`: pointer-free, versioned header; four capture channels; two playback channels; three bytes per sample; explicit big-endian sample-byte-order field; generation and monotonic frame counters.
+- `protocol/include/mbox2/capture_ring_24.h`: SPSC capture ring with 12-byte four-channel frames, acquire/release publication, drop-newest overflow policy and generation checking.
+- `protocol/include/mbox2/playback_ring_24.h`: absolute-sample-time playback ring with six-byte stereo frames, a per-slot sequence protocol, stale-sample rejection and explicit generation checking. It requires one serialized writer and one reader; it does not solve concurrent CoreAudio writers by itself.
+- `protocol/tests/capture_ring_24_tests.cpp` and `protocol/tests/playback_ring_24_tests.cpp`: exact byte-preservation, wrap, missing-frame, generation and stale-write tests.
+
+The v2 ABI preserves the Mbox's packed 24-bit big-endian sample bytes. It does not convert them to float or widen them to 32-bit PCM. If a future CoreAudio boundary requires another byte order or client format, that conversion belongs at that boundary and must preserve all 24 bits.
+
+This is still a software-only ABI prototype. It is not mapped into shared memory, connected to a HAL plug-in, or connected to USB transfers. Its real-time performance, process-crash recovery, mapping validation and HAL writer-serialization policy still need separate review.
