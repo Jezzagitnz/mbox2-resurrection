@@ -369,3 +369,26 @@ The offline protocol core has also gained:
 The latest complete GitHub Actions protocol run, [50269459005](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50269459005), passed on the branch after the new synchroniser and lifecycle tests were added. All protocol CTest targets completed successfully. This remains offline validation only.
 
 The capture synchroniser is deliberately a reference model, not yet the production isochronous packet scheduler. The next implementation work should test the packet cadence and transfer-completion ordering against the original driver's actual input path before turning this into a real-time ring.
+
+
+## 14. Refined no-dext control-plane possibility
+
+The existing control-app source already contains a manual-only device-level implementation of the original one-byte `FirmwareHandshake(false)` request:
+
+- `prepareDeviceInterface182()` creates the device interface without opening it or sending a request.
+- `openDeviceInterface182()` uses ordinary `USBDeviceOpen`.
+- `performFirmwareHandshakeProbe()` sends one `C0/85` request with `wValue=1`, `wIndex=1`, `wLength=1`.
+- `performFirmwareHandshakePolling()` reproduces the legacy retry condition (up to 31 total attempts, 300 ms delay while a successful one-byte response is exactly `0x01`).
+- Both methods are explicitly manual diagnostics and close the device interface afterward.
+
+This provides a possible no-dext **control-plane** boundary: device-level EP0 operations may be distinct from ownership of audio interfaces 2/4/5. However, the earlier modern one-byte attempt ended with `kIOReturnNoDevice` and a changed USB session identity. The reason is unresolved, so this is not a recommendation to repeat it or to enable automatic polling.
+
+The original boot companion's `MessageId = 3` path is now confirmed to dispatch to `IOUSBDevice::ReEnumerateDevice(0)`. It is a re-enumeration request, not an observed firmware upload. This is a separate lifecycle operation and remains excluded from the present implementation.
+
+The leading hypotheses for Apple's zero-stream result are now ranked in the descriptor audit:
+1. The Mbox-specific readiness/boot gate has not been completed before the generic Apple audio driver attempts stream setup.
+2. Apple's generic driver may choose alternate 2, while the original default Internal-clock profile requires alternate 3.
+3. The current Tahoe user-space audio driver may have parser/runtime constraints not represented by the older published AppleUSBAudio source.
+4. The S/PDIF capture terminal is generically labelled as Analog Connector in the descriptor.
+
+The first two are concrete and testable hypotheses, not conclusions. This ranking does not change the hard policy: no new vendor request, interface open, reset, re-enumeration or ownership change is proposed without a separate review and explicit approval.
