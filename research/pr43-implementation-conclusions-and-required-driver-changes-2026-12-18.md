@@ -200,7 +200,7 @@ The branch now contains:
 
 The composer returns four independent packet buffers, each with its own sample-frame count and exact byte request. It does not convert to float32. Its fractional accumulator and next sample time are committed only after the whole four-packet batch has been planned and filled.
 
-The feedback sanity range is deliberately not the exact descriptor nominal range: it allows a small clock deviation around 8–48 kHz, while the 296-byte endpoint maximum remains the final packet-size guard. A 49-frame stereo S24 packet is 294 bytes and is therefore valid; rejecting all feedback values above exactly 48.000 frames/ms would be too strict for an asynchronous clock.
+The feedback sanity range is deliberately not the exact descriptor nominal range: it allows a small clock deviation around 8–48 kHz, while the original AsyncWrite packet guard is the 294-byte sample-aligned payload (296-byte descriptor maximum rounded down to a multiple of six). A 49-frame stereo S24 packet is 294 bytes and is therefore valid; rejecting all feedback values above exactly 48.000 frames/ms would be too strict for an asynchronous clock.
 
 The C11 feedback and integrated AsyncWrite tests compiled with `-Wall -Wextra -Werror` and passed. This completes the host-independent packed-24 playback packet composer. It is not yet wired to `IOUSBInterfaceInterface500::WriteIsochPipeAsync()`, and the original 248-count feedback-rate-change callback remains to be decoded and implemented.
 
@@ -212,3 +212,12 @@ The branch now contains `protocol/include/mbox2/feedback_stability.h` and `proto
 The model derives the original stability window from `0x100 / bRefresh`; the captured endpoint has `bRefresh=2`, so the window is 128 feedback callback observations. It models separate candidate-rate and candidate-mode countdowns, and the original mode mapping for success versus `kIOReturnNoBandwidth` with or without non-zero feedback. It also includes the original `FeedbackIsValidSampleRate` arithmetic as a helper that takes the packet-size limit explicitly.
 
 The C11 stability/bandwidth test compiled with `-Wall -Wextra -Werror` and passed. This is not yet connected to the actual service callback or the sample-rate-change worker action. The external-sample-rate fallback packet composer remains outstanding.
+
+
+## 14. Original AsyncWrite request pool reproduced
+
+The original `AsyncWrite::FinalizeBuffers` allocates 100 request buffers, 100 completion records and a 400-entry isochronous frame list. `UsbFrameListInit` builds four frame requests per batch, and `CheckForCompletedFrames` advances the 400-entry ring and submits at four-frame boundaries. The 296-byte endpoint maximum is rounded down to 294 bytes because each packed stereo S24 sample frame is six bytes; each request therefore carries 4 × 294 = 1176 payload bytes.
+
+The branch now records this geometry in `engine_boot_sequence.hpp` and implements `protocol/include/mbox2/async_write_request_pool.h`: 100 fixed slots, each holding one four-frame batch, with explicit FREE/COMPOSING/READY/SUBMITTED/COMPLETED/FAILED states, request IDs and stream generations, stale-completion rejection, short-frame detection and non-blocking pool exhaustion. The C11 request-pool test compiled with `-Wall -Wextra -Werror` and passed.
+
+This follows the original Mbox 2 request geometry rather than copying Matt's Eleven Rack high-speed request count or frames-per-request. The pool remains host-independent and is not yet connected to macOS USB submission/completion callbacks.
