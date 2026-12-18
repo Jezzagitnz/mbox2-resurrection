@@ -23,7 +23,7 @@ int main(void) {
     const uint8_t feedback_44k1[3] = {0x67, 0x06, 0x0B};
     const uint32_t q16_44k1 = Mbox2Feedback10_14ToQ16(feedback_44k1);
     assert(q16_44k1 == UINT32_C(0x002C199C));
-    assert(Mbox2FeedbackQ16IsSupportedRate(q16_44k1));
+    assert(Mbox2FeedbackQ16IsPlausibleRate(q16_44k1));
 
     accumulator = 0;
     unsigned int total_frames = 0;
