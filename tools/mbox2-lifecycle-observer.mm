@@ -89,7 +89,7 @@ static UInt32 count(AudioDeviceID d, AudioObjectPropertyScope scope) {
     AudioObjectPropertyAddress a={kAudioDevicePropertyStreams,scope,kAudioObjectPropertyElementMain};
     UInt32 bytes=0;
     if(AudioObjectGetPropertyDataSize(d,&a,0,nullptr,&bytes)!=noErr) return 0;
-    n=bytes/sizeof(AudioStreamID); return n;
+    return bytes/sizeof(AudioStreamID);
 }
 static UInt32 channels(AudioDeviceID d, AudioObjectPropertyScope scope) {
     AudioObjectPropertyAddress a={kAudioDevicePropertyStreamConfiguration,scope,kAudioObjectPropertyElementMain};
