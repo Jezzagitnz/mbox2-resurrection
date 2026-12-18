@@ -87,7 +87,7 @@ static std::string deviceName(AudioDeviceID d) {
 }
 static UInt32 count(AudioDeviceID d, AudioObjectPropertyScope scope) {
     AudioObjectPropertyAddress a={kAudioDevicePropertyStreams,scope,kAudioObjectPropertyElementMain};
-    UInt32 n=0,bytes=0;
+    UInt32 bytes=0;
     if(AudioObjectGetPropertyDataSize(d,&a,0,nullptr,&bytes)!=noErr) return 0;
     n=bytes/sizeof(AudioStreamID); return n;
 }
