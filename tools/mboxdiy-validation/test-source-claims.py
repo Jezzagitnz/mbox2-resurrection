@@ -132,6 +132,7 @@ class MboxDIYSourceClaims(unittest.TestCase):
 
     def test_safe_variant_has_no_seize_or_service_termination(self):
         self.assertNotIn("USBInterfaceOpenSeize", SAFE_SOURCE)
+        self.assertNotIn("iface_held_by_usbaudiod", SAFE_SOURCE)
         self.assertNotRegex(SAFE_SOURCE, r"\bkill\s*\(")
 
 
