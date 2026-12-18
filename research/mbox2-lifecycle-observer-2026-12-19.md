@@ -5,7 +5,7 @@ This is a deliberately passive diagnostic for the brief Mbox 2 appearance/disapp
 ## What it observes
 
 Every 250 ms by default, it takes read-only snapshots of:
-- The standard Mbox 2's USB device and interface registry services (IOUSBHost and legacy IOUSB families), keyed by registry-entry ID. Interface entries inherit VID/PID and device identity from their parent registry entries where needed; unrelated USB devices are filtered out.
+- The standard Mbox 2's USB device and interface registry services (IOUSBHost and legacy IOUSB families), keyed by registry-entry ID. Interface entries inherit VID/PID and device identity from their parent registry entries where needed; unrelated USB devices are filtered out. It also records the presence of `UsbExclusiveOwner` on each interface and reports changes to that marker.
 - CoreAudio devices, keyed by AudioDeviceID, including name, UID, alive state, input/output stream counts, and channel counts.
 
 It prints baseline state, then only changes: USB service appearance/termination and CoreAudio device add/remove/property changes. Each line starts with a monotonic timestamp in milliseconds, so USB and CoreAudio transitions can be correlated. This is polling rather than a kernel notification tap; very short-lived transitions shorter than the polling interval may be missed. The interval can be reduced to 100 ms.
@@ -47,6 +47,7 @@ Stop with Ctrl-C. Capture stdout to a log if desired.
 ## How to interpret the result
 
 - **USB_TERMINATED** followed by **USB_APPEARED** with a new registry ID: the USB service itself went away and returned. Compare VID/PID, location, address, and interface entries to distinguish a full device re-enumeration from interface-service churn.
+- **USB_CHANGED** with `exclusiveOwner=0` to `exclusiveOwner=1` (or the reverse): the interface's `UsbExclusiveOwner` marker changed while that registry service remained present. This can show whether ownership changes coincide with the CoreAudio lifecycle event.
 - **AUDIO_REMOVED** or **AUDIO_CHANGED** while the USB device/interface entries remain stable: the USB device stayed registered but CoreAudio withdrew or changed its representation.
 - **AUDIO_ADDED** with zero streams/channels, followed by **AUDIO_CHANGED** to nonzero values: CoreAudio published the device before completing stream publication.
 - No USB change but a transient CoreAudio add/remove: focus moves to the class-driver / CoreAudio lifecycle rather than physical USB enumeration.
