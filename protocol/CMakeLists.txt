@@ -26,6 +26,11 @@ target_include_directories(mbox2_packed_s24_3be_tests PRIVATE include)
 set_target_properties(mbox2_packed_s24_3be_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_packed_s24_3be_tests COMMAND mbox2_packed_s24_3be_tests)
 
+add_executable(mbox2_feedback_10_14_tests tests/feedback_10_14_tests.c)
+target_include_directories(mbox2_feedback_10_14_tests PRIVATE include)
+set_target_properties(mbox2_feedback_10_14_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_feedback_10_14_tests COMMAND mbox2_feedback_10_14_tests)
+
 add_executable(mbox2_capture_ring_tests tests/capture_ring_tests.cpp)
 target_link_libraries(mbox2_capture_ring_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_capture_ring_tests COMMAND mbox2_capture_ring_tests)
