@@ -15,6 +15,7 @@ job_loaded() { /bin/launchctl print "$LABEL" >/dev/null 2>&1; }
 # already-loaded job if the coordinator disappears and the daemon is absent.
 if [[ "$MODE" == "--watchdog" ]]; then
   OUT="$2"; PARENT="$3"
+  : >"$OUT/WATCHDOG_READY"
   for tick in $(/usr/bin/seq 1 35); do
     [[ -f "$OUT/WATCHDOG_DONE" ]] && exit 0
     if ! /bin/kill -0 "$PARENT" 2>/dev/null || [[ "$tick" -eq 35 ]]; then
@@ -109,6 +110,15 @@ sudo -v
 nohup sudo -n /bin/bash "$0" --watchdog "$OUT" "$$" </dev/null >"$OUT/watchdog.log" 2>&1 &
 WATCHDOG_PID=$!
 echo "$WATCHDOG_PID" >"$OUT/watchdog.pid"
+for _ in $(/usr/bin/seq 1 50); do
+  [[ -f "$OUT/WATCHDOG_READY" ]] && break
+  /bin/kill -0 "$WATCHDOG_PID" 2>/dev/null || break
+  /bin/sleep 0.1
+done
+if [[ ! -f "$OUT/WATCHDOG_READY" ]]; then
+  echo "Root recovery watchdog did not become ready; no claimant or daemon signal started." >&2
+  exit 3
+fi
 
 # Claimant performs a three-second pre-signal warm-up, then waits for marker.
 "$CLAIMANT" --out "$OUT" --seconds 5 >"$OUT/claimant.stdout" 2>&1 &
