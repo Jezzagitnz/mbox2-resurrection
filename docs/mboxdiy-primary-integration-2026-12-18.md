@@ -127,3 +127,19 @@ Success milestones remain separate:
 The recent controlled handover result `BOTH_INTERFACES_OPENED` proves that ordinary interface 2 and interface 4 opens can succeed after a single verified `usbaudiod` SIGTERM and that launchd restores the daemon. It does not prove MboxDIY boot, configuration, alternate settings, endpoint transfers, four-channel capture, Core Audio streams, or audible I/O.
 
 The next implementation change belongs inside the MboxDIY foundation, not in another standalone claimant.
+
+
+## First integration patch — offline source only
+
+The branch now contains an adapted MboxDIY source at `src/mboxdiy/MboxDIY.c`, while `vendor/mboxdiy-upstream/MboxDIY.c` remains an unchanged copy of the pinned upstream file.
+
+The first patch:
+- Requires ordinary `USBDeviceOpen` to succeed before sending the Linux-derived boot request.
+- Requires a successful control transfer with READY response byte `0x02` before continuing.
+- Requires `SetConfiguration(1)` to succeed.
+- Checks the current `usbaudiod` child ownership before each ordinary interface-open attempt, while reacquiring fresh interface objects on retries.
+- Bounds the post-handover ownership wait to five seconds.
+- Requires both capture interface 4 and playback interface 2, and successful playback endpoint setup, before reporting duplex streaming.
+- Tracks whether the USB device was actually opened so partial-startup cleanup does not close an unopened device.
+
+This is deliberate startup hardening, not proof that the sequence works on the physical Mbox. It does not add a service signal, install anything, or perform hardware I/O. The source must compile on the target Mac before any hardware test. Four-channel capture through interface 5 remains the next implementation milestone after the two-channel MboxDIY baseline is built and validated.
