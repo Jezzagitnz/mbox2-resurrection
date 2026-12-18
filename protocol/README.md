@@ -11,12 +11,14 @@ It deliberately contains no USB transport, device discovery, interface claiming,
 - The explicit 44.1 kHz and 48 kHz entries in the inspected Mavericks driver's valid-rate table.
 - Packed signed 24-bit big-endian PCM encode/decode helpers. These preserve 24-bit integer samples and perform no float conversion, clipping or implicit wrapping.
 - A no-dext native-CoreAudio backend gate. It accepts only a real CoreAudio profile with four input channels, two output channels, packed signed 24-bit samples and an available supported sample rate. It has no direct-USB or seize fallback.
+- A bounded two-endpoint capture-pair synchronisation model. Interface 4 and interface 5 samples are joined only when their absolute sample-time keys match; missing, duplicate, stale, out-of-range and desynchronised samples are reported rather than silently combined or overwritten.
+- A fail-closed engine lifecycle model. Startup becomes RUNNING only after backend readiness; stop completes only after transfer drain; FAULTED never restarts automatically.
 
 The Mavericks and Linux request variants remain separate. They share request type/code but differ in value, index, response length and polling behaviour. Their relationship has not been established, so this library does not combine them or invent an order between them.
 
 The Boolean passed to the Mavericks request builder is intentionally named only `flag`; its higher-level meaning is not assigned here. Likewise, the rate table does not claim that every rate is available in every bit-depth, clock or stream mode.
 
-The backend gate is a policy model, not a claim that Apple's native driver currently exposes working Mbox streams. It is expected to return a blocked/waiting decision until a read-only CoreAudio inventory proves the exact profile.
+The backend gate is a policy model, not a claim that Apple's native driver currently exposes working Mbox streams. It is expected to return a blocked/waiting decision until a read-only CoreAudio inventory proves the exact profile. The capture synchroniser is a deterministic reference model, not yet a real-time packet scheduler or USB callback implementation.
 
 ## Build and test
 
