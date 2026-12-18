@@ -72,6 +72,20 @@ int main() {
     assert(kDefaultAlt3AdvertisedPcmFormat.bitResolution == 24);
     assert(kDefaultAlt3AdvertisedPcmFormat.minimumSampleRate == 8'000);
     assert(kDefaultAlt3AdvertisedPcmFormat.maximumSampleRate == 48'000);
+    assert(kDefaultAlt3BytesPerSampleFrame == 6);
+    assert(kAdaptiveReadFramesPerFrameList == 2);
+    assert(kDefaultAlt3CaptureTransfer.endpointMaximumPacketBytes == 296);
+    assert(kDefaultAlt3CaptureTransfer.bytesPerSampleFrame == 6);
+    assert(Mbox2CaptureBytesPerUsbFrame(48'000, 6) == 288);
+    assert(Mbox2CaptureMaximumBytesPerUsbFrame(48'000, 6) == 288);
+    assert(Mbox2CaptureBytesPerUsbFrame(44'100, 6) == 264);
+    assert(Mbox2CaptureMaximumBytesPerUsbFrame(44'100, 6) == 270);
+    assert(Mbox2CaptureMaximumBytesPerUsbFrame(
+               48'000, 6) <=
+           kDefaultAlt3CaptureTransfer.endpointMaximumPacketBytes);
+    assert(Mbox2CaptureMaximumBytesPerUsbFrame(
+               44'100, 6) <=
+           kDefaultAlt3CaptureTransfer.endpointMaximumPacketBytes);
     assert(kDefaultAlt3Interfaces.size() == 3);
     assert(kDefaultAlt3Interfaces[0].interfaceNumber == 2);
     assert(kDefaultAlt3Interfaces[0].implementation ==
