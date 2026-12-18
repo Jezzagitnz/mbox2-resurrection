@@ -13,10 +13,13 @@ It deliberately contains no USB transport, device discovery, interface claiming,
 - A no-dext native-CoreAudio backend gate. It accepts only a real CoreAudio profile with four input channels, two output channels, packed signed 24-bit samples and an available supported sample rate. It has no direct-USB or seize fallback.
 - A bounded two-endpoint capture-pair synchronisation model. Interface 4 and interface 5 samples are joined only when their absolute sample-time keys match; missing, duplicate, stale, out-of-range and desynchronised samples are reported rather than silently combined or overwritten.
 - A fail-closed engine lifecycle model. Startup becomes RUNNING only after backend readiness; stop completes only after transfer drain; FAULTED never restarts automatically.
+- A packed-24-bit shared-memory ABI v2 and SPSC capture / time-addressed playback ring prototypes. Audio frames remain six or twelve bytes of packed 24-bit big-endian PCM; no 32-bit float conversion is part of this ABI.
 
-The Mavericks and Linux request variants remain separate. They share request type/code and value but differ in index, response length and polling semantics. The Mavericks response byte `0x01` means retry; any other one-byte response merely exits that legacy loop and is not independently proven READY. The Linux status response byte `0x01` means loading and `0x02` means READY. No sequence between the two protocols is assumed.
+The earlier `transport_abi.h`, `capture_ring.h` and `playback_ring.h` files are the prior float-based ABI prototype. They are retained for historical comparison and existing tests, but they are **not** the selected Mbox 2 hardware transport. The new packed-24-bit ABI is in `transport_abi_v2.h`, `capture_ring_24.h` and `playback_ring_24.h`.
 
-The backend gate is a policy model, not a claim that Apple's native driver currently exposes working Mbox streams. It is expected to return a blocked/waiting decision until a read-only CoreAudio inventory proves the exact profile. The capture synchroniser is a deterministic reference model, not yet a real-time packet scheduler or USB callback implementation.
+The Mavericks and Linux request variants remain separate. They share request type/code and value but differ in index, response length and polling semantics. The Mavericks response byte `0x01` means retry; any other successful one-byte response merely ends that legacy loop and is not independently proven READY. The Linux status response byte `0x01` means loading and `0x02` means READY. No sequence between the two protocols is assumed.
+
+The backend gate is a policy model, not a claim that Apple's native driver currently exposes working Mbox streams. It is expected to return a blocked/waiting decision until a read-only CoreAudio inventory proves the exact profile. The capture synchroniser is a deterministic reference model, not yet a real-time packet scheduler or USB callback implementation. The packed-24-bit rings are ABI/algorithm prototypes, not connected to a HAL or USB engine.
 
 ## Build and test
 
