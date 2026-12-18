@@ -69,7 +69,7 @@ int main(void) {
     __atomic_store_n(&state5.read_frame, 3, __ATOMIC_RELEASE);
 
     // Full is a discontinuity: report it rather than compressing sample time.
-    for (uint8_t i = 5; i < 8; ++i) {
+    for (uint8_t i = 5; i < 11; ++i) {
         Mbox2PackedS24StereoFrame a = make_frame((uint8_t)(10 + i * 8));
         assert(Mbox2PackedCaptureRingPush(&state4, slots4, &a, 7) ==
                MBOX2_PACKED_CAPTURE_OK);
@@ -78,7 +78,7 @@ int main(void) {
     assert(Mbox2PackedCaptureRingPush(&state4, slots4, &full, 7) ==
            MBOX2_PACKED_CAPTURE_FULL);
     assert(state4.overrun_events == 1);
-    assert(state4.write_frame == 8);
+    assert(state4.write_frame == 11);
 
     assert(Mbox2PackedCapturePairReadyFrames(
                &state4, &state5, 8, &ready) ==
