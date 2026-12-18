@@ -158,7 +158,7 @@ CLAIM_RESULT="$(cat "$OUT/CLAIM_RESULT" 2>/dev/null || echo NO_RESULT)"
 # Confirm the launchd job and daemon are back. The launchd snapshot is retained
 # as the Mach-service registration evidence; no undocumented endpoint API used.
 RESTORED_PID="$(service_pid)"
-if [[ -z "$RESTORED_PID" ]] || ! /usr/bin/grep -q 'state = running' "$OUT/launchd-after.txt"; then
+if [[ -z "$NEW_PID" || -z "$RESTORED_PID" || "$RESTORED_PID" == "$OLD_PID" ]] || ! /usr/bin/grep -q 'state = running' "$OUT/launchd-after.txt"; then
   echo "RECOVERY_UNCONFIRMED — do not repeat the test; watchdog remains active." | tee "$OUT/RESULT.txt"
   exit 5
 fi
