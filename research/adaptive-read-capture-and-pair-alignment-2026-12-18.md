@@ -135,3 +135,21 @@ This is an engine-private, pointer-free ring state plus caller-supplied slot arr
 A full ring is reported as a capture discontinuity. The producer does not silently compress sample time by dropping a frame and continuing; the engine must stop/restart the paired capture generation before resuming. This is distinct from a short USB packet, which the original `AdaptiveRead` handles by zero-filling the missing bytes and reporting an underrun.
 
 The C11 pair-ring test compiled with `-Wall -Wextra -Werror` and passed. It covers unequal producer progress, min-ready watermark, paired reads, channel-pair order across ring wrap, full-ring detection and stale generation. The helper is not yet connected to USB transfers or the existing float32 shared-memory ABI.
+
+
+## 8. AdaptiveRead packed-packet ingestion implementation
+
+The branch now adds `Mbox2PackedCaptureRingPushIsochPacket()` to `packed_s24_capture_pair.h`.
+
+It accepts one completed isochronous packet's raw bytes, actual byte count and expected sample-frame count. It:
+- validates the expected payload against the 49-frame / 294-byte packed-S24 packet ceiling;
+- reserves space for the entire expected packet before writing any frames;
+- copies the actual packed S24_3BE bytes without endian or width conversion;
+- zero-fills every missing byte through the expected frame count;
+- commits the packet's complete sample-frame range with one release-store;
+- increments a per-interface underrun counter and returns `MBOX2_PACKED_CAPTURE_UNDERRUN` when the actual transfer is short;
+- returns FULL without partial packet insertion if the ring cannot fit the complete expected packet.
+
+The existing pair reader then exposes only the common minimum-ready range from interfaces 4 and 5. The C11 capture-pair test now covers full packet ingestion, a short 48-frame packet with three zero-filled trailing frames, paired four-channel readout and rejection of a packet longer than its expected request. It compiled locally with `-Wall -Wextra -Werror` and passed.
+
+This is the host-independent AdaptiveRead ring-ingestion stage. It is not yet connected to IOUSB isochronous completion callbacks, USB timestamps or the original sample-rate-change worker.
