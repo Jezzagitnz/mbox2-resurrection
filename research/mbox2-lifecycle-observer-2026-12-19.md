@@ -5,7 +5,7 @@ This is a deliberately passive diagnostic for the brief Mbox 2 appearance/disapp
 ## What it observes
 
 Every 250 ms by default, it takes read-only snapshots of:
-- USB device and interface registry services (IOUSBHost and legacy IOUSB families), keyed by registry-entry ID.
+- The standard Mbox 2's USB device and interface registry services (IOUSBHost and legacy IOUSB families), keyed by registry-entry ID. Interface entries inherit VID/PID and device identity from their parent registry entries where needed; unrelated USB devices are filtered out.
 - CoreAudio devices, keyed by AudioDeviceID, including name, UID, alive state, input/output stream counts, and channel counts.
 
 It prints baseline state, then only changes: USB service appearance/termination and CoreAudio device add/remove/property changes. Each line starts with a monotonic timestamp in milliseconds, so USB and CoreAudio transitions can be correlated. This is polling rather than a kernel notification tap; very short-lived transitions shorter than the polling interval may be missed. The interval can be reduced to 100 ms.
