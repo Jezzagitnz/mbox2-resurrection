@@ -112,3 +112,34 @@ A read-only monitor correlating USB service arrival/removal with CoreAudio devic
 - USB Audio Device Class 1.0: https://www.usb.org/sites/default/files/audio10.pdf
 - Mbox 2 saved descriptor audit: research/static-uac1-descriptor-audit-2026-12-19.md
 - Mbox 2 original descriptor: research/usb/mbox2_configuration_descriptor.bin (on driverkit-foundation)
+
+
+## Startup-sequence comparison: the likely missing layer
+
+The Apple class-driver source comparison needs to be read alongside the original Digidesign startup trace.
+
+The original Mavericks Mbox 2 path is device-specific:
+1. Set configuration 1 through the Digidesign USB wrapper.
+2. Rematch interface 0.
+3. Rematch interface 6.
+4. Run the one-byte vendor request handshake (0xC0 / 0x85, wIndex=1, wLength=1), retrying while the response is 0x01.
+5. Only after that path, call the concrete RayDevice audio-engine creation method.
+
+The Linux Mbox quirk is a separate but related device-specific sequence: it polls the same request type/code with wIndex=0 and an 18-byte status response, then rereads the device descriptor, resets configuration and performs its Mbox-specific audio setup. The two request shapes must not be conflated.
+
+By contrast, the published AppleUSBAudio 273.4.1 path builds its configuration dictionary, terminal graph, stream list and audio engines from the class descriptors. No Mbox-specific vendor handshake or firmware-ready poll appears in that generic class-driver path.
+
+**This is now a more consequential compatibility gap than the playback endpoint control bit.** A generic class driver can understand the Mbox's advertised formats and endpoints while still lacking the vendor-specific startup step that the original driver performs before creating audio engines. If the physical unit requires that step to reach its operational audio state, descriptor correctness alone will not make it stream.
+
+This remains a hypothesis, not a proven diagnosis:
+- the original one-byte handshake's full semantics are unresolved;
+- the Linux 18-byte status exchange is not interchangeable with it;
+- the saved descriptor does not reveal the live firmware state;
+- the modern CoreAudio device's brief appearance/disappearance has not yet been correlated with USB service termination.
+
+The next useful work is therefore to distinguish **descriptor parsing** from **device readiness** in the live lifecycle. A read-only USB/CoreAudio event monitor should record whether the USB service itself terminates, whether the product/revision/session identity changes, and whether CoreAudio adds/removes its device and streams. Do not repeat the handshake or Linux poll until the event sequence is understood and a separate operation is explicitly approved.
+
+Related Mbox 2 evidence:
+- research/firmware-handshake.md
+- research/milestone-1-usb-startup-2026-12-07.md
+- research/linux-boot-firmware-version-and-tusb3200-crosscheck-2026-12-16.md
