@@ -49,6 +49,10 @@ add_executable(mbox2_backend_policy_tests tests/backend_policy_tests.cpp)
 target_link_libraries(mbox2_backend_policy_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_backend_policy_tests COMMAND mbox2_backend_policy_tests)
 
+add_executable(mbox2_capture_pair_sync_tests tests/capture_pair_sync_tests.cpp)
+target_link_libraries(mbox2_capture_pair_sync_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_capture_pair_sync_tests COMMAND mbox2_capture_pair_sync_tests)
+
 find_package(Threads REQUIRED)
 
 add_executable(mbox2_capture_ring_stress_tests tests/capture_ring_stress_tests.cpp)
