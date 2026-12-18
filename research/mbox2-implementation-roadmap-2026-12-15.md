@@ -668,3 +668,83 @@ Keep three operations separate in the evidence ledger:
 **Next static target:** trace the original Mac GetFirmwareVersion: and FindConfigurationDriver implementations and their callers in the saved Mbox2CS disassembly, then correlate with the main kext's FirmwareHandshake and its caller. The key question is whether the Mac driver initiates a device-side boot action before polling, or merely waits for the onboard process to finish. No Mbox connection or hardware operation is required for this static work.
 
 **Sources:** official Digidesign *Mbox 2 Firmware Updater v1.43* release notes (16 December 2006); public vectorsigma/upgrading-mbox2-firmware.md account and comments; Mbox 2 Getting Started Guide LED troubleshooting section.
+
+## 3.11 Independent modern macOS implementations — ready polling and its limits (18 December 2026)
+
+A GitHub search located two additional public macOS implementations for the **standard Mbox 2 USB** (VID 0x0dba, PID 0x3000), in addition to the already reviewed Linux ALSA quirk. These are useful cross-checks because they exercise the original device on modern macOS, but neither establishes the device-side cause of the loading-to-ready transition.
+
+### A. Mbox 2 (DIY) driver — simonwjc/mbox2-macos-driver
+
+Repository: https://github.com/simonwjc/mbox2-macos-driver  
+Relevant files: MboxDIY.c, tools/mbox2probe.c, and README.md.
+
+The README explicitly lists both the full-size Mbox 2 and Mbox 2 Mini, says both report USB ID 0dba:3000, recommends firmware 1.38 or newer, and reports that after installation the green USB light comes on within a few seconds. The project reports testing on Catalina/Intel and macOS 26/Apple Silicon M4. Its README describes the following order:
+
+1. Send vendor request 0x85 until the device reports READY.
+2. Select audio interface alternate settings and configure 48 kHz.
+3. Start streaming.
+
+The actual usb_start() implementation is more precise:
+
+- It finds the IOUSBHostDevice service and calls ordinary device-level USBDeviceOpen().
+- It then calls DeviceRequest using bmRequestType=0xC0, bRequest=0x85, wValue=1, wIndex=0, wLength=18.
+- It repeats this IN request, up to 12 times with 500 ms sleeps, and considers the device ready when response byte 0 is 0x02.
+- Before that ready check completes, this function contains no host-to-device firmware payload or OUT request. The request is device-to-host (IN); the code observes the returned state.
+- Only after polling does it call SetConfiguration(1), then attempt to open interfaces 4 and 2 and select streaming alternates.
+
+The standalone tools/mbox2probe.c follows the same order: device open, the same 18-byte IN poll, then SetConfiguration(1), then audio interface setup.
+
+This is important independent confirmation that a modern macOS implementation for the standard Mbox 2 uses the Linux 18-byte status transaction and treats 0x02 as READY. It also shows a working project reporting the USB LED illuminated after its overall startup. It does not show that the IN poll itself causes the transition; no host-to-device boot-start command is visible before it.
+
+### B. Necromancer Audio — StrangeCalibur/necromancer-audio
+
+Repository: https://github.com/StrangeCalibur/necromancer-audio  
+Relevant files: src/mbox_native.m, docs/ARCHITECTURE.md, docs/QUALIFICATION.md, and issue #3.
+
+This project also targets the original full-size Mbox 2, but its public beta deliberately accepts firmware 1.43 only. Its native capture path:
+
+1. Reads the device and configuration descriptors and verifies the 646-byte configuration profile.
+2. Reads the active configuration.
+3. Polls 0xC0/0x85, wValue=1, wIndex=0, wLength=18, stopping on response byte 0x02 and treating 0x01 as loading.
+4. Reads the active configuration again.
+5. Reconciles/selects configuration 1, then opens interfaces 2 and 4, selects alternate 2, sets and reads back 48 kHz, and opens the isochronous pipes.
+
+The source explicitly sets firmware_write=false; no firmware upload is part of this path. Its capture path uses IOUSBHostObjectInitOptionsDeviceCapture and requires administrator authentication. That exclusive device-capture design is not a candidate for this project under the agreed ordinary-access/no-seize constraints. The project is cited here only for its static request and call-order cross-check.
+
+Issue #3 records a user's standard Mbox 2 reporting revision 1.38 (bcdDevice 0x0138) that the project rejected solely because its current eligibility gate requires revision 1.43. That is a software support gate, not evidence that 1.38 cannot reach the device's boot-ready state. It is consistent with the separate Linux and MboxDIY evidence that 1.38 has been used as a supported revision.
+
+### What this changes — and what it does not
+
+The three host implementations now agree on the same status tuple for the ready-state check:
+
+bmRequestType=0xC0, bRequest=0x85, wValue=1, wIndex=0, wLength=18
+
+They all treat the first response byte as a state value, with 0x01 loading and 0x02 ready. The two modern macOS implementations both perform this check before their post-ready configuration/audio setup. Neither shows a firmware image being sent to the device before readiness.
+
+This materially strengthens the interpretation that 0xC0/0x85 with the 18-byte response is the ready-state query used by working modern host software. It still does not prove whether the request has a side effect inside the device. The public host code cannot reveal the internal firmware transition logic.
+
+The key unresolved question is therefore narrower:
+
+- Does the Mbox transition to ready autonomously after power-on/enumeration, with the host merely polling it?
+- Does opening the device or issuing the first 0xC0/0x85 IN request cause an internal boot step?
+- Is there a separate boot-loader/device lifecycle event not represented in these host-side sources?
+
+No public source reviewed here contains a preceding host-to-device firmware-load command that explains the transition.
+
+### Project compatibility and safety boundary
+
+Do not copy the complete MboxDIY or Necromancer startup procedure into Mbox 2 Resurrection:
+
+- MboxDIY calls SetConfiguration(1) after the poll and deliberately races usbaudiod to acquire interfaces; its README documents a helper that restarts usbaudiod. Those ownership/configuration actions conflict with this project's explicit constraints.
+- Necromancer uses exclusive device capture and requires firmware 1.43; neither is accepted as a project implementation route.
+- The fact that these projects use the Linux-style IN status request does not authorise replaying it on the user's device. The previous modern-Mac request ended in kIOReturnNoDevice with a changed service/session identity. No further live USB request, configuration change, interface open, reset, seize, or system-service intervention is authorised by this research.
+
+### Next useful static work
+
+The highest-value missing evidence remains device-side or original-driver-side, not another host-side copy of the poll. When the Mavericks reference is available, continue the already planned read-only extraction of the saved Mbox2CS caller disassembly and the original GetFirmwareVersion: / FindConfigurationDriver implementations. Then identify whether the original normal-mode user-client path performs any operation before FirmwareHandshake(false) that could initiate the device's internal loading. Keep the proprietary executable and raw disassembly private.
+
+**Sources checked:**  
+- https://github.com/simonwjc/mbox2-macos-driver (README.md, MboxDIY.c, tools/mbox2probe.c; current main branch, December 2026).  
+- https://github.com/StrangeCalibur/necromancer-audio (README.md, src/mbox_native.m, docs/ARCHITECTURE.md, docs/QUALIFICATION.md).  
+- https://github.com/StrangeCalibur/necromancer-audio/issues/3 (firmware 1.38 eligibility report).  
+- Linux Mbox 2 support patch and current sound/usb/quirks.c, already cited in section 3.9.
