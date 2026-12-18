@@ -74,20 +74,35 @@ int main(void) {
                output, 2, 7) == MBOX2_PACKED_CAPTURE_OK);
     assert(pair.read_frame == 5);
 
-    // Full is a discontinuity: report it rather than compressing sample time.
+    // The pair reader also preserves alignment across the circular wrap.
     for (uint8_t i = 5; i < 13; ++i) {
         Mbox2PackedS24StereoFrame a = make_frame((uint8_t)(10 + i * 8));
         assert(Mbox2PackedCaptureRingPush(
                    &pair, &interface4, slots4, &a, 7) ==
                MBOX2_PACKED_CAPTURE_OK);
     }
+    assert(Mbox2PackedCapturePairReadyFrames(
+               &pair, &interface4, &interface5, 7, &ready) ==
+           MBOX2_PACKED_CAPTURE_OK);
+    assert(ready == 1);
+    assert(Mbox2PackedCapturePairRead(
+               &pair, &interface4, slots4, &interface5, slots5,
+               output, 1, 7) == MBOX2_PACKED_CAPTURE_OK);
+    assert(pair.read_frame == 6);
+    assert(output[0].bytes[0] == 50);
+    assert(output[0].bytes[6] == 140);
+
+    Mbox2PackedS24StereoFrame final_frame = make_frame(220);
+    assert(Mbox2PackedCaptureRingPush(
+               &pair, &interface4, slots4, &final_frame, 7) ==
+           MBOX2_PACKED_CAPTURE_OK);
     Mbox2PackedS24StereoFrame full = make_frame(250);
     assert(Mbox2PackedCaptureRingPush(
                &pair, &interface4, slots4, &full, 7) ==
            MBOX2_PACKED_CAPTURE_FULL);
     assert(interface4.overrun_events == 1);
-    assert(interface4.write_frame == 13);
-    assert(pair.read_frame == 5);
+    assert(interface4.write_frame == 14);
+    assert(pair.read_frame == 6);
 
     assert(Mbox2PackedCapturePairReadyFrames(
                &pair, &interface4, &interface5, 8, &ready) ==
