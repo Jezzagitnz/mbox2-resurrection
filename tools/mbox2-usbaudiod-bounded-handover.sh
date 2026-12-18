@@ -15,8 +15,11 @@ if [[ "$MODE" == "--watchdog" ]]; then
   for tick in $(/usr/bin/seq 1 30); do
     [[ -f "$OUT/RESTORED" ]] && exit 0
     if ! /bin/kill -0 "$PARENT" 2>/dev/null || [[ "$tick" -eq 30 ]]; then
-      if ! service_loaded; then /bin/launchctl bootstrap system "$PLIST" >>"$OUT/watchdog-recovery.log" 2>&1 || true; fi
-      /bin/launchctl kickstart system/com.apple.usbaudiod >>"$OUT/watchdog-recovery.log" 2>&1 || true
+      if ! service_loaded; then
+        /bin/launchctl bootstrap system "$PLIST" >>"$OUT/watchdog-recovery.log" 2>&1 || true
+      else
+        /bin/launchctl kickstart system/com.apple.usbaudiod >>"$OUT/watchdog-recovery.log" 2>&1 || true
+      fi
       for _ in $(/usr/bin/seq 1 10); do
         [[ -n "$(service_pid)" ]] && { echo WATCHDOG_RESTORED >"$OUT/RESTORED"; exit 0; }
         /bin/sleep 1
@@ -68,8 +71,11 @@ RESTORED=0
 restore_service() {
   [[ "$RESTORED" -eq 0 ]] || return
   log "Restoring launchd service..."
-  if ! service_loaded; then sudo -n /bin/launchctl bootstrap system "$PLIST" >>"$OUT/bootstrap.log" 2>&1 || true; fi
-  sudo -n /bin/launchctl kickstart system/com.apple.usbaudiod >>"$OUT/bootstrap.log" 2>&1 || true
+  if ! service_loaded; then
+    sudo -n /bin/launchctl bootstrap system "$PLIST" >>"$OUT/bootstrap.log" 2>&1 || true
+  else
+    sudo -n /bin/launchctl kickstart system/com.apple.usbaudiod >>"$OUT/bootstrap.log" 2>&1 || true
+  fi
   for _ in $(/usr/bin/seq 1 12); do
     if [[ -n "$(service_pid)" ]]; then
       RESTORED=1; : >"$OUT/RESTORED"
@@ -108,6 +114,14 @@ fi
 restore_service
 if [[ "$RESTORED" -ne 1 ]]; then echo "RECOVERY_FAILURE: stop testing." | tee "$OUT/RESULT.txt"; exit 4; fi
 service_pid >"$OUT/usbaudiod-pid-after.txt"
+sudo -n /bin/launchctl print "$LABEL" >"$OUT/launchd-after.txt" 2>&1 || {
+  echo "RECOVERY_FAILURE: launchd job is not inspectable after restoration." | tee "$OUT/RESULT.txt"
+  exit 4
+}
+grep -q 'state = running' "$OUT/launchd-after.txt" || {
+  echo "RECOVERY_FAILURE: launchd does not report usbaudiod running." | tee "$OUT/RESULT.txt"
+  exit 4
+}
 /usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-after.txt" 2>&1
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-after.txt"
 wait "$CLAIM_PID" || true
