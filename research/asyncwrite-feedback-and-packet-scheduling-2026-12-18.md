@@ -43,14 +43,16 @@ Reference examples:
 
 ## 3. Feedback stability and sample-rate changes
 
-`AsyncFeedback::CheckForSampleRateChange()` at `0xd206` compares the newly derived feedback rate with the current rate supplied by its service callback. It has explicit state for:
-- a candidate feedback rate;
-- whether a change is pending;
-- repeated matching samples;
-- a `0xf8` (248-count) stability/debounce counter;
-- a callback to publish a stable rate change to the associated playback service.
+`AsyncFeedback::Start()` at `0xcee4` calls `GetFeedbackFrequency()` and sets the stability threshold to `0x100 / feedbackFrequency`. The getter at `0xcc52` reads a byte at offset 7 from the feedback endpoint descriptor source (strongly matching `bRefresh`), defaulting to 4 if absent. For this Mbox 2 descriptor, endpoint `0x83` has `bRefresh=2`, so the original threshold is **128 callbacks**, not 248. The 25 feedback request/completion slots are a separate allocation.
 
-This is not a one-packet switch. A replacement should reject malformed/short feedback packets, retain the last valid feedback value, distinguish transient feedback noise from a stable rate change, and make any playback-rate transition explicit. The exact callback-side semantics of the whole/fractional sample-rate fields should be preserved only after the full service callback path is traced.
+`AsyncFeedback::CheckForSampleRateChange()` at `0xd206` calls a closest-valid-rate callback and accepts either success or the special `kIOReturnNoBandwidth` result. It tracks two separate stability paths:
+- candidate rate pair at `0x88/0x8c`, with countdown at `0x94`;
+- candidate mode at `0x9c`, with countdown at `0xa0`;
+- both countdowns reload from the dynamic threshold at `0xf8`;
+- published rate/mode live at `0xa8/0xac` and `0xb0`;
+- `0xb4` records a pending mode-side change, and the stable-change callback is reached through the function pointer at `0xe0`.
+
+The candidate is the rate returned by the service callback, not simply the raw feedback word. Modes 2, 3 and 4 distinguish a successful closest-valid-rate result from the two `kIOReturnNoBandwidth` cases (non-zero feedback and zero feedback). Therefore a replacement must not implement this as one fixed counter over identical raw packets. The complete field-level analysis is in [original feedback stability and fallback path](original-feedback-stability-and-fallback-path-2026-12-18.md).
 
 ## 4. AsyncWrite packet sizing
 
@@ -77,7 +79,7 @@ MboxDIY's alt-2 playback composer always emits 48 stereo sample frames (288 byte
 2. Decode little-endian 10.14 feedback and shift left two bits to the original 10.16 samples-per-USB-frame representation.
 3. Keep the Q16 fractional accumulator across USB frames; do not round feedback to an integer samples-per-frame value.
 4. Multiply each frame's sample count by six bytes per stereo S24_3BE sample frame to obtain the playback `frReqCount`.
-5. Keep the latest valid feedback value and implement a bounded stability/debounce state for rate changes. Do not let a single anomalous feedback packet reconfigure the engine.
+5. Keep the latest valid feedback value and implement the original two-track candidate/mode stability logic, with the threshold derived from endpoint `bRefresh` (128 callbacks for this descriptor). Do not let a single anomalous feedback packet reconfigure the engine.
 6. Preserve a nominal-rate fallback only as an explicit degraded mode; distinguish it from feedback-locked operation in engine health.
 7. Keep the feedback transfer pool independent from the playback data request pool and account for completion errors on both.
 8. Do not copy MboxDIY's fixed 48-frame cadence or Matt Eleven Rack's high-speed microframe accumulator.
@@ -93,7 +95,7 @@ The branch now contains:
 - CMake registration for the C11 tests;
 - `engine_boot_sequence.hpp` metadata for the one-millisecond poll, 25 feedback slots, four-millisecond refresh, 10.14 wire format and 10.16 scheduler value, plus four-frame AsyncWrite batches.
 
-The C11 feedback, packed playback-ring and integrated AsyncWrite-composer tests compiled with `-Wall -Wextra -Werror` and passed. This is now a complete host-independent playback packet-composition path, but it is not yet submitted through a USB isochronous transfer API and does not yet implement the original 248-count feedback rate-change callback.
+The C11 feedback, packed playback-ring and integrated AsyncWrite-composer tests compiled with `-Wall -Wextra -Werror` and passed. This is now a complete host-independent feedback-Q16 playback packet-composition path, but it is not yet submitted through a USB isochronous transfer API. The original dynamic two-track stability logic and external-sample-rate fallback remain to be implemented.
 
 ## Disassembly references
 
@@ -101,6 +103,8 @@ Archived packet: `research/mavericks-deep-reference-20261216T235004Z/mbox2-deep-
 
 - `AsyncFeedback::UsbFrameListSubmit()`: `0xcf70`
 - `AsyncFeedback::ProcessFeedbackData()`: `0xd1ae`
+- `AsyncFeedback::Start()`: `0xcee4`
+- `AsyncFeedback::GetFeedbackFrequency()`: `0xcc52`
 - `AsyncFeedback::CheckForSampleRateChange()`: `0xd206`
 - `AsyncFeedback::UsbFrameListHandler()`: `0xd48c`
 - `AsyncFeedback::FinalizeBuffers()`: `0xd562`
