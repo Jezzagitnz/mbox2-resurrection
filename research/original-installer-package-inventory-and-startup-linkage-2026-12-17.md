@@ -241,3 +241,12 @@ The useful inspection windows are now concrete:
 These addresses are an index to the previously inspected executable, not an archived disassembly. The executable and raw instruction listing are not in the public repository, so the call graph cannot be independently reconstructed from GitHub at this point. The exact Mbox2CS hash ties the address index to a binary identity, but does not substitute for the missing instruction bytes.
 
 No new USB behaviour, runtime sequence, firmware upload, or boot-kext dependency is inferred here. This addendum records only the address-level evidence and the next static cross-reference steps.
+
+
+## 13. 18 December correction — Mbox2CS structured wrapper sizes and class boundary
+
+The earlier 40-byte descriptions in Section 4 were incorrect. Reinspection of the saved Mbox2CS wrapper disassembly establishes a 28-byte structured input for `SetData` and a 28-byte structured output buffer for `GetData`. The method type encodings alone are not buffer-size evidence; the correction is based on the wrapper's IOKit call arguments in the saved disassembly.
+
+The latest Objective-C metadata also identifies `RayConfigurableDevice` as a class in the Mbox2CS executable, with `FindConfigurationDriver` at `0x497d` and `GetFirmwareVersion:` at `0x4ae5`. This is a user-space class and must not be mistaken for the kernel IOKit service named by the string `RayUserClientDevice`, which is passed to `IOServiceMatching` by `RayUsbUserClient::Connect::`. The kernel-side owner/personality for `RayUserClientDevice` remains unresolved.
+
+The next static pass is therefore to map the callers of these methods and identify the actual kernel-side service implementation. No USB or hardware operation is required.
