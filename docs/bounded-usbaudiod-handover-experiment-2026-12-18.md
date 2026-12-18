@@ -1,6 +1,6 @@
 # Bounded usbaudiod ownership handover experiment
 
-**Status:** implementation staged for local build and review; not hardware-tested.
+**Status:** local compile and GitHub Actions build check passed; not hardware-tested.
 
 ## Purpose
 
@@ -17,7 +17,7 @@ This is a one-shot diagnostic, not the production architecture and not a recomme
 5. Uses `launchctl bootout system/com.apple.usbaudiod`; it does not edit or disable Apple's plist.
 6. Immediately attempts ordinary `USBInterfaceOpen` on interfaces 2 and 4, with a five-second acquisition deadline.
 7. Retains successful interface handles while restoring `usbaudiod`.
-8. Captures post-restart interface ownership, then closes/releases the handles.
+8. Waits for the claimant to close/release its handles, then captures post-restart interface ownership.
 9. The watchdog attempts launchd bootstrap/kickstart recovery if the coordinator disappears or exceeds its recovery window.
 
 ## Explicit non-goals
@@ -53,4 +53,4 @@ A successful open does not prove that alternate settings, clocking, 24-bit captu
 
 Stopping `usbaudiod` can briefly interrupt other USB audio devices and audio applications. The watchdog is an independent recovery safeguard, not a guarantee against OS failure, power loss, or a broken launchd state. Verify that `usbaudiod` is running again and other USB audio devices recover before continuing normal audio work.
 
-The claimant and coordinator are new code and have not yet been compiled or executed on the target Mac. First perform a build/review pass; do not run the live mode until that pass is clean.
+The claimant and coordinator are new code. The claimant compiled locally with `-Wall -Wextra -Werror`, the coordinator passed `bash -n` and its harmless `--help` mode, and the GitHub Actions build-only workflow passed. Neither component has been exercised against live hardware. Do not treat a successful build as proof that the handover or recovery will succeed.
