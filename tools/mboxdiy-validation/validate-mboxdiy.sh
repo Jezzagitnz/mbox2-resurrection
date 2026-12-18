@@ -109,6 +109,7 @@ file "$OUT/mboxdiy-halrec" "$OUT/mboxdiy-hal-inspect" "$OUT/mboxdiy-hal-play-ton
 
 echo
 echo "PASS: upstream and fail-closed diagnostic sources compiled and bundle signatures validated."
-echo "IMPORTANT: safe diagnostic bundle defaults to MBOXDIY_ENABLE_USB=0; it performs no USB operations when loaded."\necho "This does not prove USB startup, LED illumination, or audio streaming."
+echo "IMPORTANT: safe diagnostic bundle defaults to MBOXDIY_ENABLE_USB=0; it performs no USB operations when loaded."
+echo "This does not prove USB startup, LED illumination, or audio streaming."
 echo "No helper, USB probe, installer, launch daemon, or hardware operation was run."
 echo "Artifacts: $OUT/MboxDIY.driver.zip, $SAFE_BUNDLE, and the three HAL test utilities"
