@@ -1,0 +1,58 @@
+# Mbox 2 USB/CoreAudio lifecycle observer
+
+This is a deliberately passive diagnostic for the brief Mbox 2 appearance/disappearance problem.
+
+## What it observes
+
+Every 250 ms by default, it takes read-only snapshots of:
+- USB device and interface registry services (IOUSBHost and legacy IOUSB families), keyed by registry-entry ID.
+- CoreAudio devices, keyed by AudioDeviceID, including name, UID, alive state, input/output stream counts, and channel counts.
+
+It prints baseline state, then only changes: USB service appearance/termination and CoreAudio device add/remove/property changes. Each line starts with a monotonic timestamp in milliseconds, so USB and CoreAudio transitions can be correlated. This is polling rather than a kernel notification tap; very short-lived transitions shorter than the polling interval may be missed. The interval can be reduced to 100 ms.
+
+## Safety boundary
+
+The program does **not**:
+- open or seize a USB device or interface;
+- send control, bulk, interrupt, or isochronous USB requests;
+- set USB configuration or alternate settings;
+- reset, detach, re-enumerate, or otherwise modify the device;
+- open an audio IOProc or start a stream;
+- signal, suspend, or terminate `usbaudiod`.
+
+It only enumerates I/O Registry properties and reads CoreAudio's published device/stream properties. Run it with the Mbox connected if you want to observe the Mbox lifecycle. It does not need elevated privileges.
+
+## Build on macOS
+
+```sh
+clang++ -std=c++17 -Wall -Wextra -Werror \
+  -framework CoreAudio -framework CoreFoundation -framework IOKit \
+  tools/mbox2-lifecycle-observer.mm -o /tmp/mbox2-lifecycle-observer
+```
+
+Run:
+
+```sh
+/tmp/mbox2-lifecycle-observer
+```
+
+Optional faster sampling:
+
+```sh
+/tmp/mbox2-lifecycle-observer --interval-ms 100
+```
+
+Stop with Ctrl-C. Capture stdout to a log if desired.
+
+## How to interpret the result
+
+- **USB_TERMINATED** followed by **USB_APPEARED** with a new registry ID: the USB service itself went away and returned. Compare VID/PID, location, address, and interface entries to distinguish a full device re-enumeration from interface-service churn.
+- **AUDIO_REMOVED** or **AUDIO_CHANGED** while the USB device/interface entries remain stable: the USB device stayed registered but CoreAudio withdrew or changed its representation.
+- **AUDIO_ADDED** with zero streams/channels, followed by **AUDIO_CHANGED** to nonzero values: CoreAudio published the device before completing stream publication.
+- No USB change but a transient CoreAudio add/remove: focus moves to the class-driver / CoreAudio lifecycle rather than physical USB enumeration.
+
+The observer's registry properties vary by macOS release and device personality. Missing optional fields are printed as -1 or empty; they are not interpreted as proof that the service is absent. The USB class names are queried independently, so the same physical device can produce several service records.
+
+## Limitations
+
+This first version does not subscribe to event notifications and cannot guarantee capture of transitions shorter than its polling interval. It does not inspect USB request traffic or interface ownership. It is intended to answer the first discriminating question safely: did the USB service disappear, or did only the CoreAudio object/streams disappear?
