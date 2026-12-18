@@ -22,7 +22,7 @@ def make_variant(source: str) -> str:
     usb_global = "static UInt8   uPipe;"
     if source.count(usb_global) != 1:
         raise ValueError("USB state declarations changed; refusing to patch")
-    source = source.replace(usb_global, usb_global + "\\nstatic UInt16  uLastControlBytes;", 1)
+    source = source.replace(usb_global, usb_global + "\nstatic UInt16  uLastControlBytes;", 1)
 
     old_ctl = """static IOReturn ctl(UInt8 type, UInt8 req, UInt16 val, UInt16 idx, void *data, UInt16 len)
 {
