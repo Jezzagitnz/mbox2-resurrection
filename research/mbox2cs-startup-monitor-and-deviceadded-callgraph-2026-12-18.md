@@ -188,7 +188,7 @@ Do not conflate the Boot service path with the main audio driver's `FirmwareHand
 
 ## 9. Resume point
 
-Resume with **Phase A, step 1**: obtain the Objective-C message-reference table from the Mavericks-hosted binary. The earlier attempt accidentally ran on the MacBook Pro and therefore found neither the Mavericks binary nor its `/tmp/mbox2cs-disassembly.txt`; no source or hardware state was changed. The disassembly and metadata files already exist on Mavericks and should be reused, not regenerated.
+**Superseded resume point:** Phases A and B are now complete. The selector table and Boot-branch helper chain were supplied by the user and are documented in the addenda below. Resume with **Phase C**: trace the normal `RayUserClientDevice` path, wrapper call sites, and the `RayConfigurableDevice` methods using the already-saved Mavericks disassembly. Do not regenerate full disassembly or metadata.
 
 For commands targeting Mavericks, begin a fresh terminal block with `ssh mavericks`, then run the commands only after the remote `~$` prompt appears. If already connected, omit the SSH line.
 
@@ -256,3 +256,39 @@ The metadata also confirms that `RayConfigurableDevice` has methods `FindConfigu
 - The normal branch is still proven only through `Connect::` followed by `LoadPreferences` and `SetPreferences:`.
 - Next static task remains Phase C: trace callers of the user-client wrappers and `RayConfigurableDevice` methods, then identify the kernel-side `RayUserClientDevice` service implementation and its external-method dispatch.
 - No Mbox connection, USB request, interface open, reset, or reconfiguration was involved. The Mbox is not required for this analysis.
+
+
+## 11. 18 December continuation — separate user-space configuration class and next call-site pass
+
+The user's latest read-only Mavericks output reconfirmed the Objective-C metadata and the complete `__OBJC,__message_refs` table. It did not include new instruction-level call sites.
+
+### Important class distinction
+
+- `RayConfigurableDevice` is an Objective-C class declared in the **Mbox2CS user-space executable**. Its metadata lists `FindConfigurationDriver` at `0x497d`, `GetFirmwareVersion:` at `0x4ae5`, `CreateBaseMessage:` at `0x48f1`, `SendMessage:` at `0x48a7`, and `initWithDeviceEntry:` at `0x4806`.
+- `RayUserClientDevice` is the **IOKit service-class name string** passed by `RayUsbUserClient::Connect::` to `IOServiceMatching`. The kernel-side class/personality that publishes this service is still unidentified.
+- These names must not be conflated: the presence of the user-space `RayConfigurableDevice` class does not identify the kernel implementation of `RayUserClientDevice`.
+
+The latest metadata also confirms the type encodings:
+- `SetPreferenceData:` at `0x4bf3`: `i12@0:4^{PreferenceData=CC}8`
+- `GetPreferenceData:` at `0x4c62`: `i12@0:4^{PreferenceData=CC}8`
+- `SetData:::` at `0x4cd1`: `i20@0:4I8^v12L16`
+- `GetData::::::::` at `0x4d35`: `i40@0:4I8^v12^I16L20L24L28L32L36`
+
+The preference-data external-method selectors remain `0x3ea` (set) and `0x3e9` (get), as already recorded. These type encodings do not reveal the caller-supplied selector values or prove that the generic data methods are used on normal device arrival.
+
+### Phase C next pass — reuse the saved disassembly
+
+The next useful extraction is narrowly scoped to:
+1. `RayConfigurableDevice::initWithDeviceEntry:`, `FindConfigurationDriver`, and `GetFirmwareVersion:`.
+2. Every instruction-level reference to Objective-C message-reference slots in the saved disassembly, so actual callers of `Open`, `GetProperty`, `SetProperty`, `SetData`, `GetData`, `SendMessage`, and the configuration-device methods can be identified.
+3. The arguments, return-value tests, and call order in those callers.
+
+The complete `Mbox2CS` disassembly and metadata files already exist on Mavericks at `/tmp/mbox2cs-disassembly.txt` and `/tmp/mbox2cs-objc-metadata.txt`. Do not regenerate them. This is static file analysis only; the Mbox is not needed and no USB operation is involved.
+
+### External comparison lead — Linux ALSA is not the Mac call graph
+
+The current Linux ALSA `quirks.c` contains a separate Mbox 2 boot quirk. It checks for a 646-byte configuration descriptor, polls request `0xC0/0x85` for a boot-ready response, rereads the device descriptor, resets the configuration, and then sends 48 kHz endpoint sample-rate requests to `0x85`, `0x86`, and `0x03`. This is a useful protocol comparison, but it is not evidence that Mbox2CS or the Mac driver uses the same sequence. The public Linux implementation must not be treated as permission to replay its reset or control requests on modern macOS.
+
+A 2021 user report documents a device identified as firmware 1.24 returning boot response 1 under Linux, followed by a successful update to 1.43 and successful Linux audio enumeration. Its footnote speculates about a 1.38 threshold; that threshold is explicitly uncertain and is not adopted as a project requirement. The user's Mbox descriptor revision 1.38 and successful operation under the original Mavericks driver remain separate facts; no firmware update is proposed.
+
+**Current conclusion:** the next evidence gap is still the normal Mbox2CS caller graph and the kernel-side implementation of `RayUserClientDevice`, not USB discovery or the already-closed Boot message-3 branch.
