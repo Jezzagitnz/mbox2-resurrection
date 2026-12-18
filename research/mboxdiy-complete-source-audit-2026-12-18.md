@@ -160,3 +160,36 @@ Not established:
 - Whether the release package exactly matches every source detail in the current main branch.
 
 **No Mbox hardware operations were performed during this review.**
+
+
+## Comparison with the current Mbox 2 Resurrection source
+
+The current `Mbox2Control` source was checked against MboxDIY to identify reusable gaps rather than assuming the external driver can simply be dropped into the app.
+
+| Area | Current Mbox2Control source | MboxDIY source | Significance |
+|---|---|---|---|
+| Device matching | Matches `IOUSBDevice` for 0dba:3000 | Matches `IOUSBHostDevice` | Different registry/user-client path; compare modern host-stack API choices. |
+| Device interface | Creates legacy `IOUSBDeviceInterface182` for manual device-level requests | Uses `IOUSBDeviceInterface320` | MboxDIY is a useful reference for the newer device interface version. |
+| Interface interface | Creates `IOUSBInterfaceInterface500` | Uses `IOUSBInterfaceInterface300` | Both are IOUSBLib interfaces, but method availability and user-client compatibility need a deliberate API comparison. |
+| Device open | Ordinary device open is a manual diagnostic action | Opens device as part of automatic driver startup | The MboxDIY lifecycle is more complete, but not automatically acceptable for our app. |
+| Firmware/status query | Manual original-Mac one-byte request, wIndex 1; not automatically called | Automatic Linux-style 18-byte request, wIndex 0; continues on failure | Confirms the two host paths differ; no request should be replayed on hardware during this research. |
+| Configuration | Current service has no SetConfiguration call | Calls SetConfiguration(1) after the READY poll | A concrete missing step in our current software sequence; source evidence only, not authorisation to perform it. |
+| Audio interfaces | Opens interfaces 2, 4 and 5 ordinarily, records result; no seize | Opens 2 and 4 ordinarily after configuration | MboxDIY's actual stereo audio path is 2+4; interface 5 is not used by it. |
+| Alternate settings | Current service does not set audio alternate settings | Selects alt 2 on capture 4 and playback 2 | Another missing stage between ordinary open and streaming. |
+| Endpoint rates | Current service does not send audio endpoint SET_CUR requests | Sets 48 kHz on 0x85, 0x86 and 0x03 | MboxDIY provides concrete request arguments, but ignores results and does not verify readback. |
+| Transfer layer | Current Objective-C bridge exposes bulk pipe I/O and device control requests; no isochronous streaming implementation is present | Asynchronous isochronous capture and playback | This is the largest reusable transport gap: implement safe asynchronous isochronous I/O in the chosen USB service. |
+| Core Audio | No AudioServerPlugIn or live stream path in the current app source | HAL plug-in publishes fixed stereo input/output | MboxDIY supplies a working-looking HAL reference, but our selected design still needs a defined process boundary and shared-memory transport. |
+
+### What this comparison means
+
+The existing project has not yet implemented the actual audio bring-up stages that follow interface discovery/open. MboxDIY supplies a concrete example of the missing sequence: configuration selection, alternate-setting selection, endpoint sample-rate setup, isochronous pipe discovery and asynchronous streaming. This is a much more useful comparison than repeating device enumeration or interface-6 checks.
+
+The current code's manual one-byte/wIndex-1 handshake method and MboxDIY's automatic 18-byte/wIndex-0 status query are different implementations. MboxDIY's source does not prove that the 18-byte request causes the USB LED transition, and it does not justify trying that request again on the physical device. The previous modern-Mac request session ended with a no-device result and must remain a hard stop.
+
+### Implementation recommendation
+
+1. Keep the upstream MboxDIY repository pinned as the immutable reference submodule.
+2. In the next software-only design pass, map its isochronous API calls to our Objective-C bridge and choose the corresponding IOUSBLib interface version deliberately.
+3. Design the audio transport boundary so the USB owner remains outside the HAL/CoreAudio process; transfer samples through the planned shared-memory ABI.
+4. Model the four capture channels and two playback channels required by the full-size Mbox 2, rather than copying MboxDIY's stereo-only stream topology.
+5. Keep configuration, alternate-setting and sample-rate operations as documented candidate stages only. Any future hardware operation requires its own explicit approval and safety review; this source comparison authorises none.

@@ -834,3 +834,9 @@ The project's root licence is GPL-3.0. MIT is compatible with GPL-3.0, so no roo
 Keep the upstream source pinned and intact as the reference. Selectively adapt the isochronous transfer, 24-bit conversion, ring-buffer, USB-frame clock and HAL property concepts into our separate user-space USB process plus shared-memory/HAL architecture. Do not import the `usbaudiod` killer, seize fallback, or installer/service lifecycle unchanged.
 
 This audit does not prove the USB LED trigger. MboxDIY continues after a failed READY poll; configuration selection, alternate settings, endpoint-rate requests and streaming all follow. The author-reported LED result remains promising but unverified and not causally isolated. No hardware operation was performed.
+
+### Direct comparison with our current source
+
+A source-level comparison of `Mbox2Control` shows that the project has ordinary interface discovery/open and a manual original-Mac handshake probe, but it does not yet implement the audio bring-up/streaming stages found in MboxDIY. In particular, the current service has no `SetConfiguration(1)`, audio alternate-setting selection, endpoint sample-rate SET_CUR, or isochronous streaming implementation. MboxDIY supplies concrete examples of those missing software layers, while also exposing why its helper and direct-in-coreaudiod USB ownership cannot be copied unchanged. The detailed file/API comparison is in the complete audit note.
+
+The current app uses `IOUSBDeviceInterface182` and `IOUSBInterfaceInterface500`; MboxDIY uses `IOUSBDeviceInterface320` and `IOUSBInterfaceInterface300` via `IOUSBHostDevice`. This API/version difference is worth resolving in a software-only bridge design before deciding which pieces to port. No hardware request or configuration change is authorised by this comparison.
