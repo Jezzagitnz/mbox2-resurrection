@@ -62,7 +62,19 @@ The header is a software prototype only. Its atomics, layout, alignment and memo
 
 MboxDIY is evidence for one stereo analog capture path and stereo playback at packed 24-bit/48 kHz. It does not establish four-channel capture. The target requirement remains four inputs (two analog plus two S/PDIF) and two outputs.
 
-The original driver statically enumerates AudioStreaming interfaces 2, 3, 4 and 5. The table's remaining fields and per-alternate-setting records have not all been semantically decoded. Do not infer direction, endpoint, channel count or S/PDIF mapping from opaque table bytes. The original driver's stream engine uses separate read/write and adaptive/asynchronous implementations, USB-frame scheduling, and feedback state. A correct modern transport must resolve these before claiming full-duplex or S/PDIF support.
+The preserved 646-byte configuration-descriptor parse gives a more concrete topology:
+
+| Interface / alternate | Descriptor endpoints | Interpretation supported by current evidence |
+|---|---|---|
+| 2 alt 2/3 | 0x03 OUT isochronous, 296 bytes; 0x83 IN isochronous, 3 bytes | Two-channel PCM output path plus a small IN endpoint whose role remains unresolved |
+| 3 alt 2/3 | 0x04 OUT isochronous, 296 bytes; 0x84 IN isochronous, 3 bytes | Additional OUT path plus small IN endpoint; default original-driver mode disables interface 3 |
+| 3 alt 6 | 0x04 OUT isochronous, 192 bytes | Special output mode; legacy code associates alt 6 with AC-3, not normal PCM |
+| 4 alt 2/3 | 0x85 IN isochronous, 296 bytes | Two-channel PCM capture descriptor |
+| 5 alt 2/3 | 0x86 IN isochronous, 296 bytes | Second two-channel PCM capture descriptor |
+
+The AudioStreaming Type-I PCM descriptors advertise two channels, three-byte subframes and 24-bit samples. Interfaces 4 and 5 therefore provide a strong descriptor-level explanation for the four physical capture channels (two analogue plus two S/PDIF) as two separate stereo capture streams. This is a topology inference from the descriptor plus the user-confirmed physical I/O; it is not yet proof of how the original driver labels/routes those channels or that both streams work concurrently on modern macOS.
+
+The original driver's normal preference path enables interfaces 2, 4 and 5 while interface 3 is disabled; its stream table enumerates all four interfaces. MboxDIY uses only interface 4 for stereo capture and interface 2 for stereo playback, explaining its 2-in/2-out limit. The tiny IN endpoints 0x83 and 0x84 and their role (feedback/status/other) remain unresolved. The original engine also contains separate read/write and adaptive/asynchronous implementations, USB-frame scheduling and feedback state. A correct modern transport must resolve these before claiming full-duplex or external-clock support.
 
 Therefore the ABI reserves four capture channels, but the device backend must publish only channels actually proven by descriptor/source correlation and later approved hardware evidence. No fake channels or duplicated analog data.
 
