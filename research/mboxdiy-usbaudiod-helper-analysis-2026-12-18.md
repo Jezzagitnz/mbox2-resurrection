@@ -103,20 +103,22 @@ Boot-out failed: 150: Operation not permitted while System Integrity Protection 
 
 Do not retry it and do not weaken SIP.
 
-The next experiment should be a separately named, opt-in, bounded SIGTERM handover diagnostic, prepared and reviewed offline before the Mbox is reconnected. It should:
+A one-shot SIGTERM-only experiment has already been run on this Mac: SIGTERM was sent once, launchd restarted `usbaudiod`, and the 500 ms ownership polling did not observe a release window. Repeating that same test would add little. The next useful experiment is therefore to reproduce the *driver-side acquisition sequence* while the helper-style SIGTERM is issued: the claimant must already be actively waiting, rather than relying on a coarse after-the-fact ownership snapshot. MboxDIY also sends its boot request and calls `SetConfiguration(1)` before its main interface-acquisition loop; those operations may be material to interface re-publication and need to be isolated carefully.
+
+The next experiment should be a separately named, opt-in, bounded diagnostic, prepared and reviewed offline before the Mbox is reconnected. It should:
 
 1. Require the normal logged-in user, exact standard Mbox 2 identity, exactly one `usbaudiod` PID, and a positive pre-test ownership observation.
 2. Capture pre-test PID, launchd state, Mach endpoint state and per-interface IORegistry ownership.
 3. Compile an ordinary IOUSBLib claimant before touching the service.
 4. Start an independent recovery monitor before sending any signal.
-5. Send exactly one `SIGTERM` to the verified PID (not `killall`), recording the signal result and timestamp.
+5. Have the ordinary interface claimant already running and retrying opens against interfaces 2 and 4 with a short monotonic deadline; then send one `SIGTERM` to the verified PID (not `killall`), recording the signal result and timestamp.
 6. Observe whether the original PID exits and whether launchd starts a replacement PID. Do not use `bootout`, `disable`, `kill -9`, or a seize API.
 7. Attempt ordinary opens of interfaces 2 and 4 immediately and for a short, monotonic-clock deadline; record exact IOReturn values and elapsed time.
 8. Close all successful handles promptly. Do not retain handles across restart in the first test.
 9. Verify the service process and Mach endpoint are healthy again, then capture post-test interface ownership.
 10. Stop and report if service recovery cannot be verified. Do not loop SIGTERM automatically.
 
-This first diagnostic must not send Mbox control requests, call `SetConfiguration`, change alternate settings, access endpoints, or stream audio. Those are separate, explicitly warned hardware stages. The test may briefly interrupt other USB audio devices and apps because it restarts the shared Apple service.
+A first pass can test active ordinary-open retries concurrent with one SIGTERM without sending Mbox requests or changing configuration. If that still cannot acquire the interfaces, a second, separately warned experiment can isolate the upstream driver's `0xC0/0x85` boot request and `SetConfiguration(1)` sequence. Do not combine those state-changing operations into the first pass. Alternate-setting changes, endpoint access and streaming are later stages. The test may briefly interrupt other USB audio devices and apps because it restarts the shared Apple service.
 
 Only after the process-restart/ordinary-open result is understood should we decide whether to test the upstream driver's additional boot request and `SetConfiguration(1)` sequence. Those are state-changing USB operations and require their own explicit hardware warning and test boundary.
 
