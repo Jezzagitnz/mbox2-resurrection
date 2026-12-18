@@ -12,9 +12,9 @@ service_loaded() { /bin/launchctl print "$LABEL" >/dev/null 2>&1; }
 # Independent root watchdog: recovery does not depend on this shell's traps.
 if [[ "$MODE" == "--watchdog" ]]; then
   OUT="$2"; PARENT="$3"
-  for tick in $(/usr/bin/seq 1 30); do
+  for tick in $(/usr/bin/seq 1 100); do
     [[ -f "$OUT/RESTORED" ]] && exit 0
-    if ! /bin/kill -0 "$PARENT" 2>/dev/null || [[ "$tick" -eq 30 ]]; then
+    if ! /bin/kill -0 "$PARENT" 2>/dev/null || [[ "$tick" -eq 100 ]]; then
       if ! service_loaded; then
         /bin/launchctl bootstrap system "$PLIST" >>"$OUT/watchdog-recovery.log" 2>&1 || true
       else
@@ -26,7 +26,7 @@ if [[ "$MODE" == "--watchdog" ]]; then
       done
       exit 1
     fi
-    /bin/sleep 1
+    /bin/sleep 0.1
   done
   exit 1
 fi
@@ -125,6 +125,8 @@ grep -q 'state = running' "$OUT/launchd-after.txt" || {
 /usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-after.txt" 2>&1
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-after.txt"
 wait "$CLAIM_PID" || true
+/usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-after.txt" 2>&1
+/bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-after.txt"
 echo "Claim status: $(cat "$OUT/claim-status.txt")" >"$OUT/RESULT.txt"
 echo "usbaudiod PID after: $(cat "$OUT/usbaudiod-pid-after.txt")" >>"$OUT/RESULT.txt"
 echo "Ownership snapshots: ownership-before.txt and ownership-after.txt" >>"$OUT/RESULT.txt"
