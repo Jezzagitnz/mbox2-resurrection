@@ -40,6 +40,8 @@ int main() {
     health.noteCaptureFrames(5, 48, true);
     assert(!health.snapshot().audioHealthy()); // Sample time has not advanced.
     health.noteHardwareSampleTime(512);
+    assert(!health.snapshot().audioHealthy()); // First timestamp is not progression.
+    health.noteHardwareSampleTime(1024);
     assert(health.snapshot().audioHealthy());
 
     // Bad feedback is counted but does not erase the last valid feedback.
