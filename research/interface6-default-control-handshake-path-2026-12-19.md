@@ -5,11 +5,17 @@
 
 ## Finding
 
-The 19 November hardware test already established that an ordinary `IOUSBHostInterface` object for standard Mbox 2 interface 6 can be initialised with `IOUSBHostObjectInitOptionsNone`, opened, and used to send a standard device-recipient GET_DESCRIPTOR request through the default control endpoint. The complete device descriptor was returned and the interface was released normally.
+The project has two independent pieces of evidence for interface 6:
 
-Apple documents `IOUSBHostInterface` as inheriting from `IOUSBHostObject`. The inherited `sendDeviceRequest:data:bytesTransferred:completionTimeout:error:` method sends a synchronous request on the device's default control endpoint. This is not an endpoint transfer on interface 6's interrupt or bulk pipes.
+1. The modern `IOUSBHostInterface` test initialised and opened interface 6 with ordinary options, then sent standard device-recipient GET_DESCRIPTOR requests through the default control endpoint.
+2. The existing Mbox2Control service also has an ordinary-open `IOUSBInterfaceInterface500` handle for interface 6. It retains that handle as `usbInterface`.
 
-That creates a candidate route for the original Mbox 2 vendor control request which avoids opening the device-level IOUSBLib interface and, importantly, does not require opening audio interfaces 2, 4 or 5.
+Apple documents two relevant APIs:
+
+- `IOUSBHostInterface` inherits `sendDeviceRequest:data:bytesTransferred:completionTimeout:error:` from `IOUSBHostObject`. This sends a synchronous request on the device's default control endpoint.
+- The legacy `IOUSBInterfaceInterface182` and later interfaces expose `ControlRequestTO`. Apple specifies that `pipeRef = 0` selects the default device control pipe. The current service uses `IOUSBInterfaceInterface500`, so this method family is available on the retained interface-6 handle.
+
+The second route is particularly attractive because the existing service already opens interface 6 ordinarily. It may be possible to issue the vendor request through `ControlRequestTO(interface6, pipeRef=0, ...)` without calling `USBDeviceOpen()` at all. This is a control transfer on endpoint zero, not an endpoint transfer on interface 6's interrupt or bulk pipes.
 
 ## Candidate one-shot request
 
@@ -23,13 +29,25 @@ The original Mac driver's `FirmwareHandshake(false)` request, as recovered from 
 | wIndex | `0x0001` |
 | wLength | `1` byte |
 
-The request should be sent once, through the already-open interface-6 `IOUSBHostInterface` object, with a one-byte receive buffer. Record the API result, IOReturn/error, actual byte count, returned byte, and elapsed time. Use the same explicit USB little-endian field conversion convention established by the successful descriptor-request implementation.
+Preferred implementation order:
+
+1. Reuse the already-open `IOUSBInterfaceInterface500` handle for interface 6.
+2. Call its `ControlRequestTO` method with `pipeRef = 0` and the exact request above.
+3. Supply a one-byte receive buffer and the explicit no-data/completion timeout values already used by the manual diagnostic (300 ms / 1000 ms).
+4. Record the IOReturn, actual byte count, returned byte, and elapsed time.
+5. Close/release interface 6 using the existing cleanup path.
+
+The alternative is to use the already-proven `IOUSBHostInterface` interface-6 object and its inherited `sendDeviceRequest:data:bytesTransferred:completionTimeout:error:` method. That method has a single completion-timeout parameter rather than the two separate timeout values in the existing IOUSBLib diagnostic.
+
+The request fields must use the same USB little-endian representation as the existing IOUSBLib request helper. Do not change byte order based on assumptions.
 
 Do not begin with the original driver's approximately 30-poll retry loop. First establish whether one request can be completed through interface 6 and what the response means. In the recovered original polling logic, response `0x01` is a retry marker; it is not proof that the device is ready. A non-retry response exits the polling loop, but must still be interpreted in the context of the full startup sequence.
 
 ## Why this is materially different from the existing manual probe
 
-The current Swift diagnostic's `performFirmwareHandshakeProbe()` opens an IOUSBLib device interface using ordinary `USBDeviceOpen()`, then sends the request through that device interface. The proposed path instead reuses the modern IOUSBHost interface-6 access route already proven on this hardware.
+The current Swift diagnostic's `performFirmwareHandshakeProbe()` opens an IOUSBLib device interface using ordinary `USBDeviceOpen()`, then sends the request through that device interface. The interface-6 method would instead use the existing ordinarily opened interface handle and its default control pipe.
+
+This distinction matters because the project has already established ordinary access to interface 6, while the audio interfaces 2, 4 and 5 are owned by Apple's audio service. It avoids asking for ownership of the whole device merely to send one device-recipient control request.
 
 The candidate path must not:
 - call `USBDeviceOpen()` or `USBDeviceOpenSeize()`;
@@ -41,7 +59,7 @@ The candidate path must not:
 
 ## Important limitations and risk
 
-This is a candidate, not a confirmed workaround. Apple documents the request as using the default control endpoint, but does not promise that a vendor-specific request is harmless to this device or independent of the class driver's own control traffic. The device has one default control endpoint; the host stack may serialize requests, but this test must not assume that concurrent control transactions are harmless.
+This is a candidate, not a confirmed workaround. Apple's API documents that the interface-level method sends the request through the default control pipe, but does not promise that a vendor-specific request is harmless to this device or independent of the class driver's own control traffic. The device has one default control endpoint; the host stack may serialize requests, but this test must not assume that concurrent control transactions are harmless.
 
 The vendor request's exact effect on the device is not fully established. Even though it is an IN request with a one-byte response, it may advance or alter internal device state. A failed or timed-out request may also leave the state uncertain. The user's previously observed brief CoreAudio appearance/disappearance, pop, and LED change must not be attributed to this request unless a timestamped capture establishes that correlation.
 
@@ -51,7 +69,7 @@ A single response of `0x01` is not a successful handshake. Do not automatically 
 
 | Result | Interpretation | Next action |
 |---|---|---|
-| Interface 6 cannot be initialised ordinarily | The proven access path is unavailable in the current device state | Stop; no fallback to capture/seize |
+| Interface 6 cannot be initialised/opened ordinarily | The proven access path is unavailable in the current device state | Stop; no fallback to capture/seize |
 | Request completes, 1 byte is `0x01` | Request path works; original driver's retry condition remains active | Record only; do not claim ready |
 | Request completes, 1 byte is not `0x01` | Request path works and original polling would leave its retry loop | Preserve exact value; compare with disassembly before any follow-up |
 | Request completes with zero or unexpected length | Incomplete/ambiguous control transaction | Stop; do not retry automatically |
