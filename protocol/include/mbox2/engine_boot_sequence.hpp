@@ -57,23 +57,93 @@ constexpr InterfaceOpenDecision decideInterfaceOpen(InterfaceOpenResult result) 
     return InterfaceOpenDecision::stopOtherError;
 }
 
+enum class IsochronousSynchronizationType : std::uint8_t {
+    none = 0,
+    asynchronous = 1,
+    adaptive = 2,
+    synchronous = 3,
+};
+
+enum class IsochronousUsageType : std::uint8_t {
+    data = 0,
+    feedback = 1,
+    implicitFeedbackData = 2,
+    reserved = 3,
+};
+
 struct IsochronousEndpoint {
     std::uint8_t interfaceNumber;
     std::uint8_t alternateSetting;
     std::uint8_t address;
     UsbDirection direction;
     std::uint16_t maxPacketBytes;
+    IsochronousSynchronizationType synchronizationType;
+    IsochronousUsageType usageType;
+    std::uint8_t interval;
+    std::uint8_t refresh;
+    std::uint8_t synchronizationAddress;
+    // This is the endpoint's role in the original driver's topology. For
+    // 0x83 it is established by endpoint 0x03's bSynchAddress link; its own
+    // raw bmAttributes usage bits are still recorded as data (zero).
     bool feedback;
 };
 
-// Parsed from the previously captured 646-byte configuration descriptor.
-// These are the active standard-Mbox-2 default alt-3 endpoints. The 0x83
-// endpoint is the playback feedback endpoint, not an audio data channel.
+// The original kAltInfo record's InterfaceType selects the concrete class.
+// EndianType is retained as an opaque raw value until its semantics are
+// established; zero must not be casually labelled little- or big-endian.
+enum class TransferImplementation : std::uint8_t {
+    adaptiveRead = 3,
+    adaptiveWrite = 4,
+    asyncRead = 5,
+    asyncWrite = 6,
+};
+
+struct DefaultAlt3Interface {
+    std::uint8_t interfaceNumber;
+    std::uint8_t alternateSetting;
+    TransferImplementation implementation;
+    std::uint8_t rawEndianType;
+};
+
+// Decoded original kAltInfo facts for the enabled standard Internal-clock
+// profile: interface 2 is AsyncWrite; interfaces 4 and 5 are AdaptiveRead.
+inline constexpr std::array<DefaultAlt3Interface, 3> kDefaultAlt3Interfaces{{
+    {2, 3, TransferImplementation::asyncWrite, 0},
+    {4, 3, TransferImplementation::adaptiveRead, 0},
+    {5, 3, TransferImplementation::adaptiveRead, 0},
+}};
+
+// The PCM format descriptor advertises Type I, two channels per endpoint,
+// three-byte subframes, 24-bit resolution and a continuous 8–48 kHz range.
+// This is descriptor capability metadata, not proof every rate is operational.
+struct AdvertisedPcmFormat {
+    std::uint8_t channelsPerEndpoint;
+    std::uint8_t subframeBytes;
+    std::uint8_t bitResolution;
+    std::uint32_t minimumSampleRate;
+    std::uint32_t maximumSampleRate;
+};
+
+inline constexpr AdvertisedPcmFormat kDefaultAlt3AdvertisedPcmFormat{
+    2, 3, 24, 8'000, 48'000
+};
+
+// Parsed from the captured 646-byte configuration descriptor. The playback
+// data endpoint links to 0x83 via bSynchAddress. The descriptor's own usage
+// bits for 0x83 are retained literally rather than rewritten as "feedback".
 inline constexpr std::array<IsochronousEndpoint, 4> kDefaultAlt3Endpoints{{
-    {2, 3, 0x03, UsbDirection::out, 296, false},
-    {2, 3, 0x83, UsbDirection::in, 3, true},
-    {4, 3, 0x85, UsbDirection::in, 296, false},
-    {5, 3, 0x86, UsbDirection::in, 296, false},
+    {2, 3, 0x03, UsbDirection::out, 296,
+     IsochronousSynchronizationType::asynchronous, IsochronousUsageType::data,
+     1, 1, 0x83, false},
+    {2, 3, 0x83, UsbDirection::in, 3,
+     IsochronousSynchronizationType::none, IsochronousUsageType::data,
+     1, 2, 0x00, true},
+    {4, 3, 0x85, UsbDirection::in, 296,
+     IsochronousSynchronizationType::synchronous, IsochronousUsageType::data,
+     1, 0, 0x00, false},
+    {5, 3, 0x86, UsbDirection::in, 296,
+     IsochronousSynchronizationType::synchronous, IsochronousUsageType::data,
+     1, 0, 0x00, false},
 }};
 
 inline constexpr std::array<std::uint8_t, 3> kDefaultAlt3DataEndpointAddresses{{
