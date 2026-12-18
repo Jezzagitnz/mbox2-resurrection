@@ -965,3 +965,34 @@ reviewed and explicitly approved.
 3. Preserve the full project requirements: 4-channel capture (including
    S/PDIF) and 2-channel playback, 24-bit capture, no SIP changes, no seize,
    no `usbaudiod` eviction, and no DriverKit/dext dependency.
+
+
+## 3.17 Modern user-space architecture and shared-transport prototype (18 December 2026)
+
+A separate implementation branch, `mbox2-transport-foundation`, now carries the next software-only stage. It does not modify or merge the MboxDIY diagnostic branch.
+
+Added:
+- `research/mbox2-modern-user-space-architecture-2026-12-18.md`: separates the future USB engine, Core Audio AudioServerPlugIn and configuration application; records the shared-memory contract; and makes the Apple USB-interface ownership issue an explicit feasibility gate.
+- `Mbox2Transport/include/Mbox2SharedTransport.hpp`: fixed-width, versioned in-memory ABI prototype for a four-channel packed-24 capture ring and a sample-time-addressed two-channel packed-24 playback ring.
+- `Mbox2Transport/tests/transport_contract_test.cpp`: synthetic tests for ABI validation, capture FIFO ordering/bounds, playback sample-time lookup and overwrite detection.
+- `tools/test-mbox2-transport.sh`: compiles and runs the software-only contract test.
+- `.github/workflows/mbox2-transport-contract.yml`: macOS 26 CI for the software-only test.
+
+### Design constraints carried forward
+
+- The USB engine and HAL plug-in are separate processes/components. The HAL side does not perform USB I/O.
+- Capture is a bounded SPSC queue. Playback is indexed by Core Audio sample time; it is not an append-only FIFO.
+- The ABI reserves four capture channels and two playback channels, but this is not proof that the Mbox 2 can currently expose four USB capture channels.
+- MboxDIY demonstrates stereo capture/playback only. Original-driver static analysis identifies AudioStreaming interfaces 2, 3, 4 and 5 and table-driven alternate settings, but the opaque table fields and physical channel mapping still require reconciliation.
+- The existing macOS ownership constraint remains decisive: a separate process cannot bypass Apple's exclusive ownership of interfaces 1–5. No seize or service eviction is permitted. If ordinary interface access is denied, stop and record the blocker.
+- The shared ABI is a prototype. Cross-process mapping, memory-ordering review, lifecycle/generation handling, real-time scheduling, and ABI stability still need dedicated validation before use by two live processes.
+
+### Evidence boundary and next tasks
+
+This branch has not opened or communicated with the Mbox, loaded a HAL bundle, installed a process, or started audio I/O. Passing synthetic tests and CI will establish only the software data contract and buildability.
+
+Next tasks:
+1. Run the transport contract CI and inspect any compiler/test failures.
+2. Perform a descriptor + original-driver static correlation of all four AudioStreaming interfaces and all 12 alternate-setting records, without another USB operation.
+3. Review the transport header for wraparound, generation/restart and real-time requirements; then build independent USB-engine and HAL skeletons that compile but do not install or load.
+4. Keep hardware bring-up as a separate, explicitly approved milestone. The existing no-repeat live handshake restriction remains in force.
