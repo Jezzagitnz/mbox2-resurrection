@@ -350,3 +350,22 @@ The initial offline implementation now includes:
 GitHub Actions run [50269206315](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50269206315) completed successfully on 18 December 2026. Configure, build and the complete protocol CTest suite all passed. This is an offline software result only; it does not establish that Apple's driver exposes Mbox audio streams or that any hardware operation works.
 
 The next code-level task is a pure, deterministic synchronisation model for the two independent capture endpoints (interfaces 4 and 5). It must pair data by USB-frame/sample-time identity and expose gaps explicitly before any shared ring or CoreAudio stream is connected.
+
+
+## 13. Further source-level work completed
+
+The descriptor itself has now been recovered from the `driverkit-foundation` branch and audited against Apple's published legacy USB Audio source and current TN3190. The detailed report is `research/mbox2-uac1-descriptor-audit-2026-12-18.md`.
+
+The key new finding is that the original driver's default Internal-clock profile uses alternate 3 on interfaces 2, 4 and 5, while its S/PDIF-clock preference uses alternate 2. The saved descriptor makes the capture endpoints asynchronous on alternate 2 and synchronous on alternate 3. Apple's published legacy source revision 273.4.1 tries 16-bit defaults first and then falls back to the first supported PCM alternate. Since the Mbox advertises 24-bit PCM only, that source revision would choose alternate 2. Apple's current TN3190 independently warns that ADC1 clock relationships are ambiguous and that its driver infers them from rate lists and endpoint synchronization types.
+
+This is now the leading static explanation for a possible Apple/Mbox clock-mode mismatch. It remains a hypothesis about the current macOS binary and does not yet explain conclusively why CoreAudio publishes zero streams. The old source snapshot must not be represented as the exact current driver.
+
+The offline protocol core has also gained:
+
+- `protocol/include/mbox2/capture_pair_sync.hpp`: bounded, allocation-free reference model for pairing interface 4 and interface 5 stereo samples by absolute sample time. It refuses mismatches, duplicate/stale samples and queue overflow; it never silently emits a partial four-channel frame.
+- `protocol/include/mbox2/engine_lifecycle.hpp`: fail-closed lifecycle model. Backend readiness is required before RUNNING; transfers must drain before STOPPED; FAULTED requires explicit recovery and cannot auto-restart.
+- Tests for both models, registered in `protocol/CMakeLists.txt`.
+
+The latest complete GitHub Actions protocol run, [50269459005](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50269459005), passed on the branch after the new synchroniser and lifecycle tests were added. All protocol CTest targets completed successfully. This remains offline validation only.
+
+The capture synchroniser is deliberately a reference model, not yet the production isochronous packet scheduler. The next implementation work should test the packet cadence and transfer-completion ordering against the original driver's actual input path before turning this into a real-time ring.
