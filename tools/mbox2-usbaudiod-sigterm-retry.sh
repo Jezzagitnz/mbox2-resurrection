@@ -59,6 +59,19 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 # the same IOUSBHostDevice entry (standard Mbox 2, not Academic/Mini/Micro).
 /usr/sbin/ioreg -r -c IOUSBHostDevice -l -w0 >"$OUT/usb-devices-before.txt" 2>&1
 /usr/bin/awk '
+  /^\+-o / { if (record != "" && identity(record)) found=1; record=$0; next }
+  { record = record "\n" $0 }
+  function identity(s) {
+    return index(s, "idVendor") && index(s, "3514") &&
+           index(s, "idProduct") && index(s, "12288") &&
+           index(s, "USB Product Name") && index(s, "Mbox 2")
+  }
+  END { if (record != "" && identity(record)) found=1; exit(found ? 0 : 1) }
+' "$OUT/usb-devices-before.txt" || {
+  echo "Standard Mbox 2 (0x0DBA:0x3000, product Mbox 2) not positively identified; no signal sent." >&2; exit 2;
+}
+/usr/sbin/ioreg -p IOService -r -c IOUSBHostDevice -l -w0 >"$OUT/ownership-before.txt" 2>&1
+/usr/bin/awk '
   /^\+-o / { if (record != "" && owned(record)) found=1; record=$0; next }
   { record = record "\n" $0 }
   function owned(s) {
