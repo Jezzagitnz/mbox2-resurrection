@@ -3,7 +3,7 @@ name: Bounded usbaudiod handover build check
 on:
   push:
     branches:
-      - mbox2-bounded-usbaudiod-handover
+      - bounded-usbaudiod-handover
   pull_request:
     paths:
       - "tools/mbox2-usbaudiod-interface-claim.cpp"
