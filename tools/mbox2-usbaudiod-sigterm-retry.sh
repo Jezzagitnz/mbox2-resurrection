@@ -75,25 +75,38 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 ' "$OUT/usb-devices-before.txt" || {
   echo "Standard Mbox 2 (0x0DBA:0x3000, product Mbox 2) not positively identified; no signal sent." >&2; exit 2;
 }
-# IOUSBHostInterface records carry UsbExclusiveOwner; the parent
-# IOUSBHostDevice record does not. Match interface records to the exact Mbox
-# by their registry node name (Mbox 2) and require usbaudiod ownership there.
-/usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-before.txt" 2>&1
+# UsbExclusiveOwner belongs to child IOUSBHostInterface entries. Walk the
+# complete IOService tree so the owner is tied to an interface beneath the
+# exact Mbox 2 device, rather than an unrelated USB audio device.
+/usr/sbin/ioreg -p IOService -l -w0 >"$OUT/io-service-before.txt" 2>&1
 /usr/bin/awk '
-  /^\+-o / {
-    if (record != "" && owned(record)) found=1
+  function check_record() {
+    if (record != "" && record_class == "IOUSBHostInterface" &&
+        index(record, "UsbExclusiveOwner") && index(record, "usbaudiod") &&
+        index(record_path, "Mbox 2")) found=1
+  }
+  /^ *\+-o / {
+    check_record()
+    indent=index($0, "+-o")
+    for (d in node) if (d+0 >= indent) delete node[d]
+    name=$0
+    sub(/^.*\+-o /, "", name)
+    sub(/ <class.*/, "", name)
+    node[indent]=name
+    path=""
+    for (d in node) path=path "/" node[d]
     record=$0
+    record_path=path
+    record_class=""
+    if (match($0, /<class [^,>]*/)) {
+      record_class=substr($0, RSTART+7, RLENGTH-7)
+    }
     next
   }
-  { record = record "\n" $0 }
-  function owned(s) {
-    return index(s, "Mbox 2") &&
-           index(s, "UsbExclusiveOwner") &&
-           index(s, "usbaudiod")
-  }
-  END { if (record != "" && owned(record)) found=1; exit(found ? 0 : 1) }
-' "$OUT/ownership-before.txt" || {
-  echo "No usbaudiod-owned IOUSBHostInterface found for the Mbox 2 registry entry; no signal sent." >&2; exit 2;
+  { record=record "\n" $0 }
+  END { check_record(); exit(found ? 0 : 1) }
+' "$OUT/io-service-before.txt" || {
+  echo "No usbaudiod-owned IOUSBHostInterface beneath the identified Mbox 2 device; no signal sent." >&2; exit 2;
 }
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-before.txt"
 /bin/launchctl print "$LABEL" >"$OUT/launchd-before.txt" 2>&1
@@ -177,7 +190,7 @@ printf '%s\n' "${NEW_PID:-NOT_REPLACED_WITHIN_10S}" >"$OUT/usbaudiod-pid-after-r
 wait "$CLAIM_PID" || true
 CLAIM_RESULT="$(cat "$OUT/CLAIM_RESULT" 2>/dev/null || echo NO_RESULT)"
 /bin/launchctl print "$LABEL" >"$OUT/launchd-after.txt" 2>&1 || true
-/usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-after.txt" 2>&1
+/usr/sbin/ioreg -p IOService -l -w0 >"$OUT/io-service-after.txt" 2>&1
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-after.txt"
 
 # Confirm the launchd job and daemon are back. The launchd snapshot is retained
