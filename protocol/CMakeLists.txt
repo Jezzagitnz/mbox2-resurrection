@@ -53,6 +53,10 @@ add_executable(mbox2_capture_pair_sync_tests tests/capture_pair_sync_tests.cpp)
 target_link_libraries(mbox2_capture_pair_sync_tests PRIVATE mbox2_protocol)
 add_test(NAME mbox2_capture_pair_sync_tests COMMAND mbox2_capture_pair_sync_tests)
 
+add_executable(mbox2_engine_lifecycle_tests tests/engine_lifecycle_tests.cpp)
+target_link_libraries(mbox2_engine_lifecycle_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_engine_lifecycle_tests COMMAND mbox2_engine_lifecycle_tests)
+
 find_package(Threads REQUIRED)
 
 add_executable(mbox2_capture_ring_stress_tests tests/capture_ring_stress_tests.cpp)
