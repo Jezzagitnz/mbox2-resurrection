@@ -108,9 +108,15 @@ int main() {
     assert(kDefaultAlt3Feedback.payloadBytes == 3);
     assert(kDefaultAlt3Feedback.refreshExponent == 2);
     assert(kDefaultAlt3Feedback.refreshIntervalMilliseconds == 4);
+    assert(kDefaultAlt3Feedback.pollIntervalMilliseconds == 1);
+    assert(kDefaultAlt3Feedback.requestSlots == 25);
     assert(kDefaultAlt3Feedback.integerBits == 10);
     assert(kDefaultAlt3Feedback.fractionalBits == 14);
-    assert(kDefaultAlt3Feedback.nominalFixedPointValue == 0x000C0000);
+    assert(kDefaultAlt3Feedback.schedulerFractionalBits == 16);
+    assert(kDefaultAlt3Feedback.wireEndian == SampleEndianType::littleEndian);
+    assert(kDefaultAlt3Feedback.nominal10_14Value == 0x000C0000);
+    assert(kDefaultAlt3Feedback.nominal10_16Value == 0x00300000);
+    assert(kAsyncWriteFramesPerFrameList == 4);
     assert(kDefaultAlt3Endpoints[2].interfaceNumber == 4);
     assert(kDefaultAlt3Endpoints[2].address == 0x85);
     assert(kDefaultAlt3Endpoints[3].interfaceNumber == 5);
