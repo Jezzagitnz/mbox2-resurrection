@@ -46,12 +46,43 @@ int main() {
     assert(kDefaultAlt3Endpoints[0].address == 0x03);
     assert(kDefaultAlt3Endpoints[0].direction == UsbDirection::out);
     assert(kDefaultAlt3Endpoints[0].maxPacketBytes == 296);
+    assert(kDefaultAlt3Endpoints[0].synchronizationType ==
+           IsochronousSynchronizationType::asynchronous);
+    assert(kDefaultAlt3Endpoints[0].usageType == IsochronousUsageType::data);
+    assert(kDefaultAlt3Endpoints[0].interval == 1);
+    assert(kDefaultAlt3Endpoints[0].refresh == 1);
+    assert(kDefaultAlt3Endpoints[0].synchronizationAddress == 0x83);
     assert(!kDefaultAlt3Endpoints[0].feedback);
     assert(kDefaultAlt3Endpoints[1].interfaceNumber == 2);
     assert(kDefaultAlt3Endpoints[1].address == 0x83);
     assert(kDefaultAlt3Endpoints[1].direction == UsbDirection::in);
     assert(kDefaultAlt3Endpoints[1].maxPacketBytes == 3);
+    assert(kDefaultAlt3Endpoints[1].synchronizationType ==
+           IsochronousSynchronizationType::none);
+    assert(kDefaultAlt3Endpoints[1].usageType == IsochronousUsageType::data);
+    assert(kDefaultAlt3Endpoints[1].refresh == 2);
+    assert(kDefaultAlt3Endpoints[1].synchronizationAddress == 0);
     assert(kDefaultAlt3Endpoints[1].feedback);
+    assert(kDefaultAlt3Endpoints[2].synchronizationType ==
+           IsochronousSynchronizationType::synchronous);
+    assert(kDefaultAlt3Endpoints[3].synchronizationType ==
+           IsochronousSynchronizationType::synchronous);
+    assert(kDefaultAlt3AdvertisedPcmFormat.channelsPerEndpoint == 2);
+    assert(kDefaultAlt3AdvertisedPcmFormat.subframeBytes == 3);
+    assert(kDefaultAlt3AdvertisedPcmFormat.bitResolution == 24);
+    assert(kDefaultAlt3AdvertisedPcmFormat.minimumSampleRate == 8'000);
+    assert(kDefaultAlt3AdvertisedPcmFormat.maximumSampleRate == 48'000);
+    assert(kDefaultAlt3Interfaces.size() == 3);
+    assert(kDefaultAlt3Interfaces[0].interfaceNumber == 2);
+    assert(kDefaultAlt3Interfaces[0].implementation ==
+           TransferImplementation::asyncWrite);
+    assert(kDefaultAlt3Interfaces[0].rawEndianType == 0);
+    assert(kDefaultAlt3Interfaces[1].interfaceNumber == 4);
+    assert(kDefaultAlt3Interfaces[1].implementation ==
+           TransferImplementation::adaptiveRead);
+    assert(kDefaultAlt3Interfaces[2].interfaceNumber == 5);
+    assert(kDefaultAlt3Interfaces[2].implementation ==
+           TransferImplementation::adaptiveRead);
     assert(kDefaultAlt3DataEndpointAddresses[0] == 0x03);
     assert(kDefaultAlt3DataEndpointAddresses[1] == 0x85);
     assert(kDefaultAlt3DataEndpointAddresses[2] == 0x86);
