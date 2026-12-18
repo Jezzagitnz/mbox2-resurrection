@@ -20,7 +20,7 @@ The program does **not**:
 - open an audio IOProc or start a stream;
 - signal, suspend, or terminate `usbaudiod`.
 
-It only enumerates I/O Registry properties and reads CoreAudio's published device/stream properties. Run it with the Mbox connected if you want to observe the Mbox lifecycle. It does not need elevated privileges.
+It only enumerates I/O Registry properties and reads CoreAudio's published device/stream properties. For a plug-in lifecycle capture, start the observer while the Mbox is disconnected, then connect the Mbox while it is running. For a steady-state snapshot, start it with the Mbox already connected. It does not need elevated privileges.
 
 ## Build on macOS
 
