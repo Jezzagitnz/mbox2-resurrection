@@ -38,6 +38,10 @@ The buffer size is exactly:
 
 `AsyncWrite::UsbFrameListInit` constructs four isochronous frame request entries per batch. `AsyncWrite::CheckForCompletedFrames` advances through the 400-entry circular frame list and calls the submit path at four-frame boundaries. The 100 request/completion slots are therefore a 100-entry pool of four-frame requests, not 100 single-frame requests.
 
+`AsyncWrite::UsbFrameListSubmit` selects the current request descriptor, addresses the corresponding four frame records in the 400-entry list, calls `UsbFrameListInit(..., 4, ...)`, and submits that four-frame segment through the descriptor's asynchronous isochronous submission method. On success it increments the pending-completion count and advances the request index modulo 100. The completion handler decrements that count and returns to `CheckForCompletedFrames`.
+
+The allocation and rotation prove a 100-slot request pool, but they do not alone prove that all 100 slots are simultaneously in flight at startup. The replacement therefore keeps pool capacity and maximum in-flight depth as separate settings.
+
 This is independent of the feedback path's separate 25-entry feedback completion/buffer allocation.
 
 ## 3. Replacement implementation
