@@ -6,7 +6,7 @@ on:
       - mbox2-transport-foundation
   pull_request:
     branches:
-      - mbox2-transport-foundation
+      - mboxdiy-safe-diagnostics
 
 jobs:
   transport-contract:
