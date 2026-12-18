@@ -3,7 +3,7 @@ set -euo pipefail
 LABEL="system/com.apple.usbaudiod"
 PLIST="/System/Library/LaunchDaemons/com.apple.usbaudiod.plist"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SOURCE="$ROOT/tools/mbox2-usbaudiod-sigterm-claim.cpp"
+SOURCE="$ROOT/tools/mbox2-usbaudiod-upstream-claim.cpp"
 MODE="${1:---help}"
 log() { printf '[%s] %s\n' "$(/bin/date '+%H:%M:%S')" "$*"; }
 pid_list() { /usr/bin/pgrep -x usbaudiod 2>/dev/null || true; }
@@ -41,9 +41,9 @@ if [[ "$MODE" == "--watchdog" ]]; then
   exit 0
 fi
 
-if [[ "$MODE" != "--run" ]]; then
-  echo "Usage: $0 --run"
-  echo "Offline preparation is safe; --run performs one explicitly confirmed live SIGTERM test."
+if [[ "$MODE" != "--run" && "$MODE" != "--preflight-only" ]]; then
+  echo "Usage: $0 --preflight-only | --run"
+  echo "--preflight-only performs read-only device/ownership checks; --run performs one explicitly confirmed live SIGTERM test."
   exit 0
 fi
 [[ "$(/usr/bin/uname -s)" == Darwin ]] || { echo "Requires macOS." >&2; exit 2; }
@@ -55,7 +55,7 @@ job_loaded || { echo "Expected launchd job $LABEL is not loaded; refusing." >&2;
 
 OUT="$HOME/Library/Logs/Mbox2-usbaudiod-handover/sigterm-$(/bin/date '+%Y%m%d-%H%M%S')"
 mkdir -p "$OUT"
-CLAIMANT="$OUT/mbox2-usbaudiod-sigterm-claim"
+CLAIMANT="$OUT/mbox2-usbaudiod-upstream-claim"
 clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundation "$SOURCE" -o "$CLAIMANT" >"$OUT/build.log" 2>&1 || {
   cat "$OUT/build.log" >&2; echo "Build failed; no service action taken." >&2; exit 2;
 }
@@ -75,38 +75,42 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 ' "$OUT/usb-devices-before.txt" || {
   echo "Standard Mbox 2 (0x0DBA:0x3000, product Mbox 2) not positively identified; no signal sent." >&2; exit 2;
 }
-# UsbExclusiveOwner belongs to child IOUSBHostInterface entries. Walk the
-# complete IOService tree so the owner is tied to an interface beneath the
-# exact Mbox 2 device, rather than an unrelated USB audio device.
+# Each IOUSBHostInterface record repeats the Mbox VID/PID/product identity.
+# Verify the required capture interface 4 and playback interface 2 directly;
+# do not depend on fragile indentation-based parent/child reconstruction.
 /usr/sbin/ioreg -p IOService -l -w0 >"$OUT/io-service-before.txt" 2>&1
 /usr/bin/awk '
+  # Every IOUSBHostInterface record carries the Mbox USB identity itself.
+  # Do not infer ancestry from ioreg tree indentation: its "|" branches make
+  # whitespace-anchored node parsing unreliable.
   function check_record() {
-    if (record != "" && record_class == "IOUSBHostInterface" &&
-        index(record, "UsbExclusiveOwner") && index(record, "usbaudiod") &&
-        index(record_path, "Mbox 2")) found=1
-  }
-  /^ *\+-o / {
-    check_record()
-    indent=index($0, "+-o")
-    for (d in node) if (d+0 >= indent) delete node[d]
-    name=$0
-    sub(/^.*\+-o /, "", name)
-    sub(/ <class.*/, "", name)
-    node[indent]=name
-    path=""
-    for (d=1; d<=indent; d++) if (d in node) path=path "/" node[d]
-    record=$0
-    record_path=path
-    record_class=""
-    if (match($0, /<class [^,>]*/)) {
-      record_class=substr($0, RSTART+7, RLENGTH-7)
+    if (record == "" ||
+        index(record, "<class IOUSBHostInterface,") == 0 ||
+        index(record, "\"idVendor\" = 3514") == 0 ||
+        index(record, "\"idProduct\" = 12288") == 0 ||
+        index(record, "\"USB Product Name\" = \"Mbox 2\"") == 0 ||
+        index(record, "\"UsbExclusiveOwner\" = \"pid ") == 0 ||
+        index(record, "usbaudiod") == 0) return
+
+    if (match(record, /\"bInterfaceNumber\" = [0-9]+/)) {
+      number = substr(record, RSTART, RLENGTH)
+      sub(/^.* = /, "", number)
+      if (number == 2) owned2 = 1
+      if (number == 4) owned4 = 1
     }
+  }
+  /[+]-o / {
+    check_record()
+    record = $0
     next
   }
-  { record=record "\n" $0 }
-  END { check_record(); exit(found ? 0 : 1) }
+  { record = record "\n" $0 }
+  END {
+    check_record()
+    exit(owned2 && owned4 ? 0 : 1)
+  }
 ' "$OUT/io-service-before.txt" || {
-  echo "No usbaudiod-owned IOUSBHostInterface beneath the identified Mbox 2 device; no signal sent." >&2; exit 2;
+  echo "Mbox 2 interfaces 2 and 4 are not both positively shown as usbaudiod-owned; no signal sent." >&2; exit 2;
 }
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-before.txt"
 /bin/launchctl print "$LABEL" >"$OUT/launchd-before.txt" 2>&1
@@ -116,11 +120,19 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 OLD_PID="$(service_pid)"
 printf '%s\n' "$OLD_PID" >"$OUT/usbaudiod-pid-before.txt"
 
+if [[ "$MODE" == "--preflight-only" ]]; then
+  echo "PREFLIGHT_OK — standard Mbox 2 identified; interfaces 2 and 4 both report usbaudiod ownership; launchd job and single daemon PID verified."
+  echo "Evidence saved: $OUT"
+  echo "No signal, claimant, sudo, USB request, interface open, or device change was performed."
+  exit 0
+fi
+
 cat <<'WARNING'
 WARNING — LIVE APPLE USB AUDIO DAEMON RESTART
 This sends ONE SIGTERM to the verified usbaudiod PID. launchd should restart it.
 Other USB audio devices and apps may briefly be interrupted.
-The claimant will already be retrying ordinary opens of Mbox interfaces 2 and 4.
+The claimant will check registry ownership and reacquire fresh interface objects
+for ordinary opens of Mbox interfaces 2 and 4, retrying for up to 12 seconds.
 No vendor control request, SetConfiguration, alternate-setting change, endpoint
 I/O, seize API, launchctl bootout/disable, or SIP change is used.
 A root watchdog is started first and can kickstart the already-loaded job if
@@ -143,8 +155,8 @@ if [[ ! -f "$OUT/WATCHDOG_READY" ]]; then
   exit 3
 fi
 
-# Claimant performs a three-second pre-signal warm-up, then waits for marker.
-"$CLAIMANT" --out "$OUT" --seconds 5 >"$OUT/claimant.stdout" 2>&1 &
+# Claimant performs a three-second upstream-style warm-up, then waits for marker.
+"$CLAIMANT" --out "$OUT" --seconds 12 >"$OUT/claimant.stdout" 2>&1 &
 CLAIM_PID=$!
 for _ in $(/usr/bin/seq 1 100); do
   [[ -f "$OUT/CLAIMANT_READY" ]] && break
