@@ -14,7 +14,8 @@
 #define MBOX2_FEEDBACK_Q16_ONE UINT32_C(0x00010000)
 /* Broad sanity envelope around the descriptor's 8–48 kHz range. The
  * asynchronous device clock can drift around nominal; 48.5 frames/ms still
- * fits the 296-byte endpoint (49 stereo S24 frames = 294 bytes).
+ * fits the original 294-byte sample-aligned payload (49 stereo S24 frames).
+ * The descriptor advertises 296 bytes, rounded down by the original driver.
  */
 #define MBOX2_FEEDBACK_Q16_MIN ((UINT32_C(79) << 16) / 10) /* 7.9 */
 #define MBOX2_FEEDBACK_Q16_MAX (UINT32_C(97) << 15)       /* 48.5 */
