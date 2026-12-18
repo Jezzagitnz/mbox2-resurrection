@@ -392,3 +392,21 @@ The leading hypotheses for Apple's zero-stream result are now ranked in the desc
 4. The S/PDIF capture terminal is generically labelled as Analog Connector in the descriptor.
 
 The first two are concrete and testable hypotheses, not conclusions. This ranking does not change the hard policy: no new vendor request, interface open, reset, re-enumeration or ownership change is proposed without a separate review and explicit approval.
+
+
+## 15. Boot protocol separation encoded in the offline core
+
+The protocol core now has `protocol/include/mbox2/boot_protocol.hpp` and `protocol/tests/boot_protocol_tests.cpp`.
+
+It records the two observed request shapes separately:
+
+| Request | `wIndex` | `wLength` | Response interpretation |
+|---|---:|---:|---|
+| Mavericks `FirmwareHandshake(false)` | 1 | 1 | byte `0x01` = retry; any other successful one-byte response only ends the legacy loop |
+| Linux/MboxDIY boot-status request | 0 | 18 | byte 0 `0x01` = loading; byte 0 `0x02` = READY |
+
+The parser rejects a failed transfer or an unexpected transferred length. This is intentionally stricter than MboxDIY and the Linux source's limited transfer-result checking. It does not issue requests, schedule retries, or claim that either protocol has been proven safe on current macOS.
+
+This makes a previously easy-to-confuse point executable and testable: the original one-byte poll's non-`0x01` exit is not equivalent to the Linux `0x02` READY result. A future engine must not collapse them into one generic `firmwareReady` Boolean.
+
+The latest protocol test run is pending after this addition; the prior complete run passed. No hardware was accessed.
