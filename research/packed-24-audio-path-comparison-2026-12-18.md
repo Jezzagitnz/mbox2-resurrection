@@ -76,6 +76,15 @@ Sources:
 
 This corroborates packed big-endian 24-bit for the Linux alt-2 profile. It does not settle the original Mac driver's alt-3 format conversion.
 
+
+## 3a. Hardware configuration-descriptor cross-check
+
+The archived 646-byte descriptor report in `research/usb-control-transfer-session-2026-11-19.md` records the PCM AudioStreaming descriptors as Type I, two-channel audio with a three-byte subframe and 24-bit resolution. The default alt-3 endpoint map also identifies the same three PCM data addresses: playback `0x03`, capture `0x85`, and capture `0x86`, each with a 296-byte maximum packet.
+
+This confirms the **sample width and packed three-byte subframe** at the descriptor level for the Mbox's PCM paths. The descriptor's format fields do not encode the byte endianness. The Linux/MboxDIY sources establish big-endian for alt 2; the original default alt-3 endianness remains to be confirmed from the original driver conversion code or a trustworthy raw-data trace.
+
+The raw 646-byte descriptor is not present in this PR branch, so the enhanced descriptor parser cannot yet be run against the actual hardware bytes from GitHub. The parsed report is the current evidence source.
+
 ## 4. Original Digidesign engine: two different representation layers
 
 The original stream-engine disassembly at:
