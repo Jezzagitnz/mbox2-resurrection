@@ -1005,8 +1005,12 @@ This is descriptor/static evidence only. It does not prove simultaneous stream o
 
 This branch has not opened or communicated with the Mbox, loaded a HAL bundle, installed a process, or started audio I/O. Passing synthetic tests and CI will establish only the software data contract and buildability.
 
-Next tasks:
-1. Run the transport contract CI and inspect any compiler/test failures.
-2. Perform a descriptor + original-driver static correlation of all four AudioStreaming interfaces and all 12 alternate-setting records, without another USB operation.
-3. Review the transport header for wraparound, generation/restart and real-time requirements; then build independent USB-engine and HAL skeletons that compile but do not install or load.
+Completed in this stage:
+- The macOS 26 transport-contract workflow passed on the initial implementation and again after the descriptor-topology update (run #4, success). The test exercises synthetic memory only.
+- The preserved descriptor parse and existing legacy-driver notes were correlated for interfaces 2–5, endpoints 0x03/0x04/0x85/0x86, and the default enabled-interface set. This is static evidence; no new USB operation was performed.
+
+Remaining next tasks:
+1. Review the prototype for counter wraparound, process restart/generation handling, multi-process mapping and real-time constraints.
+2. Decode the 12 legacy alternate-setting records and trace the small IN endpoints 0x83/0x84 and clock/feedback routing. The existing saved notes leave these semantics open.
+3. Build independent USB-engine and HAL skeletons that compile but do not install or load. Do not implement USB streaming until ownership feasibility is resolved.
 4. Keep hardware bring-up as a separate, explicitly approved milestone. The existing no-repeat live handshake restriction remains in force.
