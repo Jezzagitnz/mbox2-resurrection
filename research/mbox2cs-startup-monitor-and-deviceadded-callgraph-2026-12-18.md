@@ -77,7 +77,7 @@ Because `DeviceAdded:` supplies `RayUserClientDevice`, this establishes that the
 - If a non-null object is returned, calls a Boolean-returning method on it (selector reference 0x7038), saves that result, then calls another method on the returned object (selector reference 0x7060).
 - Returns the saved Boolean result.
 
-The selector references 0x703c, 0x7038, 0x7060 and the singleton selector reference 0x705c have **not yet been resolved to names** in this exploration. Therefore this method is not yet proven to instantiate `RayBootDriver` or call `SendReenumerateMessage`.
+The new 18 December `__OBJC,__message_refs` capture resolves the two decisive calls: reference `0x703c` points to selector string address `0x5253` (`initWithDeviceEntry:`), and `0x7038` points to `0x5241` (`ReenumerateDevice`). The Objective-C metadata maps those methods to `-[RayBootDriver initWithDeviceEntry:]` at `0x411b` and `-[RayBootDriver ReenumerateDevice]` at `0x410a`. The surrounding calls at `0x705c` and `0x7060` have the object-allocation and release roles in the observed lifecycle; their selector-string addresses (`0x52a4` and `0x5482`) are retained as raw evidence rather than overclaiming a separate string-table decode.
 
 Separately, `RayBootDriver::SendReenumerateMessage` at 0x4292 is present and its helper mechanics are established:
 
@@ -88,7 +88,7 @@ Separately, `RayBootDriver::SendReenumerateMessage` at 0x4292 is present and its
 
 The companion boot kext investigation independently establishes that its `setProperties()` handler recognises `MessageId == 3` and dispatches to `IOUSBDevice::ReEnumerateDevice(0)` through the provider vtable. That handoff is documented in the companion-kext note.
 
-**Crucial distinction:** existence and implementation of `RayBootDriver::SendReenumerateMessage` do not prove that `ConfigurationService::ReenumerateDevice:` reaches it. The connecting selector chain remains the immediate question.
+**Crucial distinction:** the 18 December selector capture now closes the connecting chain. `ConfigurationService::ReenumerateDevice:` creates/initialises a `RayBootDriver` helper, invokes its `ReenumerateDevice` method, and releases the helper. The `RayBootDriver::ReenumerateDevice` implementation at `0x410a` dispatches using selector reference `0x70bc`, whose string address `0x5992` is `SendReenumerateMessage`; the method metadata maps that selector to the implementation at `0x4292`. That method constructs `MessageId = 3` and sends it to the Boot service. This proves the Boot branch reaches the message-3 helper; it does not prove firmware upload or normal-mode USB initialisation.
 
 ## 6. Other confirmed Mbox2CS user-client wrapper details
 
@@ -123,9 +123,8 @@ These wrapper implementations are known, but their call sites, exact arguments a
 ### Not yet proven
 
 - Preference selector mapping 0x7020 = `LoadPreferences` and 0x701c = `SetPreferences:` is already confirmed in the 17 December note; do not repeat this extraction.
-- Exact selector-name mapping for 0x705c, 0x703c, 0x7038 and 0x7060 in `ConfigurationService::ReenumerateDevice:`.
-- Whether the Boot branch actually reaches `RayBootDriver::SendReenumerateMessage`.
-- Whether `RayBootDriver` is created by the unresolved object factory call, and what its lifecycle is.
+- The selector-string names for the object-allocation and release references `0x705c` (target `0x52a4`) and `0x7060` (target `0x5482`) are not independently decoded in the captured excerpt; their allocation/release roles follow from the call sequence and object lifecycle.
+- The Boot branch's call chain to `RayBootDriver::SendReenumerateMessage` is now established; what remains unknown is whether the re-enumeration operation causes any additional device-side behaviour beyond the provider re-enumeration dispatch.
 - Which kernel class implements `RayUserClientDevice`, which provider it opens, and its supported selector semantics.
 - Which user-client wrapper methods are actually called after normal-path connection, with what arguments and in what order.
 - Whether any Mbox2CS path sends firmware data, configures hardware, or controls LEDs. No such action is established by this note.
@@ -200,3 +199,37 @@ For commands targeting Mavericks, begin a fresh terminal block with `ssh maveric
 - [Modern macOS boot reconstruction gap analysis](modern-macos-boot-reconstruction-gap-analysis-2026-12-16.md)
 
 No code, driver, project configuration, or hardware state was changed as part of this research.
+
+
+## 9. 18 December addendum — Boot helper call chain closed
+
+The user's targeted read-only extraction supplied the complete `__OBJC,__message_refs` table and the saved disassembly around `ConfigurationService::ReenumerateDevice:`. No new disassembly or metadata dump was generated.
+
+### Decisive selector references
+
+The message-reference section is a four-byte selector-pointer table. The relevant entries decode as follows:
+
+| Message-reference address | Selector-string address | Selector / method |
+|---|---:|---|
+| `0x703c` | `0x5253` | `initWithDeviceEntry:` |
+| `0x7038` | `0x5241` | `ReenumerateDevice` |
+| `0x70bc` | `0x5992` | `SendReenumerateMessage` |
+
+Objective-C metadata maps these selectors to:
+- `-[RayBootDriver initWithDeviceEntry:]` at `0x411b`.
+- `-[RayBootDriver ReenumerateDevice]` at `0x410a`.
+- `-[RayBootDriver SendReenumerateMessage]` at `0x4292`.
+
+The caller at `ConfigurationService::ReenumerateDevice:` (`0x2722`) obtains an object from the class/global receiver using reference `0x705c`, initialises it with the detected device entry using `0x703c`, invokes its Boolean `ReenumerateDevice` method using `0x7038`, then releases the object using `0x7060`. The raw selector targets for the lifecycle calls are `0x52a4` and `0x5482`; their alloc/release roles are clear from the call sequence, while their selector text was not separately printed in the captured output.
+
+Inside `-[RayBootDriver ReenumerateDevice]`, the selector reference at `0x70bc` points to `SendReenumerateMessage`. That method calls `CreateBaseMessage:3`, creating a dictionary with `MessageId = 3`, and passes it to `SendMessage:`, which delivers it using `IORegistryEntrySetCFProperties`.
+
+The companion `DigidesignMbox2Boot.kext` handler for `MessageId == 3` dispatches to the `IOUSBDevice::ReEnumerateDevice(0)` provider operation. The exact provider vtable slot was independently matched against Mavericks IOUSBFamily's `IOUSBDeviceUserClientV2::ReEnumerateDevice(unsigned int)` dispatch in the companion-kext note.
+
+### Conclusion and boundary
+
+**Established:** the Boot-typed `DeviceAdded:` branch reaches the `RayBootDriver` helper and sends message ID 3 to the companion Boot kext, which requests USB-device re-enumeration.
+
+**Not established:** firmware upload, a firmware image, LED control, the normal-mode `RayUserClientDevice` initialisation sequence, or any safe modern-macOS equivalent. Do not replay this legacy re-enumeration operation on modern macOS; it is static historical evidence, not a proposed implementation.
+
+**Collection scope:** read-only static inspection only. No Mbox 2 connection, USB request, interface open, reset, reconfiguration, kext operation, or hardware test was performed.
