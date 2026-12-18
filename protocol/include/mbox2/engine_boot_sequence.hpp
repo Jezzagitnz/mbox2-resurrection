@@ -133,6 +133,40 @@ inline constexpr AdvertisedPcmFormat kDefaultAlt3AdvertisedPcmFormat{
     2, 3, 24, 8'000, 48'000
 };
 
+inline constexpr std::uint16_t kDefaultAlt3BytesPerSampleFrame =
+    kDefaultAlt3AdvertisedPcmFormat.channelsPerEndpoint *
+    kDefaultAlt3AdvertisedPcmFormat.subframeBytes;
+
+inline constexpr std::uint8_t kAdaptiveReadFramesPerFrameList = 2;
+
+struct AdaptiveCaptureTransferProfile {
+    std::uint8_t framesPerFrameList;
+    std::uint16_t endpointMaximumPacketBytes;
+    std::uint16_t bytesPerSampleFrame;
+};
+
+inline constexpr AdaptiveCaptureTransferProfile kDefaultAlt3CaptureTransfer{
+    kAdaptiveReadFramesPerFrameList, 296, kDefaultAlt3BytesPerSampleFrame
+};
+
+// Mirrors the original AdaptiveRead buffer sizing: one USB frame carries
+// floor(rate/1000) sample frames; a fractional rate needs room for one extra.
+constexpr std::uint16_t Mbox2CaptureBytesPerUsbFrame(
+    std::uint32_t sampleRate,
+    std::uint16_t bytesPerSampleFrame) {
+    return static_cast<std::uint16_t>(
+        (sampleRate / 1'000) * bytesPerSampleFrame);
+}
+
+constexpr std::uint16_t Mbox2CaptureMaximumBytesPerUsbFrame(
+    std::uint32_t sampleRate,
+    std::uint16_t bytesPerSampleFrame) {
+    const auto nominal =
+        Mbox2CaptureBytesPerUsbFrame(sampleRate, bytesPerSampleFrame);
+    return static_cast<std::uint16_t>(
+        nominal + ((sampleRate % 1'000) ? bytesPerSampleFrame : 0));
+}
+
 // Parsed from the captured 646-byte configuration descriptor. The playback
 // data endpoint links to 0x83 via bSynchAddress. The descriptor's own usage
 // bits for 0x83 are retained literally rather than rewritten as "feedback".
