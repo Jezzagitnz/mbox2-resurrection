@@ -50,15 +50,30 @@ bool isTarget(io_service_t s) {
   uint64_t v=0,p=0;
   return number(s,CFSTR("idVendor"),v)&&number(s,CFSTR("idProduct"),p)&&v==kVID&&p==kPID;
 }
-void *query(io_service_t service,const char *user,const char *iface) {
+void *query(io_service_t service,const char *user,const char *iface,
+            const char *label,const std::string &logPath) {
   CFUUIDRef u=makeUUID(user),i=makeUUID(iface),pluginUUID=makeUUID(kPlugin);
-  if(!u||!i||!pluginUUID){if(u)CFRelease(u);if(i)CFRelease(i);if(pluginUUID)CFRelease(pluginUUID);return nullptr;}
+  if(!u||!i||!pluginUUID) {
+    append(logPath,std::string(label)+": UUID parsing failed");
+    if(u)CFRelease(u);
+    if(i)CFRelease(i);
+    if(pluginUUID)CFRelease(pluginUUID);
+    return nullptr;
+  }
   IOCFPlugInInterface **plugin=nullptr; SInt32 score=0;
   IOReturn r=IOCreatePlugInInterfaceForService(service,u,pluginUUID,&plugin,&score);
+  append(logPath,std::string(label)+": IOCreatePlugInInterfaceForService="+
+         std::to_string(static_cast<unsigned>(r))+", score="+std::to_string(score)+
+         ", plugin="+(plugin?"non-null":"null"));
   CFRelease(u); CFRelease(pluginUUID);
   if(r!=kIOReturnSuccess||!plugin){CFRelease(i);return nullptr;}
-  LPVOID out=nullptr; HRESULT h=(*plugin)->QueryInterface(plugin,CFUUIDGetUUIDBytes(i),&out);
-  IODestroyPlugInInterface(plugin); CFRelease(i); return h==S_OK?out:nullptr;
+  LPVOID out=nullptr;
+  HRESULT h=(*plugin)->QueryInterface(plugin,CFUUIDGetUUIDBytes(i),&out);
+  append(logPath,std::string(label)+": QueryInterface HRESULT="+
+         std::to_string(static_cast<long long>(h))+", result="+
+         (out?"non-null":"null"));
+  IODestroyPlugInInterface(plugin); CFRelease(i);
+  return h==S_OK?out:nullptr;
 }
 struct Context {
   IOUSBDeviceInterface100 **device=nullptr;
@@ -87,8 +102,9 @@ bool initialise(Context &ctx,const std::string &logPath) {
   }
   IOObjectRelease(devices);
   if(dev==IO_OBJECT_NULL){append(logPath,"target device not present");return false;}
-  ctx.device=reinterpret_cast<IOUSBDeviceInterface100 **>(query(dev,kDeviceUser,kDeviceIface));
-  if(!ctx.device){IOObjectRelease(dev);append(logPath,"device QueryInterface failed");return false;}
+  ctx.device=reinterpret_cast<IOUSBDeviceInterface100 **>(
+      query(dev,kDeviceUser,kDeviceIface,"device",logPath));
+  if(!ctx.device){IOObjectRelease(dev);append(logPath,"device interface unavailable; see preceding IOKit stage result");return false;}
   IOReturn opened=(*ctx.device)->USBDeviceOpen(ctx.device);
   if(opened!=kIOReturnSuccess) {
     append(logPath,"USBDeviceOpen="+std::to_string((unsigned)opened));
@@ -102,7 +118,8 @@ bool initialise(Context &ctx,const std::string &logPath) {
     while((service=IOIteratorNext(interfaces))!=IO_OBJECT_NULL) {
       uint64_t n=0;
       if(number(service,CFSTR("bInterfaceNumber"),n)&&(n==2||n==4)) {
-        void *raw=query(service,kInterfaceUser,kInterfaceIface);
+        void *raw=query(service,kInterfaceUser,kInterfaceIface,
+                              ("interface "+std::to_string(n)).c_str(),logPath);
         if(raw) {
           if(n==2)ctx.interface2=reinterpret_cast<IOUSBInterfaceInterface500 **>(raw);
           else ctx.interface4=reinterpret_cast<IOUSBInterfaceInterface500 **>(raw);
