@@ -31,10 +31,10 @@ The original Mavericks driver uses preference defaults of Internal clock (value 
 
 | Function | Interface | Default alternate | Endpoint | Role |
 |---|---:|---:|---:|---|
-| Playback | 2 | 3 | `0x03` OUT | Stereo audio data |
-| Playback feedback | 2 | 3 | `0x83` IN | Feedback endpoint; not an audio channel |
-| Capture pair A | 4 | 3 | `0x85` IN | Stereo capture |
-| Capture pair B | 5 | 3 | `0x86` IN | Second stereo capture pair |
+| Playback | 2 | 3 | `0x03` OUT | Stereo audio data; original default path uses `AsyncWrite` |
+| Playback feedback | 2 | 3 | `0x83` IN | Feedback endpoint used by asynchronous playback; not an audio channel |
+| Capture pair A | 4 | 3 | `0x85` IN | Stereo capture; original default path uses `AdaptiveRead` |
+| Capture pair B | 5 | 3 | `0x86` IN | Second stereo capture pair; original default path uses `AdaptiveRead` |
 | Alternate playback path | 3 | Not enabled by default | Descriptor has alt 6 | AC3 path unresolved; exclude |
 
 The 646-byte captured configuration descriptor and the original driver's `kStreamInterface` / `kAltInfo` analysis are the basis for the interface and alternate-setting facts. The endpoint table in `protocol/include/mbox2/engine_boot_sequence.hpp` currently records the default alt-3 endpoint addresses and maximum packet sizes.
@@ -55,6 +55,8 @@ The two capture interfaces must be scheduled against one common hardware sample 
 - The original driver contains 44.1 and 48 kHz rate evidence; Linux/MboxDIY use 48 kHz. Add 44.1 kHz only after the exact endpoint setup and cadence are validated.
 - The Mbox wire format is packed 24-bit. Confirm byte order and signed sample interpretation against original-driver evidence before writing conversion code.
 - The endpoint maximum packet size is a capacity bound, not a packet-size recipe. Compute per-frame payloads from the validated full-speed cadence and actual endpoint descriptors.
+- The original engine's `CommonConfigureSteps()` first applies alternate zero across the four stream-interface services, then applies the selected alternate to enabled interfaces. For the default profile this means alt 3 on interfaces 2, 4 and 5, while interface 3 remains at alt 0. Whether a modern implementation must open interface 3 to verify/set alt 0, or can safely confirm it is already there without opening it, remains an ownership/configuration question.
+- The original endpoint sample-rate operation is a USB Audio Class endpoint `SET_CUR`: `bmRequestType=0x22`, `bRequest=0x01`, `wValue=0x0100`, three-byte little-endian rate payload (`80 BB 00` at 48 kHz), and `wIndex` set to the data endpoint address. The default active data endpoints are `0x03`, `0x85` and `0x86`; do not send this request to feedback endpoint `0x83`. The original driver also contains a corresponding endpoint `GET_CUR` readback path.
 - The playback feedback endpoint must be modelled separately from the playback data endpoint.
 
 ## 3. What to reuse from each implementation
@@ -222,10 +224,10 @@ The original legacy startup order also includes configuration and interface-rema
 
 After a separately approved and proven device-startup result, follow the original standard-device default path:
 
-1. Acquire ordinary interface sessions for 2, 4 and 5; no seize fallback.
+1. Build descriptor-backed service records for the original stream-interface set 2, 3, 4 and 5. Acquire ordinary sessions only through the validated access policy; no seize fallback. The active default data paths are 2, 4 and 5. Interface 3 is disabled and must remain at alt 0; whether it needs an open session to establish that state is unresolved.
 2. Prepare all transfer resources before changing alternate settings.
-3. Use the original default Internal-clock alternate setting 3 for interfaces 2, 4 and 5, subject to final field-by-field `kAltInfo` verification.
-4. Configure the validated endpoint sample rates (48 kHz first) and verify each result/readback where the device supports it.
+3. Reproduce the original order: request alt 0 for the four stream interfaces, then apply Internal-clock alt 3 to enabled interfaces 2, 4 and 5; keep interface 3 at alt 0. Confirm this against the final field-by-field `kAltInfo` review before implementation.
+4. Configure the validated endpoint sample rates (48 kHz first) on data endpoints `0x03`, `0x85` and `0x86`; check every transfer result and actual length, and use endpoint `GET_CUR` readback where supported.
 5. Configure the original two-output/four-input stream formats and fixed buffer geometry.
 6. Complete all configuration and control setup before reporting the engine ready.
 7. Register/activate the HAL device only after the engine can provide a coherent status snapshot.
