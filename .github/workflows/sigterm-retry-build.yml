@@ -25,7 +25,7 @@ jobs:
             -o /tmp/mbox2-usbaudiod-sigterm-claim
       - name: Reject unsafe USB transfer calls
         run: |
-          ! grep -nE 'USBInterfaceOpenSeize[[:space:]]*\\(|DeviceRequest[[:space:]]*\\(|ReadPipe[[:space:]]*\\(|WritePipe[[:space:]]*\\(|SetAlternateInterface[[:space:]]*\\(|SetConfiguration[[:space:]]*\\(' \
+          ! grep -nE 'USBInterfaceOpenSeize[[:space:]]*\(|DeviceRequest[[:space:]]*\(|ReadPipe[[:space:]]*\(|WritePipe[[:space:]]*\(|SetAlternateInterface[[:space:]]*\(|SetConfiguration[[:space:]]*\(' \
             tools/mbox2-usbaudiod-sigterm-claim.cpp
       - name: Reject unsafe launchd control commands
         run: |
