@@ -87,6 +87,14 @@ int main() {
     assert(kDefaultAlt3DataEndpointAddresses[1] == 0x85);
     assert(kDefaultAlt3DataEndpointAddresses[2] == 0x86);
     assert(kDefaultAlt3FeedbackEndpointAddress == 0x83);
+    assert(kDefaultAlt3Feedback.interfaceNumber == 2);
+    assert(kDefaultAlt3Feedback.endpointAddress == 0x83);
+    assert(kDefaultAlt3Feedback.payloadBytes == 3);
+    assert(kDefaultAlt3Feedback.refreshExponent == 2);
+    assert(kDefaultAlt3Feedback.refreshIntervalMilliseconds == 4);
+    assert(kDefaultAlt3Feedback.integerBits == 10);
+    assert(kDefaultAlt3Feedback.fractionalBits == 14);
+    assert(kDefaultAlt3Feedback.nominalFixedPointValue == 0x000C0000);
     assert(kDefaultAlt3Endpoints[2].interfaceNumber == 4);
     assert(kDefaultAlt3Endpoints[2].address == 0x85);
     assert(kDefaultAlt3Endpoints[3].interfaceNumber == 5);
