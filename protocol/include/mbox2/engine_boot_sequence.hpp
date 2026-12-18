@@ -118,6 +118,15 @@ inline constexpr std::array<DefaultAlt3Interface, 3> kDefaultAlt3Interfaces{{
     {5, 3, TransferImplementation::adaptiveRead, SampleEndianType::bigEndian},
 }};
 
+/* TransferFromInputInterfaces appends the capture services in collection
+ * order. CreateStreams follows kStreamInterface order, so interface 4's
+ * stereo pair precedes interface 5's pair in the original engine buffer.
+ * This does not identify which physical pair is analogue versus S/PDIF.
+ */
+inline constexpr std::array<std::uint8_t, 2> kDefaultAlt3CaptureInterfaceOrder{{
+    4, 5,
+}};
+
 // The PCM format descriptor advertises Type I, two channels per endpoint,
 // three-byte subframes, 24-bit resolution and a continuous 8–48 kHz range.
 // This is descriptor capability metadata, not proof every rate is operational.
