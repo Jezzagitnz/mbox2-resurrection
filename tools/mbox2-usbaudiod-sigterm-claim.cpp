@@ -138,6 +138,42 @@ bool initialise(Context &ctx,const std::string &logPath) {
   append(logPath,"device opened once; interface services 2 and 4 resolved");
   return true;
 }
+bool diagnoseDeviceOpenOnly(const std::string &logPath) {
+  CFMutableDictionaryRef match=IOServiceMatching("IOUSBDevice");
+  if(!match){append(logPath,"IOServiceMatching failed");return false;}
+  io_iterator_t devices=IO_OBJECT_NULL;
+  IOReturn matching=IOServiceGetMatchingServices(kIOMainPortDefault,match,&devices);
+  if(matching!=KERN_SUCCESS) {
+    append(logPath,"IOServiceGetMatchingServices="+std::to_string((unsigned)matching));
+    return false;
+  }
+  io_service_t dev=IO_OBJECT_NULL;
+  while((dev=IOIteratorNext(devices))!=IO_OBJECT_NULL) {
+    if(isTarget(dev))break;
+    IOObjectRelease(dev);dev=IO_OBJECT_NULL;
+  }
+  IOObjectRelease(devices);
+  if(dev==IO_OBJECT_NULL){append(logPath,"target device not present");return false;}
+  auto *device=reinterpret_cast<IOUSBDeviceInterface100 **>(
+      query(dev,kDeviceUser,kDeviceIface,"device-open-only",logPath));
+  IOObjectRelease(dev);
+  if(!device) {
+    append(logPath,"device-open-only QueryInterface failed");
+    return false;
+  }
+  IOReturn opened=(*device)->USBDeviceOpen(device);
+  append(logPath,"USBDeviceOpen="+std::to_string((unsigned)opened));
+  if(opened!=kIOReturnSuccess) {
+    (*device)->Release(device);
+    return false;
+  }
+  IOReturn closed=(*device)->USBDeviceClose(device);
+  append(logPath,"USBDeviceClose="+std::to_string((unsigned)closed));
+  (*device)->Release(device);
+  if(closed!=kIOReturnSuccess)return false;
+  append(logPath,"ordinary device session opened and closed; no interface enumeration or USB requests performed");
+  return true;
+}
 bool diagnoseDeviceQuery(const std::string &logPath) {
   CFMutableDictionaryRef match=IOServiceMatching("IOUSBDevice");
   if(!match){append(logPath,"IOServiceMatching failed");return false;}
@@ -178,6 +214,13 @@ int attempt(IOUSBInterfaceInterface500 **iface,bool &isOpen,int numberValue,cons
 }
 }
 int main(int argc,char **argv) {
+  if(argc==4&&std::string(argv[1])=="--device-open-only"&&
+     std::string(argv[2])=="--out") {
+    const std::string out=argv[3];
+    const std::string logPath=out+"/device-open-diagnostic.log";
+    append(logPath,"device-open-only diagnostic started");
+    return diagnoseDeviceOpenOnly(logPath)?0:5;
+  }
   if(argc==4&&std::string(argv[1])=="--device-query-only"&&
      std::string(argv[2])=="--out") {
     const std::string out=argv[3];
