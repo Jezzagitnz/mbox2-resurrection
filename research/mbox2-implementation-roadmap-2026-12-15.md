@@ -978,6 +978,20 @@ Added:
 - `tools/test-mbox2-transport.sh`: compiles and runs the software-only contract test.
 - `.github/workflows/mbox2-transport-contract.yml`: macOS 26 CI for the software-only test.
 
+### Descriptor-level channel topology reconciliation
+
+The preserved descriptor parse resolves an important part of the four-input question without another hardware operation:
+
+- Interface 4 alternate settings 2/3 expose endpoint 0x85 IN isochronous, max packet 296 bytes; its Type-I PCM descriptor is two-channel, three-byte subframe, 24-bit.
+- Interface 5 alternate settings 2/3 expose endpoint 0x86 IN isochronous, max packet 296 bytes; its Type-I PCM descriptor is likewise two-channel, three-byte subframe, 24-bit.
+- Interface 2 alternate settings 2/3 expose endpoint 0x03 OUT isochronous, max packet 296 bytes, plus small 0x83 IN endpoint.
+- Interface 3 has a second OUT path (0x04, alt 2/3) and a special alt-6 OUT path (192 bytes); the original normal preference path disables interface 3.
+- The original driver's default interface enablement therefore aligns with interface 2 playback plus interfaces 4 and 5 capture. This is strong static/descriptor evidence for 2-out/4-in, with each capture interface carrying a stereo PCM stream.
+- MboxDIY's interface-4-only capture explains why its implementation is stereo-in rather than the project's required four-channel capture.
+- The purpose of the small IN endpoints 0x83/0x84 and exact mapping of the two capture pairs to analogue versus S/PDIF remain open. Do not label those channels or infer clock lock until the original stream tables and control paths establish it.
+
+This is descriptor/static evidence only. It does not prove simultaneous stream operation, modern macOS ownership feasibility, or actual audio.
+
 ### Design constraints carried forward
 
 - The USB engine and HAL plug-in are separate processes/components. The HAL side does not perform USB I/O.
