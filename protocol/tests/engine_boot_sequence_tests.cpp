@@ -93,8 +93,14 @@ int main() {
     assert(kDefaultAlt3Interfaces[0].endianType == SampleEndianType::bigEndian);
     assert(kDefaultAlt3Interfaces[1].endianType == SampleEndianType::bigEndian);
     assert(kDefaultAlt3Interfaces[2].endianType == SampleEndianType::bigEndian);
-    assert(kDefaultAlt3CaptureInterfaceOrder[0] == 4);
-    assert(kDefaultAlt3CaptureInterfaceOrder[1] == 5);
+    assert(kDefaultAlt3CapturePairs[0].interfaceNumber == 4);
+    assert(kDefaultAlt3CapturePairs[0].firstCoreAudioChannel == 1);
+    assert(kDefaultAlt3CapturePairs[0].channelCount == 2);
+    assert(kDefaultAlt3CapturePairs[0].source == CapturePairSource::analog);
+    assert(kDefaultAlt3CapturePairs[1].interfaceNumber == 5);
+    assert(kDefaultAlt3CapturePairs[1].firstCoreAudioChannel == 3);
+    assert(kDefaultAlt3CapturePairs[1].channelCount == 2);
+    assert(kDefaultAlt3CapturePairs[1].source == CapturePairSource::spdif);
     assert(kDefaultAlt3Interfaces[1].interfaceNumber == 4);
     assert(kDefaultAlt3Interfaces[1].implementation ==
            TransferImplementation::adaptiveRead);
