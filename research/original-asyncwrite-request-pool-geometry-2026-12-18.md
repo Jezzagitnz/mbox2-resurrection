@@ -45,9 +45,11 @@ This is independent of the feedback path's separate 25-entry feedback completion
 The branch now records the original geometry in `engine_boot_sequence.hpp`:
 - aligned playback packet payload: 294 bytes;
 - frames per request: 4;
-- request/completion pool: 100;
+- allocated request/completion pool capacity: 100;
 - circular frame-list count: 400;
 - payload bytes per request: 1176.
+
+The pool capacity does not by itself prove that all 100 requests are simultaneously in flight. The replacement pool therefore separates its 100-slot capacity from a configurable `maxInFlight` limit. It defaults to the full capacity but can be reduced by the eventual USB engine once the original startup queue depth and desired modern latency are settled.
 
 It also contains `protocol/include/mbox2/async_write_request_pool.h`, a fixed-capacity 100-slot, host-independent request lifecycle model. Each slot holds one four-frame packed-S24 batch and moves through:
 
@@ -57,7 +59,7 @@ FREE → COMPOSING → READY → SUBMITTED → COMPLETED/FAILED → FREE
 
 The pool tracks a stream generation and monotonically increasing request ID, rejects stale completions, detects short per-frame transfers, and never blocks waiting for a free slot. All transitions are intended to run on a serialized USB-engine event/control thread; USB completion callbacks should enqueue completion records rather than entering HAL real-time code.
 
-The C11 request-pool test compiled with `-Wall -Wextra -Werror` and passed. This is the host-independent pool/lifecycle layer only; no USB request has been submitted and the pool is not yet connected to the macOS USB interface API.
+The C11 request-pool test compiled with `-Wall -Wextra -Werror` and passed, including a separate one-in-flight limit test. This is the host-independent pool/lifecycle layer only; no USB request has been submitted and the pool is not yet connected to the macOS USB interface API.
 
 ## 4. Implication for adapting Matt's request-pool pattern
 
