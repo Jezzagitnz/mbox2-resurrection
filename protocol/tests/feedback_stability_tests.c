@@ -27,12 +27,14 @@ int main(void) {
     assert(!Mbox2FeedbackModeFromCallbackResult(1, 0, &mode));
 
     // Mirrors the original bandwidth check using the caller's packet cap.
-    assert(Mbox2FeedbackSampleRateFitsPacket(48000, 0, 6, 296));
-    assert(Mbox2FeedbackSampleRateFitsPacket(44100, 0, 6, 296));
-    assert(Mbox2FeedbackSampleRateFitsPacket(49333, 0, 6, 296));
-    assert(!Mbox2FeedbackSampleRateFitsPacket(50000, 0, 6, 296));
-    assert(!Mbox2FeedbackSampleRateFitsPacket(1000, 0, 6, 296));
-    assert(!Mbox2FeedbackSampleRateFitsPacket(48000, 0, 6, 287));
+    assert(Mbox2FeedbackSampleRateFitsPacket(48000, 0, 6, 294));
+    assert(Mbox2FeedbackSampleRateFitsPacket(44100, 0, 6, 294));
+    assert(Mbox2FeedbackSampleRateFitsPacket(49166, 0, 6, 294));
+    assert(!Mbox2FeedbackSampleRateFitsPacket(49167, 0, 6, 294));
+    assert(!Mbox2FeedbackSampleRateFitsPacket(49333, 0, 6, 294));
+    assert(!Mbox2FeedbackSampleRateFitsPacket(50000, 0, 6, 294));
+    assert(!Mbox2FeedbackSampleRateFitsPacket(1000, 0, 6, 294));
+    assert(!Mbox2FeedbackSampleRateFitsPacket(48000, 0, 6, 293));
 
     Mbox2FeedbackStabilityState state;
     assert(Mbox2FeedbackStabilityInit(
