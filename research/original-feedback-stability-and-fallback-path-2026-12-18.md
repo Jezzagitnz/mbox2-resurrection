@@ -85,7 +85,7 @@ This is not equivalent to simply counting 128 identical raw feedback packets. Th
 bytesPerSampleFrame * sampleRate / 1000 <= stored packet/bandwidth limit
 ```
 
-The comparison uses the engine object's bytes-per-sample-frame field at offset `0x124` and a limit field at `0x12c`. The exact runtime value of the latter still needs to be traced before equating it with the descriptor's 296-byte maximum.
+The comparison uses the engine object's bytes-per-sample-frame field at offset `0x124` and a limit field at `0x12c`. `AsyncWrite::FinalizeBuffers` resolves the runtime value: it rounds the 296-byte endpoint maximum down to a six-byte sample-frame boundary and stores 294 at offset `0x12c`.
 
 `AsyncWrite::FeedbackCallback` at `0xd8f2` uses this bandwidth check. When valid, it copies the feedback data into the active `FeedbackData` state. When invalid, it clears the feedback-Q16 field and copies the stored external sample-rate representation as a fallback.
 
@@ -107,7 +107,7 @@ The branch's `Mbox2AsyncWriteComposeBatch` currently implements the feedback-Q16
 2. Keep the 25 feedback request/completion slots separate from the dynamic stability threshold.
 3. Implement two independent candidate stability tracks (rate and mode), not one raw-feedback counter.
 4. Treat `kIOReturnNoBandwidth` as the original special branch, not as an arbitrary USB failure.
-5. Keep the bandwidth test separate from the descriptor's advertised 8–48 kHz nominal range. Trace the value at object offset `0x12c` before claiming the exact original packet limit.
+5. Keep the bandwidth test separate from the descriptor's advertised 8–48 kHz nominal range. The original aligned packet limit at object offset `0x12c` is 294 bytes.
 6. Add the external-sample-rate fallback path to the host-independent four-frame packet composer.
 7. Keep sample-rate changes off the USB completion and HAL real-time callback paths; the original driver hands the operation to a service worker/engine action.
 
