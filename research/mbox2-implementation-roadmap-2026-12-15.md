@@ -901,7 +901,9 @@ The last four steps require an approved HAL load and/or active audio I/O. Do not
 ## 3.16 Fail-closed MboxDIY diagnostic implementation — in CI (18 December 2026)
 
 A separate working branch, `mboxdiy-safe-diagnostics`, has been created from
-`mbox2-matt-integration`. The pinned upstream submodule and original source
+`mbox2-matt-integration`; draft PR
+[#34](https://github.com/Jezzagitnz/mbox2-resurrection/pull/34) is open for
+review and has not been merged. The pinned upstream submodule and original source
 remain unchanged. The derived-source generator is
 `tools/mboxdiy-validation/make-safe-variant.py`.
 
