@@ -12,8 +12,12 @@
 #include <stdint.h>
 
 #define MBOX2_FEEDBACK_Q16_ONE UINT32_C(0x00010000)
-#define MBOX2_FEEDBACK_Q16_MIN (UINT32_C(8) << 16)
-#define MBOX2_FEEDBACK_Q16_MAX (UINT32_C(48) << 16)
+/* Broad sanity envelope around the descriptor's 8–48 kHz range. The
+ * asynchronous device clock can drift around nominal; 48.5 frames/ms still
+ * fits the 296-byte endpoint (49 stereo S24 frames = 294 bytes).
+ */
+#define MBOX2_FEEDBACK_Q16_MIN ((UINT32_C(79) << 16) / 10) /* 7.9 */
+#define MBOX2_FEEDBACK_Q16_MAX (UINT32_C(97) << 15)       /* 48.5 */
 
 static inline uint32_t
 Mbox2Feedback10_14ToQ16(const uint8_t bytes[3]) {
@@ -30,7 +34,7 @@ Mbox2Feedback10_14ToQ16(const uint8_t bytes[3]) {
 }
 
 static inline bool
-Mbox2FeedbackQ16IsSupportedRate(uint32_t samplesPerUsbFrameQ16) {
+Mbox2FeedbackQ16IsPlausibleRate(uint32_t samplesPerUsbFrameQ16) {
     return samplesPerUsbFrameQ16 >= MBOX2_FEEDBACK_Q16_MIN &&
            samplesPerUsbFrameQ16 <= MBOX2_FEEDBACK_Q16_MAX;
 }
@@ -46,7 +50,7 @@ Mbox2FeedbackNextSampleFrames(uint32_t samplesPerUsbFrameQ16,
                               uint16_t *sampleFrames) {
     if (!fractionalAccumulator || !sampleFrames ||
         *fractionalAccumulator >= MBOX2_FEEDBACK_Q16_ONE ||
-        !Mbox2FeedbackQ16IsSupportedRate(samplesPerUsbFrameQ16)) {
+        !Mbox2FeedbackQ16IsPlausibleRate(samplesPerUsbFrameQ16)) {
         return false;
     }
 
