@@ -60,6 +60,24 @@ Mbox2FeedbackStabilityWindow(uint8_t feedbackFrequency) {
     return (uint16_t)(UINT16_C(0x100) / frequency);
 }
 
+/* Mirrors the original FeedbackIsValidSampleRate bandwidth gate.
+ * The rate pair is kept as the two integer fields supplied by the original
+ * IOAudioSampleRate callback; the original code adds them before this test.
+ */
+static inline bool
+Mbox2FeedbackSampleRateFitsPacket(uint32_t rateWhole,
+                                 uint32_t rateFraction,
+                                 uint16_t bytesPerSampleFrame,
+                                 uint16_t maximumPacketBytes) {
+    const uint64_t rate = (uint64_t)rateWhole + rateFraction;
+    if (rate <= 1'000 || bytesPerSampleFrame == 0) {
+        return false;
+    }
+    const uint64_t bytesPerUsbFrame =
+        (rate * bytesPerSampleFrame) / 1'000;
+    return bytesPerUsbFrame <= maximumPacketBytes;
+}
+
 static inline bool
 Mbox2FeedbackModeFromCallbackResult(uint32_t iorReturn,
                                     uint32_t feedbackQ16,
