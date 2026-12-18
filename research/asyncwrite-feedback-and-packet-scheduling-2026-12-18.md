@@ -91,11 +91,11 @@ The branch now contains:
 - `protocol/include/mbox2/packed_s24_frames.h`: common six-byte stereo and twelve-byte four-channel packed frame types.
 - `protocol/include/mbox2/packed_s24_playback_ring.h`: absolute-sample-time packed S24_3BE playback ring, with per-slot sequence/sample-time tags, stale-write rejection and zero-fill on missing samples.
 - `protocol/include/mbox2/async_write_batch.h`: integrated host-independent composer that turns feedback plus four consecutive playback-ring ranges into four packed-24 USB frame buffers. It commits the fractional accumulator and sample time only after all four packets have been composed successfully.
-- `protocol/tests/feedback_10_14_tests.c`, `packed_s24_playback_ring_tests.c` and `async_write_batch_tests.c`: nominal 48 kHz, fractional 44.1 kHz, 48.5-frame/ms clock drift, 49-frame/294-byte packets, missing-sample silence, stale generation, stale sample-time and transactional rollback tests.
+- `protocol/tests/feedback_10_14_tests.c`, `packed_s24_playback_ring_tests.c`, `async_write_batch_tests.c` and `feedback_stability_tests.c`: nominal 48 kHz, fractional 44.1 kHz, 48.5-frame/ms clock drift, 49-frame/294-byte packets, missing-sample silence, stale generation, stale sample-time, dynamic 128-observation rate/mode stability and bandwidth-gate tests.
 - CMake registration for the C11 tests;
 - `engine_boot_sequence.hpp` metadata for the one-millisecond poll, 25 feedback slots, four-millisecond refresh, 10.14 wire format and 10.16 scheduler value, plus four-frame AsyncWrite batches.
 
-The C11 feedback, packed playback-ring and integrated AsyncWrite-composer tests compiled with `-Wall -Wextra -Werror` and passed. This is now a complete host-independent feedback-Q16 playback packet-composition path, but it is not yet submitted through a USB isochronous transfer API. The original dynamic two-track stability logic and external-sample-rate fallback remain to be implemented.
+The C11 feedback, packed playback-ring, integrated AsyncWrite-composer and feedback-stability tests compiled with `-Wall -Wextra -Werror` and passed. The branch now has a host-independent feedback-Q16 playback packet-composition path and a behavioral model of the original two-track stability countdown/mode mapping. Neither is yet wired to the actual USB request/completion callbacks or the service's closest-valid-rate callback; the external-sample-rate fallback also remains to be implemented.
 
 ## Disassembly references
 
