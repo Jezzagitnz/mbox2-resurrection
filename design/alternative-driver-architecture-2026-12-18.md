@@ -128,7 +128,15 @@ The saved user observation is that the Mbox appears in Audio MIDI Setup but has 
 - If Apple publishes no streams (or only an incomplete topology), this fallback is closed; a normal CoreAudio client cannot manufacture the missing hardware channels.
 - Do not infer usable I/O from the device name appearing in Audio MIDI Setup.
 
-The current evidence therefore does not yet establish a supported path to raw USB audio access or a usable Apple CoreAudio-client path. This is a real platform feasibility gate, not merely a missing implementation detail.
+Apple's current TN3190 makes this gate more serious than a generic ownership issue. It explicitly says that an AudioServerPlugIn without a dext must provide and install a **codeless dext** to set `InhibitAudioClassDriver`; otherwise Apple's USB Audio class driver can load and provide the device's audio services. The Mbox's interfaces 1–5 are standard USB Audio Control/Streaming interfaces, and the saved modern evidence shows Apple's `usbaudiod` owning them. A standalone AudioServerPlugIn plus ordinary app process is therefore not, by itself, a supported way to take those interfaces away from Apple's class driver.
+
+Project constraints currently exclude DriverKit/dext installation and security changes. Unless those constraints change, the only remaining non-invasive path is to use the streams Apple itself publishes through normal CoreAudio client APIs. The saved inventory reports zero usable streams, so that route is not currently demonstrated either.
+
+**Go/no-go statement:** do not start implementing the raw-USB AudioServerPlugIn engine as though interface ownership is solvable. First establish, with read-only CoreAudio properties, whether Apple publishes usable Mbox streams. If it does not, and codeless dext remains excluded, the direct USB replacement architecture is blocked under the current constraints. At that point the project needs a platform-level decision, not another USB retry or a larger driver implementation.
+
+Apple source: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations — section “InhibitAudioClassDriver”.
+
+The current evidence therefore does not establish a supported path to raw USB audio access or a usable Apple CoreAudio-client path. This is a real platform feasibility gate, not merely a missing implementation detail.
 
 Also distinguish the original kernel driver's `UsbRematchInterface` (IOService registration/matching) from a modern user-space interface open. They are not equivalent operations. Configuration 1 is already active in the saved modern host evidence; do not replay legacy `SetConfiguration(1)` or re-enumeration automatically.
 
@@ -430,5 +438,6 @@ After CoreAudio works independently, validate recording/playback in Universal Au
 - `research/modern-macos-boot-reconstruction-gap-analysis-2026-12-16.md`
 - `protocol/include/mbox2/engine_boot_sequence.hpp`
 - `protocol/include/mbox2/transport_abi.h`
+- Apple TN3190: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
 - Matt Housley: https://github.com/Matt-Housley/eleven-rack-driver
 - MboxDIY upstream: https://github.com/simonwjc/mbox2-macos-driver
