@@ -591,3 +591,19 @@ At the end of each session, update this roadmap or the linked evidence note so t
 The 18 December targeted Mavericks capture closed the previously open Boot-helper call chain. The Mbox2CS message-reference entries identify `initWithDeviceEntry:` (`0x703c`), `ReenumerateDevice` (`0x7038`), and `SendReenumerateMessage` (`0x70bc`). Objective-C metadata maps them to `RayBootDriver` methods at `0x411b`, `0x410a`, and `0x4292`. The helper sends `MessageId = 3`; the companion Boot kext dispatches that message to the USB-device provider's re-enumeration method. This does not establish firmware transfer, LED control, or normal-mode initialisation.
 
 **Next target — Phase C:** locate the kernel class/personality implementing `RayUserClientDevice` in the original installed kexts and the archived installer. Then map the external-method dispatch table against the already known Mbox2CS wrappers and preference exchange. Do not repeat discovery, descriptor reading, interface-6 basics, or the now-closed Boot selector work. No hardware is needed for this static research.
+
+
+## 11. 18 December late-session checkpoint — Phase C remains next
+
+The user's final read-only Mavericks output reconfirmed the Mbox2CS Objective-C method metadata and complete message-reference table. It added no caller disassembly, so it does not identify which normal-path wrappers are invoked after connection. It confirms these type encodings:
+
+- `SetPreferenceData:` (`0x4bf3`): `i12@0:4^{PreferenceData=CC}8`.
+- `GetPreferenceData:` (`0x4c62`): `i12@0:4^{PreferenceData=CC}8`.
+- `SetData:::` (`0x4cd1`): `i20@0:4I8^v12L16`.
+- `GetData::::::::` (`0x4d35`): `i40@0:4I8^v12^I16L20L24L28L32L36`.
+
+The metadata also identifies `RayConfigurableDevice::FindConfigurationDriver` (`0x497d`) and `GetFirmwareVersion:` (`0x4ae5`). These are tracing targets, not evidence that firmware is transferred or that these methods run during ordinary device arrival.
+
+**Current status:** the Boot helper call chain (Phase A/B) is closed by the 18 December callgraph addendum. Phase C remains the active static task: find the kernel implementation/personality for `RayUserClientDevice`, map its external-method dispatch, and trace actual Mbox2CS callers/arguments for the wrappers and `RayConfigurableDevice` methods. The command output shown in chat was metadata and message-reference data only; it did not contain the caller instructions needed to close that task.
+
+No further terminal work is needed from the user for this checkpoint. No hardware was connected or accessed; no USB operation occurred. The Mbox is not required for the remaining static research.
