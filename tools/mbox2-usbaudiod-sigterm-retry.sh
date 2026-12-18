@@ -99,12 +99,12 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
       if (number == 4) owned4 = 1
     }
   }
-  /\\+-o / {
+  /[+]-o / {
     check_record()
     record = $0
     next
   }
-  { record = record "\\n" $0 }
+  { record = record "\n" $0 }
   END {
     check_record()
     exit(owned2 && owned4 ? 0 : 1)
