@@ -19,6 +19,11 @@ def make_variant(source: str) -> str:
         if marker not in source:
             raise ValueError(f"Upstream source drift: missing {marker!r}")
 
+    usb_global = "static UInt8   uPipe;"
+    if source.count(usb_global) != 1:
+        raise ValueError("USB state declarations changed; refusing to patch")
+    source = source.replace(usb_global, usb_global + "\\nstatic UInt16  uLastControlBytes;", 1)
+
     old_ctl = """static IOReturn ctl(UInt8 type, UInt8 req, UInt16 val, UInt16 idx, void *data, UInt16 len)
 {
     IOUSBDevRequest r = { type, req, val, idx, len, data, 0 };
@@ -28,6 +33,7 @@ def make_variant(source: str) -> str:
 {
     IOUSBDevRequest r = { type, req, val, idx, len, data, 0 };
     IOReturn result = (*uDev)->DeviceRequest(uDev, &r);
+    uLastControlBytes = r.wLenDone;
     LOG("USB control request type=0x%02x request=0x%02x value=0x%04x index=0x%04x requested=%u transferred=%u result=0x%x",
         type, req, val, idx, len, r.wLenDone, result);
     return result;
@@ -54,7 +60,7 @@ def make_variant(source: str) -> str:
     /* One bounded READY request only. A short/error reply is a hard stop. */
     UInt8 resp[0x12] = {0};
     r = ctl(0xC0, 0x85, 0x0001, 0x0000, resp, sizeof resp);
-    if (r != kIOReturnSuccess || resp[0] != 0x02) {
+    if (r != kIOReturnSuccess || uLastControlBytes != sizeof resp || resp[0] != 0x02) {
         LOG("stage=ready result=0x%x byte0=0x%02x; aborting", r, resp[0]);
         (*uDev)->USBDeviceClose(uDev);
         (*uDev)->Release(uDev);
