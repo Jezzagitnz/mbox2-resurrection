@@ -1,0 +1,108 @@
+# Original AsyncFeedback and AsyncWrite playback scheduling
+
+**Date:** 18 December 2026  
+**Branch:** `design/mbox2-integrated-replacement`  
+**Scope:** Standard Mbox 2 default alt-3 asynchronous playback endpoint `0x03 OUT` and linked explicit-feedback endpoint `0x83 IN`. Static disassembly only; no hardware operations.
+
+## Executive conclusion
+
+The original Digidesign driver does not simply send 48 samples on every USB frame. It polls the three-byte feedback endpoint, decodes the full-speed USB Audio Class 1.0 10.14 feedback value, converts it to a 10.16 samples-per-USB-frame value, and passes that `FeedbackData` to `AsyncWrite::UsbFrameListInit()`. The output builder uses the fractional value to determine each frame's sample count and therefore its exact packed-24 byte request size.
+
+The original `AsyncFeedback` path polls one 3-byte feedback packet per 1 ms USB frame, using a 25-slot rotating frame/completion buffer. The endpoint descriptor's `bRefresh=2` describes a four-millisecond feedback-value refresh interval; it is not the host's one-millisecond isochronous poll interval.
+
+## 1. Feedback endpoint and host polling
+
+Descriptor facts for interface 2 alt 3:
+- data endpoint `0x03 OUT`: asynchronous isochronous, `bSynchAddress=0x83`;
+- linked endpoint `0x83 IN`: isochronous, no synchronization, 3-byte maximum packet, `bInterval=1`, `bRefresh=2`.
+
+Original disassembly:
+- `AsyncFeedback::FinalizeBuffers()` at `0xd562` allocates a 25-entry frame/completion/buffer list.
+- `AsyncFeedback::UsbFrameListSubmit()` at `0xcf70` sets `frReqCount=3`, clears `frActCount`, and submits one isochronous IN frame through the original low-latency read path.
+- It advances a frame-list index modulo 25.
+- `AsyncFeedback::UsbFrameListHandler()` at `0xd48c` re-submits the next feedback read, passes the returned buffer to `ProcessFeedbackData()`, and calls `CheckForSampleRateChange()`.
+
+Thus the original host schedules one feedback read per USB frame (1 ms). The descriptor's `bRefresh=2` means the device refreshes the feedback value every four frames; the host may observe repeated values between device updates.
+
+## 2. Exact feedback decoding
+
+`AsyncFeedback::ProcessFeedbackData(unsigned char*)` at `0xd1ae` performs these operations:
+
+1. Loads the three-byte feedback payload as a little-endian 24-bit value (the fourth byte in the local 32-bit load is padding).
+2. Shifts the raw value left by two bits.
+3. Masks with `0x03FFFFFC`.
+4. Stores the result at object offset `0xb8`.
+
+This converts the USB Audio Class full-speed 10.14 samples-per-1-ms-frame value into a 10.16 fixed-point samples-per-frame value for the playback scheduler.
+
+The method also derives whole and fractional sample-rate components at offsets `0xbc` and `0xc0` for the clock-change/stability path. The exact original field types are retained as a `FeedbackData` structure; the replacement should use the raw Q16 samples-per-frame value for packet sizing rather than rounding it to an integer rate.
+
+Reference examples:
+- 48.000 samples/frame: USB bytes `00 00 0C` → raw 10.14 `0x0C0000` → Q16 `0x00300000`.
+- A rounded 44.1 samples/frame value `0x0B0667` → Q16 `0x002C199C`; a fractional accumulator distributes 44/45 sample frames across USB frames instead of forcing 44 every frame.
+
+## 3. Feedback stability and sample-rate changes
+
+`AsyncFeedback::CheckForSampleRateChange()` at `0xd206` compares the newly derived feedback rate with the current rate supplied by its service callback. It has explicit state for:
+- a candidate feedback rate;
+- whether a change is pending;
+- repeated matching samples;
+- a `0xf8` (248-count) stability/debounce counter;
+- a callback to publish a stable rate change to the associated playback service.
+
+This is not a one-packet switch. A replacement should reject malformed/short feedback packets, retain the last valid feedback value, distinguish transient feedback noise from a stable rate change, and make any playback-rate transition explicit. The exact callback-side semantics of the whole/fractional sample-rate fields should be preserved only after the full service callback path is traced.
+
+## 4. AsyncWrite packet sizing
+
+`AsyncWrite::UsbFrameListInit()` at `0xe19c` receives the feedback data structure. When feedback is present, it uses the integer and fractional samples-per-USB-frame components to compute the sample-frame count for each output USB frame. It maintains fractional state across frames, multiplies the sample-frame count by bytes per audio sample frame, and writes the resulting byte count to each isochronous frame's `frReqCount`.
+
+When no feedback data is available, the method has a fallback path based on the configured sample-rate whole/fractional fields. The normal active path is feedback-driven.
+
+The output sample format is stereo packed S24_3BE, so bytes per sample frame are six:
+- 48 sample frames → 288 bytes;
+- 44 sample frames → 264 bytes;
+- 45 sample frames → 270 bytes.
+
+The descriptor maximum of 296 bytes is capacity, not a fixed request size.
+
+`AsyncWrite::CheckForCompletedFrames()` at `0xe3ca` advances the frame-list index through a 400-frame circular list and triggers another `UsbFrameListSubmit()` on each four-frame boundary. The four-frame playback batch is consistent with, but not proof of a direct lockstep relationship to, the feedback endpoint's four-millisecond refresh.
+
+## 5. MboxDIY difference
+
+MboxDIY's alt-2 playback composer always emits 48 stereo sample frames (288 bytes) per 1 ms USB frame. It does not read endpoint `0x83` or adapt packet sample counts from feedback. That can be a useful nominal-rate demonstration, but it is not the original Mbox 2 `AsyncWrite` scheduling algorithm and should not be copied into the default alt-3 path.
+
+## 6. Replacement-driver consequences
+
+1. Read exactly three bytes from endpoint `0x83`; only decode when the completion reports the expected length and success status.
+2. Decode little-endian 10.14 feedback and shift left two bits to the original 10.16 samples-per-USB-frame representation.
+3. Keep the Q16 fractional accumulator across USB frames; do not round feedback to an integer samples-per-frame value.
+4. Multiply each frame's sample count by six bytes per stereo S24_3BE sample frame to obtain the playback `frReqCount`.
+5. Keep the latest valid feedback value and implement a bounded stability/debounce state for rate changes. Do not let a single anomalous feedback packet reconfigure the engine.
+6. Preserve a nominal-rate fallback only as an explicit degraded mode; distinguish it from feedback-locked operation in engine health.
+7. Keep the feedback transfer pool independent from the playback data request pool and account for completion errors on both.
+8. Do not copy MboxDIY's fixed 48-frame cadence or Matt Eleven Rack's high-speed microframe accumulator.
+
+## Implementation groundwork
+
+The branch now contains:
+- `protocol/include/mbox2/feedback_10_14.h`: three-byte little-endian 10.14 to Q16 decoder, supported-rate check and fractional sample-frame accumulator;
+- `protocol/tests/feedback_10_14_tests.c`: nominal 48 kHz and fractional 44.1 kHz packet-pacing tests;
+- CMake registration for the new C11 test;
+- `engine_boot_sequence.hpp` metadata for the one-millisecond poll, 25 feedback slots, four-millisecond refresh, 10.14 wire format and 10.16 scheduler value, plus four-frame AsyncWrite batches.
+
+The C11 feedback helper test compiled with `-Wall -Wextra -Werror` and passed. It is a standalone helper; it is not yet wired into a USB transfer engine.
+
+## Disassembly references
+
+Archived packet: `research/mavericks-deep-reference-20261216T235004Z/mbox2-deep-reference-20261216T235004Z.tar.gz`, `main-disassembly.txt`.
+
+- `AsyncFeedback::UsbFrameListSubmit()`: `0xcf70`
+- `AsyncFeedback::ProcessFeedbackData()`: `0xd1ae`
+- `AsyncFeedback::CheckForSampleRateChange()`: `0xd206`
+- `AsyncFeedback::UsbFrameListHandler()`: `0xd48c`
+- `AsyncFeedback::FinalizeBuffers()`: `0xd562`
+- `AsyncWrite::UsbFrameListInit()`: `0xe19c`
+- `AsyncWrite::UsbFrameListHandler()`: `0xe2f8`
+- `AsyncWrite::CheckForCompletedFrames()`: `0xe3ca`
+
+No hardware operations or USB requests were performed for this analysis.
