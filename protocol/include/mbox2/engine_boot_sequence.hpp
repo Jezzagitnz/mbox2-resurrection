@@ -248,6 +248,30 @@ inline constexpr std::uint16_t kDefaultAlt3FeedbackStabilityWindowCallbacks =
 
 inline constexpr std::uint8_t kAsyncWriteFramesPerFrameList = 4;
 
+// Original AsyncWrite::FinalizeBuffers rounds the 296-byte endpoint
+// maximum down to a whole S24 stereo sample frame: 294 bytes per USB frame.
+// It allocates 100 four-frame buffers (1176 bytes each) and 400 frame records.
+constexpr std::uint16_t Mbox2AlignPacketToSampleFrame(
+    std::uint16_t endpointMaximumPacketBytes,
+    std::uint16_t bytesPerSampleFrame) {
+    return bytesPerSampleFrame == 0
+        ? 0
+        : static_cast<std::uint16_t>(
+              endpointMaximumPacketBytes -
+              (endpointMaximumPacketBytes % bytesPerSampleFrame));
+}
+
+inline constexpr std::uint16_t kDefaultAlt3AlignedPlaybackPacketBytes =
+    Mbox2AlignPacketToSampleFrame(
+        kDefaultAlt3Endpoints[0].maxPacketBytes,
+        kDefaultAlt3BytesPerSampleFrame);
+inline constexpr std::uint16_t kAsyncWriteRequestCount = 100;
+inline constexpr std::uint16_t kAsyncWriteFrameListCount =
+    kAsyncWriteRequestCount * kAsyncWriteFramesPerFrameList;
+inline constexpr std::uint16_t kAsyncWriteBufferBytesPerRequest =
+    kDefaultAlt3AlignedPlaybackPacketBytes *
+    kAsyncWriteFramesPerFrameList;
+
 inline constexpr std::uint32_t kDefaultSampleRate = 48'000;
 inline constexpr std::uint8_t kDefaultClockSource = 0; // Internal
 inline constexpr std::uint8_t kSpdifClockSource = 1;
