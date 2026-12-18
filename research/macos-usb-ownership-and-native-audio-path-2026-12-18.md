@@ -83,7 +83,7 @@ The project already has a device-level USB interface bridge and manual handshake
 
 The original `FirmwareHandshake(false)` interpretation matters: response byte `1` is the retry/poll response; another response exits the polling loop. The original function is void, so a completed poll does not by itself prove that firmware is ready or that audio streams are active.
 
-The existing one-shot Swift probe currently passes 1000 ms for both timeout parameters. The previously specified one-shot parameters were 300 ms no-data timeout and 1000 ms completion timeout; correct that before using the probe.
+The existing one-shot Swift probe initially passed 1000 ms for both timeout parameters. It has now been corrected on this branch to the previously specified 300 ms no-data timeout and 1000 ms completion timeout. It remains a manual probe and has not been run.
 
 When hardware work resumes, the remaining sequence is:
 1. Do not repeat the already-reported ordinary device-open test unless the concurrent `usbaudiod` ownership state needs to be established.
