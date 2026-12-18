@@ -162,7 +162,7 @@ Mbox2AsyncWriteExternalRateNextSampleFrames(
     uint16_t *requestBytes) {
     if (!state || !sampleFrames || !requestBytes ||
         state->q16Carry >= MBOX2_FEEDBACK_Q16_ONE ||
-        state->thousandthsAccumulator >= 1000 ||
+        state->thousandthsAccumulator >= 2000 ||
         bytesPerSampleFrame == 0 ||
         !Mbox2FeedbackSampleRateFitsPacket(
             rate.whole, rate.fraction,
@@ -194,8 +194,7 @@ Mbox2AsyncWriteExternalRateNextSampleFrames(
         accumulated -= 1000;
         selectedTimes1000 += 1000;
     }
-    if (accumulated >= 1000 ||
-        selectedTimes1000 == 0 ||
+    if (selectedTimes1000 == 0 ||
         selectedTimes1000 / 1000 >
             MBOX2_ASYNC_WRITE_MAX_SAMPLE_FRAMES_PER_USB_FRAME) {
         return false;
