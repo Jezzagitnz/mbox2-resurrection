@@ -203,3 +203,12 @@ The composer returns four independent packet buffers, each with its own sample-f
 The feedback sanity range is deliberately not the exact descriptor nominal range: it allows a small clock deviation around 8–48 kHz, while the 296-byte endpoint maximum remains the final packet-size guard. A 49-frame stereo S24 packet is 294 bytes and is therefore valid; rejecting all feedback values above exactly 48.000 frames/ms would be too strict for an asynchronous clock.
 
 The C11 feedback and integrated AsyncWrite tests compiled with `-Wall -Wextra -Werror` and passed. This completes the host-independent packed-24 playback packet composer. It is not yet wired to `IOUSBInterfaceInterface500::WriteIsochPipeAsync()`, and the original 248-count feedback-rate-change callback remains to be decoded and implemented.
+
+
+## 13. Dynamic feedback stability model added
+
+The branch now contains `protocol/include/mbox2/feedback_stability.h` and `protocol/tests/feedback_stability_tests.c`.
+
+The model derives the original stability window from `0x100 / bRefresh`; the captured endpoint has `bRefresh=2`, so the window is 128 feedback callback observations. It models separate candidate-rate and candidate-mode countdowns, and the original mode mapping for success versus `kIOReturnNoBandwidth` with or without non-zero feedback. It also includes the original `FeedbackIsValidSampleRate` arithmetic as a helper that takes the packet-size limit explicitly.
+
+The C11 stability/bandwidth test compiled with `-Wall -Wextra -Werror` and passed. This is not yet connected to the actual service callback or the sample-rate-change worker action. The external-sample-rate fallback packet composer remains outstanding.
