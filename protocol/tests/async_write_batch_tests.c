@@ -95,6 +95,23 @@ int main(void) {
         assert(batch.packets[i].requestBytes == 264);
     }
 
+    // A slightly fast 48 kHz clock uses 49-frame packets where needed.
+    fill_ring(&ring, slots, 256, 14, 0, 200);
+    const uint32_t q16_48k_plus_half =
+        (UINT32_C(48) << 16) + (UINT32_C(1) << 15);
+    accumulator = 0;
+    nextSampleTime = 0;
+    assert(Mbox2AsyncWriteComposeBatch(
+        q16_48k_plus_half, &accumulator, &ring, slots,
+        &nextSampleTime, 14, &batch) == MBOX2_ASYNC_WRITE_COMPOSE_OK);
+    assert(batch.nextSampleTime == 194);
+    assert(batch.packets[0].sampleFrames == 48);
+    assert(batch.packets[1].sampleFrames == 49);
+    assert(batch.packets[1].requestBytes == 294);
+    assert(batch.packets[2].sampleFrames == 48);
+    assert(batch.packets[3].sampleFrames == 49);
+    assert(batch.packets[3].requestBytes == 294);
+
     // A stale generation or invalid feedback cannot partially advance time.
     accumulator = 7;
     nextSampleTime = 123;
