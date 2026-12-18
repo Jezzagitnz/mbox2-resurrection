@@ -3,9 +3,9 @@
 /*
  * Packed signed 24-bit big-endian PCM helpers.
  *
- * This codec is supported by MboxDIY and the Linux Mbox 2 alt-2 quirk.
- * It is intentionally not wired to the default alt-3 profile until the
- * original Digidesign AdaptiveRead/AsyncWrite conversion paths are confirmed.
+ * The original Digidesign default alt-3 AsyncWrite/AdaptiveRead paths select
+ * signed 24-bit big-endian conversion for EndianType=0. MboxDIY and the Linux
+ * Mbox 2 alt-2 quirk independently use the same packed S24_3BE wire format.
  */
 
 #include <stdbool.h>
