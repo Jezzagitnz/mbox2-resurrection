@@ -1,138 +1,586 @@
-# Mbox 2 User-Space Driver — Implementation Roadmap
+# Mbox 2 Resurrection — Master Status, Evidence Ledger and Execution Roadmap
 
-**Status:** Working plan  
-**Updated:** 2026-12-15  
-**Development mode:** GitHub-first until the development Mac is available
+**Status date:** 18 December 2026  
+**Target:** Standard Digidesign Mbox 2 only (VID 0x0dba, PID 0x3000, revision 0x0138)  
+**Development host:** 14-inch Apple-silicon MacBook Pro (M1 Pro)  
+**Known-good reference host:** Intel Mac mini, OS X Mavericks 10.9.5 (build 13F1911)  
+**Active research/integration branch:** `mbox2-matt-integration`  
+**Related draft PR:** [#31 — consolidate Mbox 2 user-space integration plan](https://github.com/Jezzagitnz/mbox2-resurrection/pull/31)  
+**Purpose:** This is the controlling project status and execution plan. It is deliberately explicit about completed work, evidence already collected, unresolved questions, blocked paths, and the exact next actions. Read this before proposing or running commands.
 
-## Project objective
+---
 
-Deliver a working Mbox 2 user-space USB engine and Core Audio HAL integration on modern macOS, retaining normal macOS security and the existing Mbox application/UI.
+## 1. Executive status — where we actually stand
 
-## Non-negotiable constraints
+The project has already passed basic USB discovery. That is not the current problem.
 
-- SIP enabled and normal Startup Security / Full Security retained.
-- Ordinary USB device/interface opens only.
-- No seize calls or seize fallback.
-- No forced capture of interfaces owned by Apple's services.
-- No DriverKit or kernel-extension path unless explicitly reopened by the project owner.
-- No device reset/re-enumeration in the initial implementation.
-- No hardware-changing transfer without explicit review and approval.
-- Existing Mbox UI retained; UI does not independently own USB.
-- Mbox 2 work remains separate from RAVUNA.
+The standard Mbox 2 is identified correctly on modern macOS; its configuration descriptor has been captured and parsed; interface 6 has been found and ordinarily opened; standard read-only descriptor requests through that interface have succeeded; and macOS creates the Mbox device entry in Audio MIDI Setup. The remaining problem is not “find the Mbox” or “make it appear in Audio MIDI Setup”.
 
-## Milestones
+The work is now split into two connected investigations:
 
-### M1 — Safe device initialisation and LED response
+1. **Legacy behaviour reconstruction:** finish tracing the original Mavericks StartupItem/controller and its companion boot kext so that we know which original component performs each boot/configuration operation, and which calls are genuinely part of normal startup.
+2. **Modern macOS feasibility:** determine whether the device can be made operational while respecting the agreed constraints, especially Apple's existing ownership of the USB Audio interfaces. Prefer Apple's native USB Audio path if it can publish real streams; do not assume a custom USB audio engine can take over interfaces that Apple already owns.
 
-**Already completed groundwork:** ordinary USB discovery, descriptor reading, identification of interface 6, and Mbox visibility in Audio MIDI Setup. These are not future milestones.
+The next work session should be short, targeted and evidence-led. It must not restart discovery, re-collect descriptors, repeat the old firmware poll, rebuild disassembly files that already exist, or spend time proving facts already documented below.
 
-**Remaining work:**
-- Consolidate exact firmware state machine from Linux and original-driver evidence.
-- Reconcile audio/MIDI interface mapping.
-- Establish ordinary access feasibility for required interfaces.
-- Implement reviewed Mbox-specific initialisation.
-- Confirm expected Mbox LED response.
+### Current high-level state
 
-**Completion:** correct, safe initialisation with expected LED response, without seize or security changes.
+| Area | Status | What that means |
+|---|---|---|
+| Device identity and USB discovery | **Complete** | Standard Mbox 2 VID/PID/revision are known and have been observed on the M1 Mac. |
+| Configuration descriptor | **Complete** | The 646-byte configuration descriptor was captured and parsed in the 19 November research. Do not capture it again as a routine step. |
+| Interface 6 discovery and ordinary open | **Complete** | A normal, non-seizing interface-6 session was successfully created and released. |
+| Read-only EP0 descriptor access via interface 6 | **Complete** | Device and full configuration descriptors were successfully read. This does not prove vendor-control-request safety. |
+| Audio MIDI Setup visibility | **Complete, limited** | The Mbox appears, but visibility alone does not establish usable Core Audio streams. |
+| Original Mavericks driver startup path | **Substantially reconstructed** | Configuration 1, interface rematch gates, one-byte handshake routine and engine creation path are known. |
+| Original Mbox2CS monitor / DeviceAdded path | **Partially reconstructed; advanced on 18 Dec** | Device filtering, Boot-vs-normal branch, and normal-path service-class connection are known. A few selector links and downstream calls remain unresolved. |
+| Companion boot kext | **Substantially reconstructed** | It advertises `MAudioDriverType=Boot`; message ID 3 is handled by a provider call consistent with USB re-enumeration. The Mbox2CS-to-helper call chain is not yet proven. |
+| Modern USB audio-interface ownership | **Known blocker / feasibility gate** | `usbaudiod` has been observed owning interfaces 1–5. Ordinary opens of required audio interfaces returned exclusive access. No seize or eviction is allowed. |
+| Modern Core Audio stream publication | **Not yet adequately verified** | Historical inventory showed no active channels/usable stream inventory. A dedicated read-only inventory tool exists but has not been confirmed run on the current Mac. |
+| Safe modern Mbox-specific initialisation | **Not established** | One historical ordinary device request returned 0x01; a later bounded poll ended in `kIOReturnNoDevice` with a changed service/session identity. Do not repeat it. |
+| Genuine USB isochronous audio | **Not implemented / not validated** | No successful modern Mbox audio transfer has been demonstrated. |
+| Shared-memory/HAL integration | **Design and ABI groundwork only** | A versioned transport ABI draft and Matt architecture research exist; no proven hardware stream is connected to it. |
+| LUNA | **Not started** | Must wait until genuine Core Audio input/output works. |
 
-### M2 — Genuine two-way USB audio
+**Plain-language conclusion:** We have a strong understanding of how the original driver is structured, but we do not yet have a proven modern initialisation path or working audio. The most important immediate task is to close the remaining static call-graph gaps and then resolve the native Core Audio / USB ownership gate without another speculative hardware request.
 
-- Confirm ordinary access to audio interfaces 2 and 4.
-- Implement full-speed asynchronous playback and synchronous capture transfer scheduling.
-- Confirm packed 24-bit wire byte order.
-- Convert between packed 24-bit USB samples and float32 engine buffers.
-- Implement capture/playback request pools and lifecycle.
-- Measure underruns, overruns and transfer errors.
+---
 
-**Completion:** real, stable capture and playback through USB in both directions.
+## 2. Non-negotiable project constraints
 
-### M3 — Shared-memory audio transport and Core Audio HAL
+These constraints supersede any older experimental notes that suggest otherwise.
 
-- Adapt Matt's shared-memory ring design to the verified Mbox channel topology. Hardware capture capability is four channels: two analogue inputs (each supporting Mic XLR, TS instrument or TRS line) plus two S/PDIF channels over one coaxial RCA connector. The Linux quirk exposes a two-channel capture stream, so establish whether the USB stream selects the analogue pair or S/PDIF pair, or whether another mode exists, before fixing the HAL's advertised capture layout. Treat S/PDIF as a secondary input feature.
-- Preserve time-addressed playback.
-- Implement safe ring lifecycle outside real-time callbacks.
-- Adapt AudioServerPlugIn device, stream, property and timing model.
-- Publish real Mbox channels and supported sample rates.
+- Target only the standard Mbox 2. Do not silently broaden to Mini, Micro or Academic variants.
+- Keep SIP enabled and normal macOS security / Startup Security settings.
+- The agreed implementation direction is an ordinary user-space USB process plus a Core Audio solution. The DriverKit experiment is parked and inactive.
+- No DriverKit or dext route unless the project owner explicitly reopens that decision.
+- No kernel extension implementation route.
+- No `USBDeviceOpenSeize`, `USBInterfaceOpenSeize`, IOUSBHost capture/seize options, forced interface capture, or seize fallback.
+- Do not kill, unload, evict or otherwise manipulate `usbaudiod` to obtain audio-interface access.
+- Do not reset or re-enumerate the Mbox as a retry or workaround.
+- Do not replay legacy `IOService::registerService` rematching in user space. It is a kernel service-registration operation, not a USB SET_INTERFACE request.
+- Do not issue vendor requests, set configuration, change alternate settings, submit isochronous transfers, or otherwise change hardware state merely because a static code path has been discovered. Any proposed hardware action needs a separate description of exact request/arguments, expected response, risk, stop conditions and recovery plan before it is considered.
+- The existing Mbox application/UI is retained. It must not become a second USB owner.
+- Mbox 2 work remains entirely separate from RAVUNA.
+- Do not make source-code changes, alter project configuration or commit implementation changes unless explicitly requested. Research documentation commits are authorised when requested.
+- Treat successful CI or synthetic protocol tests as software-only evidence. They do not establish that the M1 Mac builds the project, that the Mbox responds, or that audio works.
 
-**Completion:** Mbox appears in Core Audio with the verified channel layout and stable two-way audio.
+### Hardware-operation warning rule
 
-### M4 — Existing UI integration
+For every future Mbox hardware operation, clearly state the connection requirement and risk before the command. If the operation needs the Mbox connected, prominently state:
 
-- Retain current Mbox UI, branding, diagnostics and future controls.
-- Add engine supervisor and defined control/status interface.
-- Ensure one owner for USB device and interface operations.
-- Avoid broad process termination.
+**PLUG IN THE MBOX 2 BEFORE CONTINUING.**
 
-**Completion:** existing app starts, monitors and controls the new engine without duplicating USB ownership.
+Also identify whether the step is read-only or sends USB requests / opens interfaces / changes state. For purely static GitHub or binary analysis, explicitly say the Mbox does not need to be connected.
 
-### M5 — DAW validation
+---
 
-Only after M2 and M3 are complete:
-- Validate ordinary playback and recording.
-- Validate simultaneous playback and recording.
-- Validate multiple Core Audio clients.
-- Validate LUNA.
+## 3. What has already been done — do not repeat as new work
 
-## Critical feasibility gate
+This section is the anti-repetition ledger. A future session should only revisit an item if a named new question requires it or new evidence contradicts it.
 
-The most important unresolved technical risk is whether ordinary user-space access to Mbox audio interfaces 2 and 4 is possible while macOS's existing audio service may own interfaces 1–5.
+### 3.1 Hardware identity and enumeration — complete
 
-This must be established before significant streaming/HAL implementation. If ordinary access is denied, stop and reassess. Never seize or force capture.
+Confirmed target:
+- Standard Digidesign Mbox 2.
+- VID `0x0dba`, PID `0x3000`, device revision `0x0138` / 1.38.
+- USB full-speed, 12 Mbps.
+- Configuration 1 observed.
+- 500 mA reported.
 
-## GitHub-first work while Mac is unavailable
+Modern Mac observations already recorded:
+- macOS identifies the Digidesign Mbox 2.
+- Audio MIDI Setup lists the device.
+- IORegistry showed interfaces 1–5 associated with `usbaudiod`; interface 6 was vendor-specific and had no exclusive owner listed in the captured snapshot.
+- The device was visible at 48 kHz, but this was not evidence of usable active channels.
 
-Permitted work:
-- consolidate research and source references;
-- review Matt's repository and PRs;
-- refine the interface/protocol specification;
-- map existing Mbox code to Matt's architecture;
-- prepare code changes that do not claim hardware validation;
-- maintain an explicit list of unverified assumptions.
+**Do not spend another session on:** rediscovering VID/PID, proving the device enumerates, or proving the Audio MIDI Setup entry exists.
 
-Not possible without the Mac/device:
-- confirm Xcode/macOS build success;
-- confirm ordinary USB interface opens;
-- observe LED response;
-- validate actual isochronous transfer behaviour;
-- prove two-way audio or LUNA operation.
+### 3.2 Descriptor and interface-6 work — complete
 
-Every untested change must be labelled as unbuilt/unverified.
+Already completed:
+- Full 646-byte configuration descriptor captured on 19 November and parsed.
+- Descriptor audit utility and parser tests added to GitHub.
+- Interface 6 identified and ordinarily opened without seize.
+- Interface-6 object was destroyed/released cleanly.
+- Standard read-only GET_DESCRIPTOR requests through the interface-6 object returned the 18-byte device descriptor and full configuration descriptor.
+- Interface 6 endpoint inventory was collected.
 
-## First session when the Mac returns
+Evidence:
+- `research/modern-macos-interface-6-endpoint-discovery-2026-11-19.md`
+- `research/modern-macos-usb-device-vs-interface-access-boundary-2026-12-16.md`
+- `research/apple-native-interface6-control-and-usbaudio-compatibility-audit-2026-12-16.md`
+- `tools/mbox2_descriptor_audit.py` and its tests / README.
 
-1. Confirm repository, branch and working-tree status.
-2. Preserve all local commits and modified research files.
-3. Fetch remote branches and compare local and remote histories before merging.
-4. Do not reset, force-push or overwrite the local worktree.
-5. Review the consolidated specification against existing descriptor captures.
-6. Inspect the current USB service/bridge and reconcile interface numbers.
-7. Establish ordinary access feasibility without seize.
-8. Only then begin the engine integration.
+**Do not:** ask for another descriptor capture, rebuild the parser, or reopen interface 6 just to demonstrate the already-established ordinary-open path.
 
-## Definition of done for this roadmap
+### 3.3 Original main audio-driver startup — substantially reconstructed
 
-The project is not complete merely because:
-- the device enumerates;
-- it appears in Audio MIDI Setup;
-- a process opens interface 6;
-- the HAL device is visible without active audio;
-- code compiles.
+The original Mavericks reference installation is working and must remain the comparison baseline. The original Mbox driver and audio system work on that machine; this is not a request to re-test the old system.
 
-The meaningful outcomes are correct initialisation, genuine two-way USB audio, genuine Core Audio channels, and DAW validation.
+The reconstructed high-level `initHardware()` path is:
 
+1. Set USB configuration 1.
+2. Discover the relevant AudioControl interface / read device revision.
+3. Rematch interface 0.
+4. Rematch interface 6.
+5. Run the one-byte firmware polling routine.
+6. Proceed to `RayDevice::CreateAudioEngines()` if the preceding gates permit it.
 
-## 17 December 2026 architecture-gate update — native Apple backend first
+Important corrections already established:
+- `UsbRematchInterface(n)` is a legacy kernel service rematch via `IOService::registerService(2)`; it is not a USB alternate-setting request and must not be imitated in a user-space app.
+- The original `FirmwareHandshake(false)` request is `bmRequestType=0xC0`, `bRequest=0x85`, `wValue=1`, `wIndex=1`, `wLength=1`.
+- Response byte `0x01` is a retry/wait condition, not affirmative firmware acceptance.
+- The routine retries after roughly 300 ms, up to around 30 retries, and returns void. Its return is not a direct Boolean success gate for `initHardware()`.
+- The original path then reaches engine creation; engine registration and later actual stream start are separate stages.
+- `RayEngine` vtable slot +0xcf0 is proven to call `CreateAudioInterfaceServices()`.
+- The original default mode is Internal clock / AC3 off. The default active stream interfaces are 2, 4 and 5; interface 3 is disabled in this mode. The engine's later configuration includes alternate-setting and sample-rate operations.
+- Actual isochronous streaming begins later through the audio-engine start path; it is not the same thing as initial device discovery or engine registration.
+- `DigiHandshake::Do()` is a `LatencyProfiler` property-side routine, not an established normal boot stage.
+- `UsbResetDevice()` and `UsbReEnumerateDevice()` wrappers have no direct call sites in the confirmed normal startup path. Do not insert them into a guessed boot sequence.
+- The “Too many USB underruns, must reset” message belongs to sample-rate resynchronisation; it is not proof of a physical USB reset.
+- No explicit driver LED command has been found. The manual describes the USB LED as a USB-power indicator and the Mono LED as the physical Mono-switch indicator. Do not use LED state alone as proof of a particular firmware stage.
 
-This section supersedes any earlier implication that the next implementation step is to open audio interfaces or build a custom HAL transport immediately.
+Evidence to reuse:
+- `research/reconstructed-standard-mbox2-boot-sequence-2026-12-15.md`
+- `research/boot-callgraph-engine-readiness-audit-2026-12-15.md`
+- `research/usb-configuration-wrapper-and-init-hardware-gates-2026-12-16.md`
+- `research/usb-reset-and-reenumeration-wrapper-callgraph-2026-12-16.md`
+- `research/firmware-handshake.md`
+- `research/milestone-1-usb-startup-2026-12-07.md`
 
-1. **First test the physical Mbox as Apple's native USB Audio device.** Use the read-only Core Audio inventory to establish whether the exact standard Mbox 2 publishes four input channels, two output channels, real input/output stream objects, physical Linear PCM formats, and a common supported 44.1 or 48 kHz rate. A device entry in Audio MIDI Setup alone is insufficient.
-2. **Do not open interfaces 2, 4 or 5 while `usbaudiod` owns them.** There is no supported ownership bypass under the current no-seize/no-eviction/no-dext constraints. If a fresh read-only owner report shows Apple's service owns the required interfaces, the direct USB isochronous engine path remains blocked; stop rather than trying another API wrapper.
-3. **Only if ordinary interface ownership is available**, compare Apple's app-process IOUSBHost asynchronous isochronous APIs (per-frame-list and transaction-list) with IOUSBLib. A compile-only API smoke test is not evidence of ownership or working transfers. The first API probe must not change alternate settings or submit transfers.
-4. **Do not build the virtual AudioServerPlugIn/helper bridge first.** If the physical Core Audio device exposes usable streams, test the physical device directly. A helper IOProc and virtual bridge are later options only after the physical device's IOProc is separately approved and proven.
-5. **If native Core Audio exposes no usable streams and the audio interfaces remain owned**, report the current no-dext/no-seize user-space route as blocked under the agreed constraints. Do not claim a virtual plug-in can create missing hardware transport.
+### 3.4 Linux cross-check — already performed, discrepancy remains
 
-The modern IOUSBHost API comparison is documented in `research/iousbhost-isochronous-user-space-api-review-2026-12-17.md`; the full ownership and backend decision is in `research/user-space-second-pass-review-2026-12-17.md`.
+The Linux device-specific Mbox quirk is already reviewed. It describes:
+- playback on interface 2, endpoint 0x03, alternate setting 2;
+- stereo packed 24-bit `S24_3BE`, 48 kHz;
+- capture on interface 4, endpoint 0x85, alternate setting 2;
+- interface 6 as MIDI;
+- a separate 18-byte boot-status response using the same `C0/85` request-type/request pair but `wIndex=0`, `wLength=18`.
 
-The interface mapping is also clarified: the original driver's default active interfaces are 2, 4 and 5 (Internal clock, AC3 off); interface 3 is the separate alternate output path and is not part of the default set. See the 17 December correction in `research/mbox2-current-source-engine-readiness-audit-2026-12-15.md`.
+The Linux 18-byte poll and the original Mac one-byte poll are **not interchangeable**:
+- Mac: `wIndex=1`, `wLength=1`, `0x01` means retry.
+- Linux: `wIndex=0`, `wLength=18`, first-byte status interpretation distinguishes loading and ready.
 
-No USB operation, IOProc start, alternate-setting change, or hardware test is authorised by this roadmap update.
+The Linux quirk's stereo capture mapping does not explain the Mbox's physical four-input capability (two analogue plus two S/PDIF). The original Mac driver's default interfaces 2/4/5 also differ from the Linux quirk's interface 2/4 mapping. This discrepancy is open and must be resolved from original source/descriptors before finalising channel topology.
+
+Evidence:
+- `research/standard-mbox2-tusb3200c-firmware-feasibility-2026-12-16.md`
+- `research/companion-mbox2-boot-kext-static-investigation-2026-12-16.md`
+- `research/mbox2-hardware-protocol-specification-2026-12-15.md`
+
+**Do not repeat:** generic Linux source review or the already-corrected request-parameter-order audit. Only investigate a specific remaining discrepancy.
+
+### 3.5 Modern USB ownership and Apple audio route — known, not solved
+
+Modern observations:
+- `usbaudiod` was associated with interfaces 1–5.
+- Ordinary attempts to open audio interfaces 2/4/5 encountered exclusive access.
+- Interface 6 was the only demonstrated ordinary-open interface.
+- Apple creates an Mbox device entry, but historical Core Audio inventory did not show active channels / a usable stream inventory.
+
+The project has already reviewed:
+- Apple IOUSBHost app-process interface ownership and device-request APIs.
+- EP0 request recipient semantics and the fact that EP0 is device-wide even when the object was obtained through interface 6.
+- Apple's USB Audio class driver compatibility and the documented `InhibitAudioClassDriver` / codeless-dext constraint for replacing the class driver with a custom AudioServerPlugIn.
+- Why a custom user-space audio engine cannot simply open interfaces that `usbaudiod` already owns.
+- Why DriverKit/dext, seize and service eviction are excluded.
+
+**Current preferred order:** first determine whether Apple's existing USB Audio class driver can publish real usable streams once the device is in its correct state. Keep Apple's audio-interface ownership intact. Use interface 6 only for a separately proven, safe control function if one is needed.
+
+If Apple publishes no usable streams and the required interfaces remain owned, the current no-dext/no-seize route may be blocked. State that plainly; do not invent an ownership bypass.
+
+Evidence:
+- `research/apple-native-interface6-control-and-usbaudio-compatibility-audit-2026-12-16.md`
+- `research/apple-usb-audio-ownership-strategy-2026-12-16.md`
+- `research/apple-usb-audio-class-driver-ownership-constraint-2026-12-15.md`
+- `research/apple-usb-device-control-vs-interface-ownership-and-coreaudio-backend-2026-12-16.md`
+- `research/user-space-second-pass-review-2026-12-17.md`
+- `research/iousbhost-isochronous-user-space-api-review-2026-12-17.md`
+
+### 3.6 Previous live control-request result — do not repeat
+
+A prior ordinary device-level `C0/85` one-byte request returned one byte, `0x01`. A later bounded poll ended with `kIOReturnNoDevice`, zero bytes transferred, and a changed USB service/session identity in the subsequent observation.
+
+The cause is not established. It may involve service/session invalidation or another host/device lifecycle event; do not label it as a confirmed device re-enumeration.
+
+This is a **hard stop** for repeating the same request or poll. No further vendor request, retry loop, reset, configuration change or alternate-setting change is authorised by this roadmap. First finish the static legacy call graph and investigate the historical event using read-only logs/snapshots if those exact records are available.
+
+### 3.7 Mbox2CS / StartupItem investigation — latest progress, 18 December
+
+The original Mavericks binary has already been identified and analysed:
+
+- Path: `/Library/StartupItems/Digidesign Mbox 2/Mbox2CS`
+- i386 Mach-O, 38,264 bytes.
+- SHA-256: `ca440284b5c5acba95e6365e4c97e9f6b5c85e106ae2f809fc7b93d98e59ec87`.
+- Saved files on Mavericks already exist:
+  - `/tmp/mbox2cs-disassembly.txt`
+  - `/tmp/mbox2cs-objc-metadata.txt`
+
+Do not regenerate these full files unless their existence is checked and they are actually missing.
+
+Already established:
+- `MaudioUsbDeviceMonitor::Start` registers `_sDeviceAdded` and immediately processes already-present matching services.
+- `_sDeviceAdded` filters vendor ID 0x0dba and forwards matching device entries to `ConfigurationService::DeviceAdded:`.
+- `DeviceAdded:` accepts product ID 0x3000 (standard) and 0x4000 (Academic), reads the driver type, then branches on the literal `Boot`.
+- Boot branch uses an `_isReenumerated` guard and calls `ConfigurationService::ReenumerateDevice:`.
+- Normal branch calls `RayUsbUserClient::Connect::` with service class `RayUserClientDevice`, then calls two preference methods.
+- `Connect::` performs IOKit matching and opens the first matching service with user-client type 0.
+- Mbox2CS wrappers exist for user-client methods including Open, Close, GetProperty, SetProperty, SetData, GetData and SendMessage. Their existence does not prove that the arrival path calls them.
+- `RayBootDriver::SendReenumerateMessage` constructs a message with ID 3 and passes it through `IORegistryEntrySetCFProperties`.
+- The companion boot kext's `setProperties()` recognises `MessageId == 3` and invokes a provider virtual method consistent with USB re-enumeration.
+
+Still unresolved:
+- Exact names for message refs 0x705c, 0x703c, 0x7038 and 0x7060 in `ConfigurationService::ReenumerateDevice:`.
+- Exact selector mapping/order for refs 0x7020 and 0x701c in the preference calls.
+- Whether the Boot branch actually creates/uses `RayBootDriver` and reaches `SendReenumerateMessage`.
+- Which kernel class implements `RayUserClientDevice`, what its provider is, and how its external method dispatch maps to the wrapper selectors.
+- Which wrapper methods are actually called later, with exact arguments and order.
+
+Important collection-history correction:
+- The complete disassembly and Objective-C metadata files have already been generated on Mavericks.
+- The relevant `otool -s __OBJC __message_refs` and C-string table output was already displayed in the 18 December terminal transcript. Some selectors have been mapped; the remaining mapping work is an **analysis task**, not a reason to rerun all binary collection.
+- A later command was accidentally run on the MacBook Pro rather than inside the Mavericks SSH session and therefore failed to find the remote binary and `/tmp` files. That failed local command did not invalidate or delete the Mavericks files.
+- Another SSH paste ended at the remote prompt without executing the remaining commands. Do not mistake a blank prompt for a completed collection.
+
+New note:
+- `research/mbox2cs-startup-monitor-and-deviceadded-callgraph-2026-12-18.md`
+
+---
+
+## 4. Current blockers and decision gates
+
+### Gate 1 — Finish the original Mbox2CS Boot path (static; no hardware)
+
+**Question:** Does `ConfigurationService::ReenumerateDevice:` actually reach `RayBootDriver::SendReenumerateMessage`, and if so through which object and selectors?
+
+Why it matters:
+- The companion boot kext's message-3 handler is known.
+- The helper that sends message 3 is known.
+- The missing proof is the connecting Objective-C call chain. We must not infer it from method names.
+
+Required evidence:
+1. Resolve selector references used by `ConfigurationService::ReenumerateDevice:`.
+2. Identify the receiver class/object returned by the factory call.
+3. Trace the Boolean-returning method and subsequent cleanup/release method.
+4. Prove or disprove the call to `RayBootDriver::SendReenumerateMessage`.
+5. Map the normal `RayUserClientDevice` service to its kernel implementation and external-method dispatch.
+
+Exit criterion: a continuous, sourced call graph from device arrival through the Boot branch to the boot-kext message handler, or a clear finding that the helper is not reached from that branch.
+
+### Gate 2 — Establish native Core Audio readiness (read-only modern-host evidence)
+
+**Question:** Does Apple's built-in USB Audio class driver expose usable input/output streams and formats for this Mbox on the current macOS host?
+
+Required inventory:
+- Core Audio device UID and transport.
+- Input/output stream objects and channel counts.
+- Available physical and virtual formats.
+- Nominal and available sample rates.
+- Device/stream active state and hog/ownership information where available.
+- Correlated IORegistry interface ownership and service identities.
+
+A read-only utility already exists:
+- `tools/mbox2-coreaudio-readonly-inventory.cpp`
+
+Check its current source and documentation before creating another utility. Build/run status on the M1 Mac must be recorded separately from CI.
+
+Exit criterion:
+- Either Apple exposes real usable input/output streams and a supported Core Audio path can be evaluated, or the report documents exactly what is missing and why the native route is not currently usable.
+
+### Gate 3 — Explain the prior `kIOReturnNoDevice` / session-identity change (read-only)
+
+Use existing timestamped logs and before/after snapshots if already saved. Do not repeat the control request to reproduce the event.
+
+Questions:
+- Did the IORegistry service terminate and get recreated?
+- Did only the user-space session/object become stale?
+- Was there a hub/port/power-management or host-controller event?
+- What do USB, IOUSBHost, AppleUSBAudio and `usbaudiod` logs show at that exact time?
+
+Exit criterion: evidence-backed explanation, or a documented unresolved cause with a precise statement of what evidence is unavailable.
+
+### Gate 4 — Decide whether Mbox-specific control can coexist with Apple's audio driver
+
+**Question:** Can any required Mbox control operation be issued safely while Apple owns the audio interfaces?
+
+The interface-6 object can send device-recipient EP0 requests, but this does not make EP0 private to interface 6. Apple does not document arbitrary vendor-request arbitration with AppleUSBAudio.
+
+Before any future live request:
+- Finish the legacy call graph and identify the exact operation actually used.
+- Identify the exact request or user-client operation and all arguments.
+- Determine whether it is read-only or state-changing.
+- Establish whether it is safe while `usbaudiod` is active.
+- Define one-attempt behaviour, timeout, response validation, hard stop and recovery.
+- Present the proposed hardware operation and risks before execution.
+
+Exit criterion: a reviewed, supportable control path, or an explicit “not safe / not supported under current constraints” decision.
+
+### Gate 5 — Audio transport architecture feasibility
+
+Do not begin by implementing a custom isochronous engine or virtual HAL bridge.
+
+Order:
+1. If native Core Audio exposes streams, validate the physical Mbox via public Core Audio APIs first.
+2. If native streams are absent, determine whether the reason is device readiness, descriptors/class-driver compatibility, or unsupported topology.
+3. Only if ordinary ownership of the necessary interfaces is genuinely available, evaluate app-process IOUSBHost isochronous APIs against IOUSBLib. Do not treat a compile-only API probe as proof of interface ownership or working transfers.
+4. If `usbaudiod` owns the required interfaces and no supported no-dext route exists, stop and report the architecture blocked under current constraints.
+
+Exit criterion: a documented backend decision supported by actual host evidence.
+
+---
+
+## 5. Detailed execution roadmap
+
+Work in this order. Do not skip gates or begin downstream implementation before the upstream exit criteria are met.
+
+### Phase 0 — Session preflight and evidence reconciliation
+
+**Purpose:** prevent duplicate work and protect existing local changes.
+
+At the start of every work session:
+1. Read this roadmap and the linked evidence notes before proposing commands.
+2. Check the active GitHub branch, latest commit, open PRs and relevant review/comments.
+3. Confirm which host is being used (M1 Pro MacBook or Mavericks reference).
+4. If a command targets Mavericks, include `ssh mavericks` at the beginning of the command block, then wait for the remote `~$` prompt before pasting the remaining commands. Do not paste a multi-line block and assume it ran just because SSH connected.
+5. Before any local Git operation, inspect branch, status, worktrees and ahead/behind state. Never reset, force-push, discard or overwrite local work.
+6. Search this roadmap and the linked notes for the proposed task. Mark it **already complete**, **partially complete**, **not started**, or **blocked** before issuing commands.
+7. Reuse existing files, saved disassembly, descriptor blobs, logs and inventories. Check for existence before regenerating.
+8. Prefer one small, purposeful collection command over long command dumps. State exactly what question the command answers and what output is expected.
+9. Record each result once in the appropriate research note and update the roadmap status. Do not leave a result only in a chat transcript.
+
+**Exit criterion:** a written session objective containing only genuinely outstanding work, with the evidence to be reused identified.
+
+### Phase 1 — Complete the Mbox2CS static call graph
+
+**No Mbox hardware required. No USB operations.**
+
+1. Reuse `/tmp/mbox2cs-disassembly.txt` and `/tmp/mbox2cs-objc-metadata.txt` on Mavericks.
+2. Reuse the 18 December selector/string-table output already captured in the conversation. Do not rerun full `otool -tvV`, `otool -ov`, or `strings` collection unless a specific missing item is identified.
+3. Resolve the remaining selector refs in `ConfigurationService::ReenumerateDevice:`: 0x705c, 0x703c, 0x7038 and 0x7060.
+4. Resolve refs 0x7020 and 0x701c in `DeviceAdded:` to the two preference methods, including their exact order.
+5. Identify the concrete class behind the object returned by the 0x703c call. Use class metadata, initializer and method bodies, not a guess based on a method name.
+6. Trace whether that object reaches `RayBootDriver::SendReenumerateMessage`.
+7. Resolve the service implementation for `RayUserClientDevice` by searching the original kext metadata, class names and matching personalities already collected.
+8. Map user-client external method selectors 0, 1, 2, 3, 4 and 6 to the kernel-side implementation. Then search the Mbox2CS disassembly for actual call sites and argument values.
+9. Draw the complete normal and Boot branch call graphs, marking each edge as proven or unresolved.
+
+**Do not:** re-run device enumeration, connect to USB, test the boot message, or invoke the original controller against the device.
+
+**Deliverables:** update `research/mbox2cs-startup-monitor-and-deviceadded-callgraph-2026-12-18.md`; add a small call-graph diagram/table if useful.
+
+**Exit criterion:** Boot and normal arrival paths are fully traced to their kernel-side operation or a clearly documented boundary.
+
+### Phase 2 — Reconcile the three original components
+
+**No Mbox hardware required. Static analysis only.**
+
+Build one ordered lifecycle model showing the responsibilities and hand-offs between:
+
+1. StartupItem / `Mbox2CS`: device notifications, Boot-vs-normal policy, user-client connection and preference handling.
+2. `DigidesignMbox2Boot.kext`: Boot registry personality, `MAudioDriverType=Boot`, message-3 handler and provider re-enumeration dispatch.
+3. `DigidesignMbox2.kext`: main audio-driver startup, interface rematch gates, firmware polling routine, audio-engine creation and later stream start.
+
+Keep the Boot helper path distinct from the main driver's `FirmwareHandshake`. Do not treat a message-3 re-enumeration helper as proof that normal audio startup resets/re-enumerates the USB device.
+
+Resolve the original Mac / Linux protocol differences from call-site context and original binary evidence. Keep separate protocol stages separate unless the source proves they are the same transaction.
+
+**Deliverable:** one sourced original-startup state diagram, with confirmed, inferred and unknown edges visibly distinguished.
+
+**Exit criterion:** the original sequence is sufficiently understood to decide which legacy behaviours are relevant to modern macOS and which are legacy kernel mechanics that must not be ported.
+
+### Phase 3 — Modern host read-only diagnosis
+
+**No state-changing USB operations.** Some snapshots require the Mbox connected; if so, state that explicitly before giving the collection command. A read-only inventory must not open, seize, reset or reconfigure interfaces.
+
+1. Inspect the existing `tools/mbox2-coreaudio-readonly-inventory.cpp` and its README. Do not write a second inventory tool unless the existing one is demonstrably inadequate.
+2. Record whether it has been built or run on the M1 Mac. CI success is not a local build.
+3. Capture Core Audio stream/format inventory through public APIs.
+4. Capture a timestamped IORegistry ownership snapshot for interfaces 0–6, including service IDs, interface descriptors, matched clients and current associations.
+5. If original timestamps/logs for the previous `kIOReturnNoDevice` event are available, inspect only the relevant time window and relevant USB/audio subsystems.
+6. Compare the new read-only evidence with the already saved observations; do not recapture the configuration descriptor.
+7. State separately: (a) device enumerated, (b) Core Audio device object exists, (c) streams exist, (d) formats exist, (e) I/O can be started. Never collapse these into “the Mbox works”.
+
+**Deliverable:** a modern host state report with Core Audio and IORegistry evidence and a clear native-driver readiness verdict.
+
+**Exit criterion:** the team knows whether Apple's class driver currently publishes real Mbox streams and what, if anything, is preventing it.
+
+### Phase 4 — Decide and document the safe initialisation route
+
+Do not send another request as an exploratory probe.
+
+1. Use Phases 1–3 to identify which original boot/controller operations are truly necessary for normal device readiness.
+2. Classify every legacy operation as:
+   - reusable through a documented supported modern API;
+   - already handled by Apple's USB stack;
+   - legacy kernel-only behaviour that must not be ported;
+   - unnecessary for the modern path;
+   - unknown / insufficient evidence.
+3. Specifically assess whether the Mbox-specific control operation can be performed without disrupting AppleUSBAudio or invalidating its interfaces.
+4. Do not assume a request sent through an interface-6 object is interface-6-scoped; device-recipient requests use EP0 and are device-wide.
+5. If a hardware test is genuinely necessary, prepare a separate test proposal with exact fields, expected response, single-attempt limit, timeout, hard-stop criteria, recovery plan and the required plug-in warning.
+6. If the operation cannot be supported safely under the constraints, record the blocker and stop. Do not route around it by using seize, dext, SIP changes, service eviction or USB reset.
+
+**Deliverable:** an approved modern initialisation design, or a documented feasibility stop.
+
+**Exit criterion:** there is a source-backed, safe and bounded route to the next hardware milestone. Discovery of a legacy call is not itself permission to execute it.
+
+### Phase 5 — Milestone 1: correct device initialisation and LED/power state
+
+This milestone begins only after Phase 4 produces a safe test plan.
+
+Objective:
+- Establish correct device-specific initialisation on modern macOS.
+- Keep Apple's audio interfaces under their existing owner unless a supported alternative has been proven.
+- Observe the expected physical device state, including LEDs, but do not assume an LED is a software boot-state indicator.
+
+Before each hardware test:
+- Clearly say whether the Mbox must be connected.
+- If required, state **PLUG IN THE MBOX 2 BEFORE CONTINUING.**
+- Explain whether the command is read-only or sends a USB request / changes state.
+- Use only the exact reviewed operation; no exploratory retries or implicit reset/re-enumeration.
+- Stop immediately on unexpected response, transfer length, `kIOReturnNoDevice`, exclusive access or service/session identity change.
+
+**Completion criterion:** device-specific initialisation is repeatable and safe, with the expected device state understood. The USB LED's power-indicator role and Mono LED's physical-switch role must not be misrepresented as protocol status.
+
+### Phase 6 — Milestone 2: real two-way audio
+
+Do not begin this phase until Milestone 1 and the backend ownership decision are complete.
+
+Preferred order:
+1. If Apple publishes usable native streams, test the physical Mbox through Core Audio first. Do not build a virtual device merely to duplicate an already working physical device.
+2. If a custom USB path is still required and ordinary interface ownership is demonstrably available, perform a compile/API review first, then a separately approved minimal transfer test.
+3. Use Mbox-specific full-speed scheduling. Do not copy Eleven Rack high-speed microframe assumptions.
+4. Resolve the interface discrepancy: original Mac default active interfaces 2/4/5 versus Linux quirk interface 2/4; confirm the descriptor and routing/source-selection semantics.
+5. Confirm packed 24-bit wire byte order and endpoint packet geometry from evidence, not assumptions.
+6. Determine how the physical four-input capability (two analogue plus two S/PDIF) maps to the actual USB streams. Linux's stereo capture quirk alone does not prove four simultaneous USB capture channels.
+7. Implement playback/capture scheduling, transfer pools, cancellation and teardown only after topology and ownership are proven.
+8. Measure underruns, overruns, timing and transfer errors. Define hard-stop behaviour for all unexpected results.
+
+**Completion criterion:** genuine, stable simultaneous USB playback and capture, with channel mapping, sample format and supported sample rates verified on the physical device.
+
+### Phase 7 — Milestone 3: shared memory and Core Audio HAL
+
+This phase is downstream of real audio. Do not treat a visible HAL device with no functioning transport as completion.
+
+Use Matt Housley's Eleven Rack project as an architectural reference only:
+- Reuse appropriate engine lifecycle, ring-buffer, supervision and AudioServerPlugIn patterns.
+- Rework all Mbox-specific USB protocol, interface mapping, full-speed timing, channel topology and formats.
+- Retain MIT notices for any Matt-authored material copied or substantially adapted; do not change the repository's overall licence by implication.
+
+Implementation sequence:
+1. Confirm the shared-memory ABI against actual Mbox channel topology and sample format.
+2. Complete ring lifecycle, versioning, bounds, ownership and concurrency tests.
+3. Implement engine supervision and a single USB owner.
+4. Implement HAL device/stream/property/timing publication.
+5. Verify Core Audio sees the actual supported channels and sample rates.
+6. Verify the real-time path does not allocate, block or perform USB operations in the HAL callback.
+7. Validate stability with repeated start/stop and multiple Core Audio clients.
+
+**Completion criterion:** Core Audio exposes the verified Mbox device topology and stable two-way audio through the finished engine/HAL path.
+
+### Phase 8 — Milestone 4: existing application integration
+
+Only after the engine and HAL transport are real:
+1. Retain the existing Mbox UI and diagnostics.
+2. Add a clear engine supervisor/control/status interface.
+3. Ensure the app does not independently open USB or compete with the engine.
+4. Define clean startup, shutdown, crash recovery and device-disconnect behaviour.
+5. Keep Mbox2Control preview work secondary to the driver/audio milestones unless explicitly reprioritised.
+
+**Completion criterion:** the existing application can supervise and report the working engine without becoming a second hardware owner.
+
+### Phase 9 — Milestone 5: DAW and LUNA validation
+
+Only after real Core Audio I/O is complete:
+1. Test ordinary playback and recording.
+2. Test simultaneous playback and recording.
+3. Test multiple Core Audio clients and common sample-rate changes.
+4. Test repeated device/app/DAW start and stop.
+5. Validate LUNA last.
+
+**Completion criterion:** reliable real-world DAW operation, including LUNA, with no unresolved USB ownership or audio transport faults.
+
+---
+
+## 6. Next session — exact starting point, not a fresh investigation
+
+The next session must begin with **Phase 1: finish the Mbox2CS static call graph**. No Mbox hardware is required. This is read-only analysis of the existing Mavericks executable and saved disassembly.
+
+### Already available on Mavericks
+
+- `/Library/StartupItems/Digidesign Mbox 2/Mbox2CS`
+- `/tmp/mbox2cs-disassembly.txt`
+- `/tmp/mbox2cs-objc-metadata.txt`
+
+### Do not run again
+
+- Full `otool -tvV` disassembly generation.
+- Full `otool -ov` metadata generation.
+- A broad `strings` dump.
+- USB enumeration or descriptor collection.
+- Any USB control request, interface open, reset or re-enumeration.
+
+### First analytical tasks
+
+1. Use the 18 December transcript's already captured `__OBJC,__message_refs` and C-string output to decode the remaining selector addresses. If the raw values cannot be recovered from the saved transcript, collect **only** the specific missing table/output; do not regenerate the binary analysis files.
+2. Map 0x705c, 0x703c, 0x7038, 0x7060, 0x7020 and 0x701c.
+3. Use the already saved disassembly around 0x2722, 0x2af3 and the relevant class methods to identify the concrete receiver class and prove/disprove the `RayBootDriver::SendReenumerateMessage` call.
+4. Search existing class metadata and kext notes for `RayUserClientDevice`; only collect new evidence if the existing files do not contain the answer.
+5. Update the 18 December Mbox2CS research note with the results and update this roadmap's status table.
+
+### SSH/paste discipline
+
+When a command must run on Mavericks, begin the block with:
+
+```bash
+ssh mavericks
+```
+
+Wait until the remote `~$` prompt is visible. Only then paste the remote commands. The previous failed attempt happened because commands were pasted during the SSH transition or later ran on the MacBook Pro, where the Mavericks-only binary and `/tmp` files do not exist. A successful SSH login followed by a blank prompt does not mean the commands ran.
+
+The next session should not spend time diagnosing that shell transition again. Confirm the remote prompt once, run the short targeted read-only collection only if needed, and proceed to analysis.
+
+---
+
+## 7. Repository and validation status
+
+As of 18 December 2026:
+- The active research branch is `mbox2-matt-integration`.
+- Draft PR #31 is open and is the current consolidation/review track.
+- The 18 December Mbox2CS call-graph note is committed on this branch.
+- Descriptor-audit parser tests and the host-independent protocol-core tests have passed GitHub Actions as recorded in PR #31.
+- The shared-memory transport ABI has a draft header and layout tests.
+- These are repository/CI results only. They are not proof of a local M1 Mac build, live USB access, LED response, audio streaming or LUNA operation.
+- The local Mac worktree has previously had unpushed commits and modified files. Before any future local Git operation, inspect status/worktrees/branches and reconcile deliberately. Do not assume GitHub branch state equals local working-tree state.
+
+Relevant PR and research links:
+- [Draft PR #31 — user-space integration plan](https://github.com/Jezzagitnz/mbox2-resurrection/pull/31)
+- [18 Dec Mbox2CS startup monitor and DeviceAdded call graph](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/mbox2cs-startup-monitor-and-deviceadded-callgraph-2026-12-18.md)
+- [Companion boot-kext static investigation](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/companion-mbox2-boot-kext-static-investigation-2026-12-16.md)
+- [Original installer package inventory and StartupItem linkage](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/original-installer-package-inventory-and-startup-linkage-2026-12-17.md)
+- [USB reset/re-enumeration wrapper call-graph audit](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/usb-reset-and-reenumeration-wrapper-callgraph-2026-12-16.md)
+- [Apple-native interface-6 control and USB Audio compatibility audit](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/apple-native-interface6-control-and-usbaudio-compatibility-audit-2026-12-16.md)
+- [Apple USB-audio ownership strategy](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/apple-usb-audio-ownership-strategy-2026-12-16.md)
+- [Mbox hardware/protocol specification](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/mbox2-hardware-protocol-specification-2026-12-15.md)
+- [Matt-to-Mbox integration map](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/matt-to-mbox2-integration-map-2026-12-15.md)
+- [Current source / engine readiness audit](https://github.com/Jezzagitnz/mbox2-resurrection/blob/mbox2-matt-integration/research/mbox2-current-source-engine-readiness-audit-2026-12-15.md)
+
+---
+
+## 8. Session completion checklist
+
+At the end of each session, update this roadmap or the linked evidence note so the next session can start immediately:
+
+- [ ] What exact question was investigated?
+- [ ] Which existing notes/files were checked first?
+- [ ] Which commands were actually executed, and on which host?
+- [ ] Were they read-only, or did they contact/change hardware?
+- [ ] What new evidence was obtained?
+- [ ] Which previous assumption was confirmed, corrected or rejected?
+- [ ] What is now complete, still open, or blocked?
+- [ ] What exact next action is required?
+- [ ] Was the research committed to GitHub and the commit verified?
+- [ ] Did any local working-tree state remain untouched?
+
+**Project success is not enumeration, Audio MIDI Setup visibility, an interface-6 open, a compiling project, or a virtual HAL device with no functioning transport.** Success means safe device initialisation, genuine two-way audio, correct Core Audio channels and formats, and finally reliable DAW/LUNA operation.
