@@ -238,3 +238,6 @@ This derivative is not yet a hardware test driver and does not demonstrate
 that MboxDIY's READY request, interface topology or streaming works on this
 Mac. It deliberately avoids the upstream configuration reset and ownership
 wait workaround. No hardware operation has been performed or authorised.
+
+
+The implementation is tracked in draft PR [#34](https://github.com/Jezzagitnz/mbox2-resurrection/pull/34), targeting `mbox2-matt-integration`. It remains unmerged pending review.
