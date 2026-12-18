@@ -1,0 +1,30 @@
+name: Mbox 2 SIGTERM retry diagnostic build check
+
+on:
+  push:
+    branches:
+      - mboxdiy-sigterm-research
+  pull_request:
+    paths:
+      - "tools/mbox2-usbaudiod-sigterm-claim.cpp"
+      - "tools/mbox2-usbaudiod-sigterm-retry.sh"
+      - ".github/workflows/sigterm-retry-build.yml"
+
+jobs:
+  build-only:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check coordinator shell syntax
+        run: bash -n tools/mbox2-usbaudiod-sigterm-retry.sh
+      - name: Compile retry claimant
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror \
+            -framework IOKit -framework CoreFoundation \
+            tools/mbox2-usbaudiod-sigterm-claim.cpp \
+            -o /tmp/mbox2-usbaudiod-sigterm-claim
+      - name: Reject unsafe USB and service-control APIs
+        run: |
+          ! grep -nE 'USBInterfaceOpenSeize|DeviceRequest|ReadPipe|WritePipe|SetAlternateInterface|SetConfiguration|launchctl (bootout|disable)|kill -9|killall' \
+            tools/mbox2-usbaudiod-sigterm-claim.cpp \
+            tools/mbox2-usbaudiod-sigterm-retry.sh
