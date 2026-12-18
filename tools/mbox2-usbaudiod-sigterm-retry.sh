@@ -80,33 +80,37 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 # exact Mbox 2 device, rather than an unrelated USB audio device.
 /usr/sbin/ioreg -p IOService -l -w0 >"$OUT/io-service-before.txt" 2>&1
 /usr/bin/awk '
+  # Every IOUSBHostInterface record carries the Mbox USB identity itself.
+  # Do not infer ancestry from ioreg tree indentation: its "|" branches make
+  # whitespace-anchored node parsing unreliable.
   function check_record() {
-    if (record != "" && record_class == "IOUSBHostInterface" &&
-        index(record, "UsbExclusiveOwner") && index(record, "usbaudiod") &&
-        index(record_path, "Mbox 2")) found=1
-  }
-  /^ *\+-o / {
-    check_record()
-    indent=index($0, "+-o")
-    for (d in node) if (d+0 >= indent) delete node[d]
-    name=$0
-    sub(/^.*\+-o /, "", name)
-    sub(/ <class.*/, "", name)
-    node[indent]=name
-    path=""
-    for (d=1; d<=indent; d++) if (d in node) path=path "/" node[d]
-    record=$0
-    record_path=path
-    record_class=""
-    if (match($0, /<class [^,>]*/)) {
-      record_class=substr($0, RSTART+7, RLENGTH-7)
+    if (record == "" ||
+        index(record, "<class IOUSBHostInterface,") == 0 ||
+        index(record, "\"idVendor\" = 3514") == 0 ||
+        index(record, "\"idProduct\" = 12288") == 0 ||
+        index(record, "\"USB Product Name\" = \"Mbox 2\"") == 0 ||
+        index(record, "\"UsbExclusiveOwner\" = \"pid ") == 0 ||
+        index(record, "usbaudiod") == 0) return
+
+    if (match(record, /\"bInterfaceNumber\" = [0-9]+/)) {
+      number = substr(record, RSTART, RLENGTH)
+      sub(/^.* = /, "", number)
+      if (number == 2) owned2 = 1
+      if (number == 4) owned4 = 1
     }
+  }
+  /\\+-o / {
+    check_record()
+    record = $0
     next
   }
-  { record=record "\n" $0 }
-  END { check_record(); exit(found ? 0 : 1) }
+  { record = record "\\n" $0 }
+  END {
+    check_record()
+    exit(owned2 && owned4 ? 0 : 1)
+  }
 ' "$OUT/io-service-before.txt" || {
-  echo "No usbaudiod-owned IOUSBHostInterface beneath the identified Mbox 2 device; no signal sent." >&2; exit 2;
+  echo "Mbox 2 interfaces 2 and 4 are not both positively shown as usbaudiod-owned; no signal sent." >&2; exit 2;
 }
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-before.txt"
 /bin/launchctl print "$LABEL" >"$OUT/launchd-before.txt" 2>&1
