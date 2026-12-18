@@ -34,8 +34,11 @@ CFUUIDRef uuid(const char *s) {
 bool number(io_service_t s, CFStringRef key, uint64_t &v) {
     CFTypeRef p = IORegistryEntryCreateCFProperty(s, key, kCFAllocatorDefault, 0);
     if (!p) return false;
+    int64_t signedValue = 0;
     bool ok = CFGetTypeID(p) == CFNumberGetTypeID() &&
-        CFNumberGetValue((CFNumberRef)p, kCFNumberSInt64Type, (int64_t *)&v);
+        CFNumberGetValue((CFNumberRef)p, kCFNumberSInt64Type, &signedValue);
+    if (ok && signedValue >= 0) v = static_cast<uint64_t>(signedValue);
+    else ok = false;
     CFRelease(p); return ok;
 }
 bool target(io_service_t s) {
