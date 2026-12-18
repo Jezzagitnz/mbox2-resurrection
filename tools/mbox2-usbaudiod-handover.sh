@@ -61,6 +61,7 @@ if [[ "$MODE" == "--inspect" ]]; then
 fi
 
 [[ "$COUNT" -eq 1 ]] || fail "expected exactly one usbaudiod process; found $COUNT. No signal sent."
+/usr/bin/grep -q "$DEVICE_NAME" "$OUT/before.txt" || fail "Mbox 2 was not positively identified in the USB inventory. No signal sent."
 PID="$BEFORE"
 [[ "$PID" =~ ^[0-9]+$ ]] || fail "could not identify one numeric usbaudiod PID."
 
@@ -72,15 +73,26 @@ echo
 read -r -p 'To continue, type RESTART USB AUDIO: ' CONFIRM
 [[ "$CONFIRM" == "RESTART USB AUDIO" ]] || fail "confirmation did not match; no signal sent."
 
+CURRENT_BEFORE_SIGNAL="$(process_pids)"
+[[ "$CURRENT_BEFORE_SIGNAL" == "$PID" ]] || fail "usbaudiod PID changed during preflight. No signal sent."
+
 echo "Sending one SIGTERM to PID $PID ..."
 /usr/bin/sudo /bin/kill -TERM "$PID"
 
-echo "Waiting up to 20 seconds for launchd to provide a new usbaudiod process ..."
+echo "Monitoring service and IORegistry ownership changes for up to 20 seconds ..."
 NEW_PID=""
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-  /bin/sleep 1
+LAST_OWNERS=""
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do
+  /bin/sleep 0.5
   CURRENT="$(process_pids)"
   CURRENT_COUNT="$(pid_count "$CURRENT")"
+  IOREG_NOW="$(/usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 2>&1)"
+  OWNERS_NOW="$(printf '%s\\n' "$IOREG_NOW" | /usr/bin/grep -F 'UsbExclusiveOwner' || true)"
+  if [[ "$OWNERS_NOW" != "$LAST_OWNERS" ]]; then
+    printf '%s\\n' "$IOREG_NOW" > "$OUT/ownership-change-$_.txt"
+    printf '%s\\n' "===== poll $_ (0.5 second intervals) =====" "$OWNERS_NOW" >> "$OUT/ownership-changes.txt"
+    LAST_OWNERS="$OWNERS_NOW"
+  fi
   if [[ "$CURRENT_COUNT" -eq 1 && "$CURRENT" != "$PID" ]]; then
     NEW_PID="$CURRENT"
     break
