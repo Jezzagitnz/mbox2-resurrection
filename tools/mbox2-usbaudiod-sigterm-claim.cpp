@@ -17,7 +17,7 @@
 namespace {
 constexpr uint16_t kVID=0x0DBA, kPID=0x3000;
 constexpr const char *kDeviceUser="9DC7B780-9EC0-11D4-A54F-000A27052861";
-constexpr const char *kDeviceIface="5C8187D0-9EF3-11D4-8B45-000A27801E86";
+constexpr const char *kDeviceIface="5C8187D0-9EF3-11D4-8B45-000A27052861";
 constexpr const char *kInterfaceUser="2D9786C6-9EF3-11D4-AD51-000A27052861";
 constexpr const char *kInterfaceIface="6C0D38C3-B093-4EA7-809B-09FB5DDDAC16";
 constexpr const char *kPlugin="C244E858-109C-11D4-91D4-0050E4C6426F";
