@@ -840,3 +840,22 @@ This audit does not prove the USB LED trigger. MboxDIY continues after a failed 
 A source-level comparison of `Mbox2Control` shows that the project has ordinary interface discovery/open and a manual original-Mac handshake probe, but it does not yet implement the audio bring-up/streaming stages found in MboxDIY. In particular, the current service has no `SetConfiguration(1)`, audio alternate-setting selection, endpoint sample-rate SET_CUR, or isochronous streaming implementation. MboxDIY supplies concrete examples of those missing software layers, while also exposing why its helper and direct-in-coreaudiod USB ownership cannot be copied unchanged. The detailed file/API comparison is in the complete audit note.
 
 The current app uses `IOUSBDeviceInterface182` and `IOUSBInterfaceInterface500`; MboxDIY uses `IOUSBDeviceInterface320` and `IOUSBInterfaceInterface300` via `IOUSBHostDevice`. This API/version difference is worth resolving in a software-only bridge design before deciding which pieces to port. No hardware request or configuration change is authorised by this comparison.
+
+## 3.14 MboxDIY build/source validation workstream (18 December 2026)
+
+A build-only validation pack has been added under `tools/mboxdiy-validation/`, with a macOS 26 Apple Silicon GitHub Actions workflow at `.github/workflows/mboxdiy-source-validation.yml`.
+
+The pack contains:
+- `validate-mboxdiy.sh`: checks the exact pinned submodule revision, validates the upstream HAL `Info.plist`, compiles the unmodified upstream `MboxDIY.c` against the macOS SDK for arm64, ad-hoc signs and verifies the bundle, and archives the build. It does not install or load the bundle.
+- `test-source-claims.py`: offline source-contract tests for the VID/PID, 18-byte Linux-style READY query, READY non-gating behavior, configuration ordering, capture/playback interfaces and alternate settings, 48 kHz endpoint requests, duplex HAL objects, helper ownership workaround, and probe seize fallback.
+- `README.md`: exact local commands and the scope/limitations of a PASS.
+
+The CI workflow checks out the pinned submodule, runs the source tests, compiles the plug-in on `macos-26`, and uploads a build-only artifact. The workflow deliberately does not compile or run the root helper, package or install the driver, restart Core Audio, invoke `mbox2probe`, or communicate with USB hardware.
+
+### Hardware validation remains a separate approval gate
+
+The upstream `install.sh` and `make_installer.sh` are not safe test entry points for our project: they install the LaunchDaemon helper, which sends SIGTERM to `usbaudiod`, and restart Core Audio. The separate probe contains `USBInterfaceOpenSeize`. Therefore the validation pack does not run those paths.
+
+A build/source PASS will establish Apple Silicon compilation and source claims only. It cannot validate USB LED illumination, device READY transition, interface ownership, or actual duplex audio. A separate hardware test must be designed and explicitly approved before any plug-in installation/load, Core Audio restart, USB interface open, control request, configuration/alternate-setting change, or stream start. The existing no-repeat restriction on the previous live handshake request remains in force.
+
+The next implementation stage after CI is to produce a no-eviction test build and test plan, then assess whether a constrained HAL load can be attempted without the upstream helper. Do not conflate that with proving the original author's complete macOS 26 setup, which depends on the helper workaround.

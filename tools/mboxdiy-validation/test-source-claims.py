@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Offline source-contract checks for the pinned MboxDIY implementation.
+
+These tests parse source text only. They do not import, execute, install, or
+communicate with the driver or any USB device.
+"""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+UPSTREAM = ROOT / "third_party" / "mbox2-macos-driver"
+SOURCE = (UPSTREAM / "MboxDIY.c").read_text(encoding="utf-8")
+INSTALL = (UPSTREAM / "install.sh").read_text(encoding="utf-8")
+PACKAGE = (UPSTREAM / "make_installer.sh").read_text(encoding="utf-8")
+HELPER = (UPSTREAM / "helper" / "mboxdiy-helper.c").read_text(encoding="utf-8")
+PLIST = (UPSTREAM / "Info.plist").read_text(encoding="utf-8")
+
+
+def function_body(source: str, signature: str) -> str:
+    start = source.index(signature)
+    opening = source.index("{", start)
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    raise AssertionError(f"Unclosed function: {signature}")
+
+
+class MboxDIYSourceClaims(unittest.TestCase):
+    def test_device_identity_and_firmware_floor_documented(self):
+        self.assertRegex(SOURCE, r"#define\s+VID\s+0x0dba")
+        self.assertRegex(SOURCE, r"#define\s+PID\s+0x3000")
+
+    def test_ready_query_is_linux_style_18_byte_request(self):
+        body = function_body(SOURCE, "static int usb_start(void)")
+        self.assertIn("UInt8 resp[0x12]", body)
+        self.assertRegex(
+            body,
+            r"ctl\(0xC0,\s*0x85,\s*0x0001,\s*0x0000,\s*resp,\s*sizeof resp\)",
+        )
+        self.assertIn("resp[0] == 0x02", body)
+
+    def test_ready_failure_is_not_a_startup_gate(self):
+        body = function_body(SOURCE, "static int usb_start(void)")
+        ready_log = body.index('LOG("boot')
+        set_config = body.index("SetConfiguration(uDev, 1)")
+        self.assertLess(ready_log, set_config)
+        self.assertIn("no READY reply, continuing", body)
+        self.assertNotRegex(body[:set_config], r"if\s*\(\s*!ready\s*\)\s*return")
+
+    def test_audio_interfaces_alt_settings_and_endpoints(self):
+        self.assertRegex(SOURCE, r"#define\s+CAP_IFACE\s+4")
+        self.assertRegex(SOURCE, r"#define\s+CAP_ALT\s+2")
+        self.assertRegex(SOURCE, r"#define\s+PLAY_IFACE\s+2")
+        self.assertRegex(SOURCE, r"#define\s+PLAY_ALT\s+2")
+        self.assertRegex(SOURCE, r"#define\s+CAP_EP\s+0x85")
+        self.assertRegex(SOURCE, r"#define\s+PLAY_EP\s+0x03")
+        self.assertIn("SetAlternateInterface(uIntf, CAP_ALT)", SOURCE)
+        self.assertIn("SetAlternateInterface(oIntf, PLAY_ALT)", SOURCE)
+
+    def test_48khz_endpoint_requests_are_present(self):
+        body = function_body(SOURCE, "static int usb_start(void)")
+        self.assertIn("UInt8 eps[] = { CAP_EP, 0x86, 0x03 }", body)
+        self.assertIn("UInt8 sr[3] = { 0x80, 0xbb, 0x00 }", body)
+        self.assertIn("ctl(0x22, 0x01, 0x0100, eps[k], sr, 3)", body)
+
+    def test_duplex_hal_path_exists_despite_stale_input_only_header(self):
+        self.assertIn("kObjectID_OutStream", SOURCE)
+        self.assertIn("play_open(", SOURCE)
+        self.assertIn("out_submit(", SOURCE)
+        self.assertIn("streaming (playback", SOURCE)
+
+    def test_main_plugin_does_not_itself_signal_usbaudiod(self):
+        # The helper does this; the main plug-in merely detects/waits for ownership.
+        self.assertNotRegex(SOURCE, r"\bkill\s*\(")
+        self.assertIn("iface_held_by_usbaudiod", SOURCE)
+        self.assertRegex(HELPER, r"kill\s*\([^;]*SIGTERM")
+
+    def test_installer_paths_are_not_safe_validation_commands(self):
+        self.assertIn("sudo", INSTALL)
+        self.assertIn("launchctl bootstrap", INSTALL)
+        self.assertIn("coreaudiod", INSTALL)
+        self.assertIn("helper/mboxdiy-helper.c", PACKAGE)
+        self.assertIn("postinstall", PACKAGE)
+
+    def test_probe_seize_fallback_is_not_part_of_main_plugin(self):
+        probe = (UPSTREAM / "tools" / "mbox2probe.c").read_text(encoding="utf-8")
+        self.assertRegex(probe, r"USBInterfaceOpenSeize")
+        self.assertNotRegex(SOURCE, r"USBInterfaceOpenSeize")
+
+    def test_hal_bundle_declares_usb_user_clients(self):
+        self.assertIn("AudioServerPlugIn_IOKitUserClients", PLIST)
+        self.assertIn("AppleUSBHostDeviceUserClient", PLIST)
+        self.assertIn("AppleUSBHostInterfaceUserClient", PLIST)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

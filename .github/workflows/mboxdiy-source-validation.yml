@@ -1,0 +1,41 @@
+name: MboxDIY upstream source validation
+
+on:
+  push:
+    paths:
+      - ".gitmodules"
+      - "third_party/mbox2-macos-driver"
+      - "tools/mboxdiy-validation/**"
+      - ".github/workflows/mboxdiy-source-validation.yml"
+      - "research/mboxdiy-complete-source-audit-2026-12-18.md"
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - "third_party/mbox2-macos-driver"
+      - "tools/mboxdiy-validation/**"
+      - ".github/workflows/mboxdiy-source-validation.yml"
+      - "research/mboxdiy-complete-source-audit-2026-12-18.md"
+  workflow_dispatch:
+
+jobs:
+  validate-upstream-on-apple-silicon:
+    runs-on: macos-26
+    steps:
+      - name: Check out project and pinned upstream submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Run offline source-contract tests
+        run: python3 tools/mboxdiy-validation/test-source-claims.py
+
+      - name: Build upstream HAL plug-in without installing
+        run: bash tools/mboxdiy-validation/validate-mboxdiy.sh "${RUNNER_TEMP}/mboxdiy-validation"
+
+      - name: Upload build-only validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mboxdiy-build-only-macos-26-arm64
+          path: ${{ runner.temp }}/mboxdiy-validation/MboxDIY.driver.zip
+          if-no-files-found: error
+          retention-days: 14
