@@ -47,13 +47,16 @@ Establish the correct two-way USB communication and device-initialisation sequen
 
 The primary development Mac must retain **System Integrity Protection (SIP) and normal Startup Security at all times**.
 
-This project will not require or recommend:
+The production implementation will not require or recommend:
 - Disabling or reducing SIP.
 - Reduced Security or Recovery-mode security changes.
 - Kernel extensions or root-only USB access.
-- Forced USB device capture, device-seize fallbacks, or terminating Apple's existing USB audio clients to take ownership.
+- Forced USB device capture or device-seize fallbacks.
+- Permanently terminating or suppressing Apple's existing USB audio clients to take ownership.
 
-Any USB access experiment must use ordinary, non-forcing access. If macOS denies access because an interface is already owned, the experiment stops. It must not escalate to capture or security reduction.
+A separately documented, opt-in development experiment may briefly stop and restore Apple's `usbaudiod` launchd job to test whether ordinary interface opens become possible. This is a bounded diagnostic exception, not the production ownership strategy. It requires an independent recovery watchdog, explicit interactive confirmation, and verification that Apple's service returns. It must not edit or disable Apple's system plist. See [Bounded usbaudiod handover experiment](docs/bounded-usbaudiod-handover-experiment-2026-12-18.md).
+
+All interface acquisition in this experiment remains ordinary, non-seizing access. If an ordinary open fails, it is recorded as a failure; it must not escalate to capture or security reduction.
 
 A build or local experiment is not automatically safe to install. Signing, notarisation, permissions and installation requirements must be assessed and documented before asking users to run software.
 
@@ -99,7 +102,7 @@ Please distinguish direct observations from interpretations and hypotheses. Do n
 - Prefer documented, reproducible research.
 - Distinguish confirmed findings from assumptions.
 - Keep SIP and normal Startup Security enabled.
-- Never force USB ownership or disrupt existing system clients.
+- Never force USB ownership or use device-seize APIs. Any temporary service interruption is limited to the documented, opt-in handover diagnostic; it is not a production design.
 - Avoid unnecessary changes to working legacy systems.
 - Treat successful compilation or USB detection as distinct from working audio.
 - Build toward a maintainable, open-source solution.
