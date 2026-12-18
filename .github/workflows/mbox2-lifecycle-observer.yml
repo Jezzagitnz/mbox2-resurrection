@@ -1,0 +1,22 @@
+name: Build read-only Mbox 2 lifecycle observer
+on:
+  pull_request:
+    paths:
+      - "tools/mbox2-lifecycle-observer.mm"
+      - ".github/workflows/mbox2-lifecycle-observer.yml"
+  push:
+    branches:
+      - design/mbox2-integrated-replacement
+    paths:
+      - "tools/mbox2-lifecycle-observer.mm"
+      - ".github/workflows/mbox2-lifecycle-observer.yml"
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile observer
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror -framework CoreAudio -framework CoreFoundation -framework IOKit tools/mbox2-lifecycle-observer.mm -o mbox2-lifecycle-observer
+      - name: Verify help-free executable exists
+        run: test -x mbox2-lifecycle-observer
