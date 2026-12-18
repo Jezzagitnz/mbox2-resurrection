@@ -72,18 +72,26 @@ A plausible hypothesis is that the device needs its original handshake/initialis
 
 If the native class driver can be made to expose stable streams after the original handshake, it could provide audio without a custom process opening interfaces 2, 4 and 5. That would avoid the direct-interface ownership conflict. The device's actual channel count and stream publication must be verified; no stream publication should be confused with completed USB audio transfers.
 
-## 4. Narrow control-only avenue to test later
+## 4. Previously built control-only probe and what is still unknown
 
-The only non-seizing avenue worth testing is ordinary device-level access, separate from the audio interfaces:
+The project already has a device-level USB interface bridge and manual handshake probe in `Mbox2Control/Services/Mbox2USBService.swift`:
+- it calls ordinary `USBDeviceOpen()`, not `USBDeviceOpenSeize()`;
+- the `DeviceRequestTO` bridge returns the actual `wLenDone` transfer count;
+- the user previously reported that the ordinary device-level open test succeeded;
+- the retrieved record does not establish whether `usbaudiod` was actively holding interfaces 2, 4 and 5 during that particular device-open test;
+- a one-shot `C0/85` probe was built and approved, but no result was recorded: no status, transferred byte count, response byte or associated Audio MIDI Setup/LED observation.
 
-1. With the Mbox connected and `usbaudiod` still running, obtain the ordinary `IOUSBDeviceInterface`.
-2. Call `USBDeviceOpen()` only — never `USBDeviceOpenSeize()`.
-3. If ordinary open returns `kIOReturnExclusiveAccess`, stop. Do not attempt `DeviceRequest()` on a device that is not open.
-4. If ordinary open succeeds, a benign standard `GET_DESCRIPTOR` request can establish that the default control pipe is available without taking over the audio interfaces.
-5. Only after separate user approval should the original vendor `C0/85` handshake be attempted. It is a device control request and may alter the device's operational state.
-6. Observe whether Apple's own USB Audio driver then publishes stable streams. Do not try to open interfaces 2, 4 or 5 from the custom process.
+The original `FirmwareHandshake(false)` interpretation matters: response byte `1` is the retry/poll response; another response exits the polling loop. The original function is void, so a completed poll does not by itself prove that firmware is ready or that audio streams are active.
 
-This experiment can answer whether a control-only handshake can help the native Apple driver. It cannot prove that a second process can stream audio from interfaces owned by `usbaudiod`.
+The existing one-shot Swift probe currently passes 1000 ms for both timeout parameters. The previously specified one-shot parameters were 300 ms no-data timeout and 1000 ms completion timeout; correct that before using the probe.
+
+When hardware work resumes, the remaining sequence is:
+1. Do not repeat the already-reported ordinary device-open test unless the concurrent `usbaudiod` ownership state needs to be established.
+2. If the control pipe is open, a benign standard `GET_DESCRIPTOR` can verify control-pipe access without changing device state.
+3. Only with explicit user approval, send the one-shot original `C0/85` request with the agreed timeout values; record status, `wLenDone` and response byte exactly.
+4. Observe whether Apple's own USB Audio driver then publishes stable streams. Do not try to open interfaces 2, 4 or 5 from the custom process.
+
+This can answer whether a control-only handshake helps the native Apple driver. It cannot prove that a second process can stream audio from interfaces owned by `usbaudiod`.
 
 Any later hardware test must be preceded by an explicit warning and approval. No hardware test is authorised by this research note.
 
