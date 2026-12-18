@@ -43,7 +43,12 @@ The disassembly and Objective-C selector/string metadata establish this sequence
 6. **Boot branch:** if the type is `Boot`, the method uses `_isReenumerated` to avoid repeating the operation, sets the guard, invokes `ReenumerateDevice:` (selector reference 0x7028), and clears the guard again if that call reports failure.
 7. **Normal/non-Boot branch:** obtains `fUserClient` (ConfigurationService field offset 0x0c), then invokes `Connect::` (selector reference 0x7024) with the service-class string `RayUserClientDevice`. If connection succeeds, it invokes two methods on `fPreferences` (field offset 0x08), passing the user-client object to the second call.
 
-The executable string table identifies the preference selector names `LoadPreferences` and `SetPreferences:` (strings at file offsets 0x4208 and 0x41f8). The current captured output does not conclusively map the two message-reference addresses 0x7020 and 0x701c to those two strings, so their exact order-to-selector mapping should be confirmed from a fresh `otool -s __OBJC __message_refs` dump before being recorded as certain. The call order in the method body is nevertheless clear: first a no-explicit-argument preference method, then a preference method passed `fUserClient`.
+The exact preference selector mapping was already established by the 17 December Objective-C message-reference capture and is recorded in `research/original-mbox2-boot-configuration-reenumeration-2026-12-17.md`:
+
+- `0x7020` → `LoadPreferences`
+- `0x701c` → `SetPreferences:`
+
+The 18 December draft initially missed that earlier result. No new dump is required. The call order in `DeviceAdded:` agrees with the mapping: first `LoadPreferences` with no explicit argument, then `SetPreferences:` with `fUserClient`.
 
 **Important:** this normal branch is a connection-and-preferences path. The current evidence does not show that `DeviceAdded:` directly calls `Open`, `SendMessage:`, `SetProperty`, `GetData`, or `SetData` after connecting.
 
@@ -117,7 +122,7 @@ These wrapper implementations are known, but their call sites, exact arguments a
 
 ### Not yet proven
 
-- Exact selector-name mapping for message references 0x7020 and 0x701c (the preference calls).
+- Preference selector mapping 0x7020 = `LoadPreferences` and 0x701c = `SetPreferences:` is already confirmed in the 17 December note; do not repeat this extraction.
 - Exact selector-name mapping for 0x705c, 0x703c, 0x7038 and 0x7060 in `ConfigurationService::ReenumerateDevice:`.
 - Whether the Boot branch actually reaches `RayBootDriver::SendReenumerateMessage`.
 - Whether `RayBootDriver` is created by the unresolved object factory call, and what its lifecycle is.
@@ -131,10 +136,10 @@ The following sequence is deliberately static-first. It avoids repeating USB enu
 
 ### Phase A — Finish Objective-C selector resolution
 
-1. Capture `otool -s __OBJC __message_refs` from the Mavericks Mbox2CS binary.
-2. Decode the message references 0x705c, 0x703c, 0x7038, 0x7060, 0x7020 and 0x701c against the C-string selector table.
-3. Record the exact selectors and receiver objects for both the Boot and normal branches.
-4. Update this note with exact mappings and evidence excerpts.
+1. Reuse the 18 December `__OBJC,__message_refs` and `__TEXT,__cstring` output already captured in the conversation; do not regenerate full disassembly or metadata.
+2. Decode only the still-unresolved Boot-branch references 0x705c, 0x703c, 0x7038 and 0x7060, checking both the message-reference words and the corresponding selector strings.
+3. Keep the already-confirmed normal-branch mappings (0x7020 = `LoadPreferences`; 0x701c = `SetPreferences:`) closed unless contradictory raw evidence is found.
+4. Record the exact receiver classes and argument relationships, and explicitly flag any mapping that cannot be established from the archived output.
 
 **Exit criterion:** all selectors used by `DeviceAdded:` and `ConfigurationService::ReenumerateDevice:` are named and their receiver/argument relationships are documented.
 
