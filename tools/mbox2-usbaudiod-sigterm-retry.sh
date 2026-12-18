@@ -94,7 +94,7 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
     sub(/ <class.*/, "", name)
     node[indent]=name
     path=""
-    for (d in node) path=path "/" node[d]
+    for (d=1; d<=indent; d++) if (d in node) path=path "/" node[d]
     record=$0
     record_path=path
     record_class=""
