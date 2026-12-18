@@ -47,8 +47,27 @@ OUT="$HOME/Library/Logs/Mbox2-usbaudiod-handover/bounded-$(/bin/date '+%Y%m%d-%H
 mkdir -p "$OUT"
 CLAIMANT="$OUT/mbox2-usbaudiod-interface-claim"
 clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundation "$SOURCE" -o "$CLAIMANT" >"$OUT/build.log" 2>&1 || { cat "$OUT/build.log" >&2; echo "Build failed; no service action taken." >&2; exit 2; }
-if ! /usr/sbin/system_profiler SPUSBDataType 2>/dev/null | /usr/bin/grep -qi -A 12 'Mbox 2'; then
-  echo "Mbox 2 not positively identified; no service action taken." >&2; exit 2
+# Match all three identity fields inside the same IOUSBHostDevice registry
+# entry. system_profiler is not reliable for this device on this macOS build.
+if ! /usr/sbin/ioreg -p IOUSB -l -w0 2>/dev/null | /usr/bin/awk '
+  /<class IOUSBHostDevice,/ {
+    if (block != "" &&
+        index(block, "\"idVendor\" = 3514") &&
+        index(block, "\"idProduct\" = 12288") &&
+        index(block, "\"USB Product Name\" = \"Mbox 2\"")) found = 1
+    block = $0
+    next
+  }
+  { block = block "\\n" $0 }
+  END {
+    if (block != "" &&
+        index(block, "\"idVendor\" = 3514") &&
+        index(block, "\"idProduct\" = 12288") &&
+        index(block, "\"USB Product Name\" = \"Mbox 2\"")) found = 1
+    exit(found ? 0 : 1)
+  }
+'; then
+  echo "Standard Mbox 2 USB identity (0x0DBA:0x3000) not positively identified; no service action taken." >&2; exit 2
 fi
 /usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-before.txt" 2>&1
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-before.txt"
