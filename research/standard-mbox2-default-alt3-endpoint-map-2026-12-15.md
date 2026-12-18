@@ -84,7 +84,7 @@ The decoded original `kAltInfo` metadata confirms the default active classes:
 - interface 4 alt 3: `InterfaceType=3` → `AdaptiveRead`, `EndianType=0`;
 - interface 5 alt 3: `InterfaceType=3` → `AdaptiveRead`, `EndianType=0`.
 
-`EndianType=0` remains a raw table value; its byte-order meaning has not been established. This class mapping is consistent with the descriptor's asynchronous playback and synchronous capture split.
+`EndianType=0` is now confirmed as big-endian: `CreateAudioInterface()` passes it into `InitStruct`, the base interface copies it to object offset `0x90`, and both active converters choose BE for zero and LE for one. Thus the default alt-3 capture and playback wire format is S24_3BE. This class mapping is consistent with the descriptor's asynchronous playback and synchronous capture split.
 
 The authoritative C++ profile in `protocol/include/mbox2/engine_boot_sequence.hpp` now records the synchronization type, raw usage type, interval, refresh, synchronization address, advertised PCM sample width, and original per-interface implementation mapping. Tests assert these facts. The separate raw table bytes for all 12 `kAltInfo` records are still not archived in this PR branch, so this does not claim every field of every record has been decoded.
 
