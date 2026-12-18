@@ -87,3 +87,27 @@ The decoded original `kAltInfo` metadata confirms the default active classes:
 `EndianType=0` remains a raw table value; its byte-order meaning has not been established. This class mapping is consistent with the descriptor's asynchronous playback and synchronous capture split.
 
 The authoritative C++ profile in `protocol/include/mbox2/engine_boot_sequence.hpp` now records the synchronization type, raw usage type, interval, refresh, synchronization address, advertised PCM sample width, and original per-interface implementation mapping. Tests assert these facts. The separate raw table bytes for all 12 `kAltInfo` records are still not archived in this PR branch, so this does not claim every field of every record has been decoded.
+
+
+## 18 December 2026 — explicit feedback format and refresh cadence
+
+The descriptor link and the USB Audio Class 1.0 specification now establish the standards-based interpretation of the playback synchronization path:
+
+- Playback data endpoint `0x03 OUT` is asynchronous and its standard endpoint descriptor has `bSynchAddress=0x83`.
+- Endpoint `0x83 IN` is an isochronous endpoint with synchronization type **No Synchronization**, on the same interface as the playback OUT endpoint. This is the USB Audio Class explicit-feedback arrangement.
+- The feedback endpoint's maximum packet size is 3 bytes, matching Apple's full-speed explicit-feedback requirement.
+- Its `bRefresh=2` means the feedback value is refreshed every (2^2=4) ms.
+- USB Audio Class 1.0 defines the full-speed feedback value as a 3-byte 10.14 fixed-point value representing the average number of audio sample frames per 1 ms USB frame.
+- At the nominal 48 kHz rate, that value is (48 	imes 2^{14}=786432=0x0C0000). This is the nominal reference value, not a value measured from the device.
+
+The original driver has a distinct `AsyncFeedback` class, a feedback pipe retained by `AsyncWrite`, and `FeedbackData` passed into its four-frame playback-list initializer. The four-frame submission length coincides with the descriptor's four-millisecond feedback refresh interval. That is a strong design correlation, but the original callback/packet parser still needs direct disassembly before we assert the exact update scheduling or byte decoder.
+
+The original static research identifies `ProcessFeedbackData()` at `0xd1ae` and `CheckForSampleRateChange()` at `0xd206` as fixed-point feedback processing and stability/debounce logic. Their exact shifts, units, accepted range and update behaviour remain unresolved.
+
+MboxDIY does not submit reads on `0x83`; it emits a fixed 48-sample-per-frame playback cadence. That is not a substitute for the original `AsyncWrite` + `AsyncFeedback` path.
+
+Sources:
+- [USB Audio Class 1.0, section 3.7.2.2](https://www.usb.org/sites/default/files/audio10.pdf): three-byte 10.14 feedback, association through `bSynchAddress`, and `bRefresh` exponent.
+- [Apple TN3190 — USB audio device design considerations](https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations): full-speed explicit-feedback payload is three bytes; no-synchronization is used for explicit feedback endpoints.
+
+The C++ default profile now records the explicit-feedback payload size, 10.14 representation, four-millisecond refresh interval and nominal 48 kHz reference value. It does not yet implement the feedback decoder.
