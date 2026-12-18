@@ -929,11 +929,23 @@ also inspects the generated source for the default-off guard, single READY
 request, one-shot interface attempts, and absence of configuration reset,
 unbounded wait, seize and service termination.
 
-GitHub Actions push run [#15](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234407489)
-was queued after the implementation commits. Its result must be checked before
-calling the derived source build-validated. The user has already successfully
-built the original upstream source locally; that earlier result does not
-validate this new derived variant.
+GitHub Actions run [#22 — MboxDIY fail-closed diagnostic source validation](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234662169)
+completed successfully on macOS 26 Apple Silicon:
+
+- All 15 offline source-contract tests passed, including the generated
+  fail-closed variant checks.
+- The original upstream HAL bundle and derived safe diagnostic HAL bundle both
+  compiled for arm64.
+- The derived bundle's ad-hoc signature verified successfully.
+- The obsolete usbaudiod registry-wait helper was removed from the derived
+  source; the final build log contains no compiler warnings.
+- The three existing HAL test utilities also compiled successfully.
+- Artifact: [mboxdiy-build-only-macos-26-arm64](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50234662169/artifacts/17198868405),
+  SHA-256 `3f71f0df69304264ee1f1647955818f7a5c1beb45e3998d66aed29abe8f8edd3`,
+  expires 1 January 2027.
+
+This validates source transformation and arm64 compilation only. Neither
+bundle was installed or loaded, and no USB hardware was accessed.
 
 **No hardware operation has been performed or authorised.** The Mbox does not
 need to be connected for this source transformation, tests or compilation.
@@ -943,13 +955,11 @@ reviewed and explicitly approved.
 
 ### Remaining implementation questions
 
-1. Check CI for Python transformation, source-contract and arm64 compile
-   failures; fix those before asking the user to run another local build.
-2. Review the generated C source and confirm the default-off guard is compiled
-   into the produced bundle, not merely present in the source.
-3. Assess whether a separate user-space USB process plus shared-memory HAL is
+1. Inspect the generated source/artifact once more for provenance and bundle
+   metadata before asking the user to build locally.
+2. Assess whether a separate user-space USB process plus shared-memory HAL is
    preferable to the upstream direct-USB-in-coreaudiod design. The present
    diagnostic variant is a guarded reference, not the target architecture.
-4. Preserve the full project requirements: 4-channel capture (including
+3. Preserve the full project requirements: 4-channel capture (including
    S/PDIF) and 2-channel playback, 24-bit capture, no SIP changes, no seize,
    no `usbaudiod` eviction, and no DriverKit/dext dependency.
