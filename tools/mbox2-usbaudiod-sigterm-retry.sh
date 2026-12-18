@@ -41,9 +41,9 @@ if [[ "$MODE" == "--watchdog" ]]; then
   exit 0
 fi
 
-if [[ "$MODE" != "--run" ]]; then
-  echo "Usage: $0 --run"
-  echo "Offline preparation is safe; --run performs one explicitly confirmed live SIGTERM test."
+if [[ "$MODE" != "--run" && "$MODE" != "--preflight-only" ]]; then
+  echo "Usage: $0 --preflight-only | --run"
+  echo "--preflight-only performs read-only device/ownership checks; --run performs one explicitly confirmed live SIGTERM test."
   exit 0
 fi
 [[ "$(/usr/bin/uname -s)" == Darwin ]] || { echo "Requires macOS." >&2; exit 2; }
@@ -119,6 +119,13 @@ clang++ -std=c++17 -Wall -Wextra -Werror -framework IOKit -framework CoreFoundat
 }
 OLD_PID="$(service_pid)"
 printf '%s\n' "$OLD_PID" >"$OUT/usbaudiod-pid-before.txt"
+
+if [[ "$MODE" == "--preflight-only" ]]; then
+  echo "PREFLIGHT_OK — standard Mbox 2 identified; interfaces 2 and 4 both report usbaudiod ownership; launchd job and single daemon PID verified."
+  echo "Evidence saved: $OUT"
+  echo "No signal, claimant, sudo, USB request, interface open, or device change was performed."
+  exit 0
+fi
 
 cat <<'WARNING'
 WARNING — LIVE APPLE USB AUDIO DAEMON RESTART
