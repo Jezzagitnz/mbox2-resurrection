@@ -64,7 +64,11 @@ struct Context {
   IOUSBDeviceInterface100 **device=nullptr;
   IOUSBInterfaceInterface500 **interface2=nullptr;
   IOUSBInterfaceInterface500 **interface4=nullptr;
+  bool interface2Open=false;
+  bool interface4Open=false;
   void reset() {
+    if(interface2&&interface2Open){(*interface2)->USBInterfaceClose(interface2);interface2Open=false;}
+    if(interface4&&interface4Open){(*interface4)->USBInterfaceClose(interface4);interface4Open=false;}
     if(interface2){(*interface2)->Release(interface2);interface2=nullptr;}
     if(interface4){(*interface4)->Release(interface4);interface4=nullptr;}
     if(device){(*device)->USBDeviceClose(device);(*device)->Release(device);device=nullptr;}
@@ -117,13 +121,16 @@ bool initialise(Context &ctx,const std::string &logPath) {
   append(logPath,"device opened once; interface services 2 and 4 resolved");
   return true;
 }
-bool attempt(IOUSBInterfaceInterface500 **iface,int numberValue,const std::string &logPath) {
+int attempt(IOUSBInterfaceInterface500 **iface,bool &isOpen,int numberValue,const std::string &logPath) {
   IOReturn opened=(*iface)->USBInterfaceOpen(iface);
   append(logPath,"interface "+std::to_string(numberValue)+" USBInterfaceOpen="+std::to_string((unsigned)opened));
-  if(opened!=kIOReturnSuccess)return false;
+  if(opened!=kIOReturnSuccess)return 0;
+  isOpen=true;
   IOReturn closed=(*iface)->USBInterfaceClose(iface);
   append(logPath,"interface "+std::to_string(numberValue)+" close="+std::to_string((unsigned)closed));
-  return true;
+  if(closed!=kIOReturnSuccess)return -1;
+  isOpen=false;
+  return 1;
 }
 }
 int main(int argc,char **argv) {
@@ -149,8 +156,12 @@ int main(int argc,char **argv) {
   }
   const auto warmDeadline=Clock::now()+std::chrono::seconds(3);
   while(Clock::now()<warmDeadline) {
-    attempt(ctx.interface2,2,logPath);
-    attempt(ctx.interface4,4,logPath);
+    if(attempt(ctx.interface2,ctx.interface2Open,2,logPath)<0 ||
+       attempt(ctx.interface4,ctx.interface4Open,4,logPath)<0) {
+      atomicWrite(out+"/CLAIM_RESULT","INTERFACE_CLOSE_FAILED");
+      append(logPath,"close failure during warm-up; aborting before signal");
+      return 7;
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
   atomicWrite(out+"/CLAIMANT_READY","ready");
@@ -167,8 +178,16 @@ int main(int argc,char **argv) {
   const auto signalStart=Clock::now();
   const auto deadline=signalStart+std::chrono::seconds(seconds);
   while(Clock::now()<deadline) {
-    if(!seen2)seen2=attempt(ctx.interface2,2,logPath);
-    if(!seen4)seen4=attempt(ctx.interface4,4,logPath);
+    if(!seen2) {
+      const int result=attempt(ctx.interface2,ctx.interface2Open,2,logPath);
+      if(result<0){atomicWrite(out+"/CLAIM_RESULT","INTERFACE_CLOSE_FAILED");return 7;}
+      if(result>0)seen2=true;
+    }
+    if(!seen4) {
+      const int result=attempt(ctx.interface4,ctx.interface4Open,4,logPath);
+      if(result<0){atomicWrite(out+"/CLAIM_RESULT","INTERFACE_CLOSE_FAILED");return 7;}
+      if(result>0)seen4=true;
+    }
     if(seen2&&seen4) {
       atomicWrite(out+"/CLAIM_RESULT","BOTH_INTERFACES_OPENED");
       append(logPath,"both interfaces opened successfully after signal at "+std::to_string(elapsed(signalStart))+"ms");
