@@ -24,7 +24,7 @@ int main() {
 
     const auto a = makeFrame(10, 0x10);
     const auto b = makeFrame(11, 0x20);
-    const auto c = makeFrame(14, 0x30);
+    const auto c = makeFrame(12, 0x30);
     assert(Mbox2Playback24Write(&region, slots, &a, 11) == MBOX2_PLAYBACK24_OK);
     assert(Mbox2Playback24Write(&region, slots, &b, 11) == MBOX2_PLAYBACK24_OK);
     assert(Mbox2Playback24Write(&region, slots, &c, 11) == MBOX2_PLAYBACK24_OK);
@@ -33,9 +33,9 @@ int main() {
     assert(std::memcmp(out.bytes, a.bytes, sizeof(a.bytes)) == 0);
     assert(Mbox2Playback24Read(&region, slots, 11, 11, &out) == MBOX2_PLAYBACK24_OK);
     assert(std::memcmp(out.bytes, b.bytes, sizeof(b.bytes)) == 0);
-    assert(Mbox2Playback24Read(&region, slots, 14, 11, &out) == MBOX2_PLAYBACK24_OK);
+    assert(Mbox2Playback24Read(&region, slots, 12, 11, &out) == MBOX2_PLAYBACK24_OK);
     assert(std::memcmp(out.bytes, c.bytes, sizeof(c.bytes)) == 0);
-    assert(Mbox2Playback24Read(&region, slots, 12, 11, &out) == MBOX2_PLAYBACK24_MISSING);
+    assert(Mbox2Playback24Read(&region, slots, 13, 11, &out) == MBOX2_PLAYBACK24_MISSING);
 
     // Same sample time may be replaced by the serialized writer.
     const auto replacement = makeFrame(10, 0x40);
