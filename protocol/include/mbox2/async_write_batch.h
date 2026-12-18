@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#define MBOX2_ASYNC_WRITE_MAX_PACKET_BYTES 296
+#define MBOX2_ASYNC_WRITE_MAX_PACKET_BYTES 294
 #define MBOX2_ASYNC_WRITE_MAX_SAMPLE_FRAMES_PER_USB_FRAME 49
 
 typedef struct Mbox2AsyncWritePacket {
