@@ -152,7 +152,7 @@ public:
         }
 
         const std::uint32_t q16 = Mbox2Feedback10_14ToQ16(bytes);
-        if (!Mbox2FeedbackQ16IsSupportedRate(q16)) {
+        if (!Mbox2FeedbackQ16IsPlausibleRate(q16)) {
             ++state_.invalidFeedbackPackets;
             return;
         }
