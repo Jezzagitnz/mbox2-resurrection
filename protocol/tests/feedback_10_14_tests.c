@@ -48,6 +48,11 @@ int main(void) {
     assert(sample_frames == 456);
     assert(!Mbox2FeedbackNextSampleFrames(q16_48k, 0, &sample_frames));
     assert(!Mbox2FeedbackNextSampleFrames(q16_48k, &accumulator, 0));
+    assert(Mbox2Feedback10_14ToQ16(0) == 0);
+    accumulator = MBOX2_FEEDBACK_Q16_ONE;
+    assert(!Mbox2FeedbackNextSampleFrames(
+        q16_48k, &accumulator, &sample_frames));
+    assert(accumulator == MBOX2_FEEDBACK_Q16_ONE);
 
     Mbox2AsyncWriteFramePlan plan[MBOX2_ASYNC_WRITE_FRAMES_PER_LIST] = {{0, 0}};
     accumulator = 0;
