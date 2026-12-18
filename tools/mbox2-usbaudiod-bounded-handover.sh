@@ -122,8 +122,6 @@ grep -q 'state = running' "$OUT/launchd-after.txt" || {
   echo "RECOVERY_FAILURE: launchd does not report usbaudiod running." | tee "$OUT/RESULT.txt"
   exit 4
 }
-/usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-after.txt" 2>&1
-/bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-after.txt"
 wait "$CLAIM_PID" || true
 /usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 >"$OUT/ownership-after.txt" 2>&1
 /bin/ps -axo pid,ppid,state,comm,args >"$OUT/processes-after.txt"
