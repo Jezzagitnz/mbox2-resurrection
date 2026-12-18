@@ -16,11 +16,11 @@ if [[ "$MODE" == "--watchdog" ]]; then
     [[ -f "$OUT/RESTORED" ]] && exit 0
     if ! /bin/kill -0 "$PARENT" 2>/dev/null || [[ "$tick" -eq 30 ]]; then
       if ! service_loaded; then /bin/launchctl bootstrap system "$PLIST" >>"$OUT/watchdog-recovery.log" 2>&1 || true; fi
+      /bin/launchctl kickstart system/com.apple.usbaudiod >>"$OUT/watchdog-recovery.log" 2>&1 || true
       for _ in $(/usr/bin/seq 1 10); do
         [[ -n "$(service_pid)" ]] && { echo WATCHDOG_RESTORED >"$OUT/RESTORED"; exit 0; }
         /bin/sleep 1
       done
-      if ! service_loaded; then /bin/launchctl bootstrap system "$PLIST" >>"$OUT/watchdog-recovery.log" 2>&1 || true; fi
       exit 1
     fi
     /bin/sleep 1
@@ -69,6 +69,7 @@ restore_service() {
   [[ "$RESTORED" -eq 0 ]] || return
   log "Restoring launchd service..."
   if ! service_loaded; then sudo -n /bin/launchctl bootstrap system "$PLIST" >>"$OUT/bootstrap.log" 2>&1 || true; fi
+  sudo -n /bin/launchctl kickstart system/com.apple.usbaudiod >>"$OUT/bootstrap.log" 2>&1 || true
   for _ in $(/usr/bin/seq 1 12); do
     if [[ -n "$(service_pid)" ]]; then
       RESTORED=1; : >"$OUT/RESTORED"
