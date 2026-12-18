@@ -60,14 +60,28 @@ static std::map<std::string,USB> usbSnapshot() {
         io_registry_entry_t e;
         while((e=IOIteratorNext(it))) {
             USB u; u.id=registryID(e); u.klass=cls;
-            u.name=propString(e,CFSTR("USB Product Name"));
+            // Interface services do not always duplicate the parent device's
+            // VID/PID/product properties. Walk upward read-only to find them.
+            io_registry_entry_t ancestor=e;
+            IOObjectRetain(ancestor);
+            for(int depth=0; depth<8 && ancestor; ++depth) {
+                if(u.vid<0) u.vid=propNumber(ancestor,CFSTR("idVendor"));
+                if(u.pid<0) u.pid=propNumber(ancestor,CFSTR("idProduct"));
+                if(u.rev<0) u.rev=propNumber(ancestor,CFSTR("bcdDevice"));
+                if(u.loc<0) u.loc=propNumber(ancestor,CFSTR("locationID"));
+                if(u.address<0) u.address=propNumber(ancestor,CFSTR("USB Address"));
+                if(u.name.empty()) u.name=propString(ancestor,CFSTR("USB Product Name"));
+                if(u.serial.empty()) u.serial=propString(ancestor,CFSTR("USB Serial Number"));
+                if(u.vid>=0 && u.pid>=0 && !u.name.empty()) break;
+                io_registry_entry_t parent=IO_OBJECT_NULL;
+                if(IORegistryEntryGetParentEntry(ancestor,kIOServicePlane,&parent)!=KERN_SUCCESS) break;
+                IOObjectRelease(ancestor); ancestor=parent;
+            }
+            if(ancestor) IOObjectRelease(ancestor);
             if(u.name.empty()) u.name=propString(e,CFSTR("IOName"));
-            u.serial=propString(e,CFSTR("USB Serial Number"));
-            u.vid=propNumber(e,CFSTR("idVendor")); u.pid=propNumber(e,CFSTR("idProduct"));
-            u.rev=propNumber(e,CFSTR("bcdDevice")); u.loc=propNumber(e,CFSTR("locationID"));
-            u.address=propNumber(e,CFSTR("USB Address"));
             u.iface=propNumber(e,CFSTR("bInterfaceNumber")); u.alt=propNumber(e,CFSTR("bAlternateSetting"));
-            out[u.id]=u; IOObjectRelease(e);
+            if(u.vid==0x0dba && u.pid==0x3000) out[u.id]=u;
+            IOObjectRelease(e);
         }
         IOObjectRelease(it);
     }
