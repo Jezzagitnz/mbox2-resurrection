@@ -238,6 +238,14 @@ inline constexpr ExplicitFeedbackProfile kDefaultAlt3Feedback{
     SampleEndianType::littleEndian, 0x000C0000, 0x00300000
 };
 
+/* AsyncFeedback::Start computes 0x100 / GetFeedbackFrequency(). The getter
+ * reads the endpoint bRefresh value (2 here), yielding 128 observations.
+ * This is separate from the 25-entry isochronous feedback request pool.
+ */
+inline constexpr std::uint16_t kDefaultAlt3FeedbackStabilityWindowCallbacks =
+    static_cast<std::uint16_t>(
+        0x100 / kDefaultAlt3Feedback.refreshExponent);
+
 inline constexpr std::uint8_t kAsyncWriteFramesPerFrameList = 4;
 
 inline constexpr std::uint32_t kDefaultSampleRate = 48'000;
