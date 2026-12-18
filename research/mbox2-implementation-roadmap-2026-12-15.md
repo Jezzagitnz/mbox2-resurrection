@@ -614,3 +614,30 @@ The existing `tools/collect_original_driver_static.sh` is specifically a collect
 The raw 646-byte configuration descriptor is also not in the GitHub tree. Its parsed summary is present, but the descriptor's endpoint synchronization/usage bits and complete AudioControl entity graph cannot be independently re-audited from the repository. This is a separate modern Core Audio compatibility blocker; do not ask for a repeat capture because the original raw file is believed to remain on the development Mac.
 
 **Remote-only work that remains useful:** review the normal user-client call graph notes for internal consistency; identify public source for the Linux quirk and Apple USB Audio constraints; check that the current source and roadmap do not contradict the agreed no-seize/no-reset/no-dext architecture; and prepare a single narrow, read-only Mavericks extraction request for when that host is available. Do not invent new hardware tests to fill a static evidence gap.
+
+
+## 3.9 Ready-state trigger — Linux source cross-check (18 December 2026)
+
+A primary-source review of the original Linux Mbox 2 support patch (Damien Zammit, merged for Linux 3.8; commit `cb99864d40e46dea9c2aa3eaa97517b776f91024`) sharpens the remaining question.
+
+### What the Linux implementation actually does
+
+- It first checks that the currently enumerated configuration descriptor has `wTotalLength == 646`. This is a boot-stage signature/check, not a firmware payload.
+- It then issues an **IN** vendor/device control request: `bmRequestType=0xC0`, `bRequest=0x85`, `wValue=1`, `wIndex=0`, `wLength=18`. It waits 500 ms between polls and checks the first returned byte.
+- The first byte `0x01` means `MBOX2_BOOT_LOADING`; `0x02` means `MBOX2_BOOT_READY`.
+- On ready, Linux rereads the device descriptor, resets the USB configuration, then performs a separate three-request 48 kHz setup sequence. Those later operations occur **after** ready and must not be mistaken for the ready trigger.
+- The patch contains no host-to-device firmware image transfer in this boot routine. Its own comment describes the device as loading firmware onboard, while the host waits for initialisation.
+
+### Consequence for the investigation
+
+The best-supported model is now that the firmware is onboard and the host observes a device-side transition from loading to ready. However, the available Linux source does **not** establish what starts or advances that internal loading process. The `C0/85` IN request may be a pure status read or may have a device-specific side effect; source code alone cannot decide that. Do not call it a proven trigger.
+
+This also explains why the 646-byte configuration descriptor matters: Linux uses its total length to recognise the pre-ready/boot-stage descriptor layout before polling. The 646 bytes are not evidence of a 646-byte firmware download.
+
+### Exact unresolved question
+
+Trace the original device-side/driver-side path that makes the boot-stage device progress to `0x02`, and determine whether the transition is automatic after USB power/enumeration, initiated by a specific host request, or caused by a boot-driver lifecycle event. Prioritise the original `RayUserClientDevice` kernel implementation and the original boot-stage request handling. Keep the Mac `C0/85` tuple (`wIndex=1, wLength=1`) distinct from Linux's tuple (`wIndex=0, wLength=18`).
+
+**Safety boundary:** no new USB operation is authorised by this finding. The previous modern-Mac request ended in `kIOReturnNoDevice` and must not be repeated. This section is static research only; the Mbox does not need to be connected.
+
+**Primary references:** Linux Mbox 2 support patch, commit `cb99864d40e46dea9c2aa3eaa97517b776f91024`; current upstream implementation in `sound/usb/quirks.c`. The original patch author explicitly described the work as trial-and-error because no device specifications were available.
