@@ -199,7 +199,8 @@ Mbox2PackedPlaybackRingReadBatch(
     uint64_t expected_generation,
     Mbox2PackedPlaybackFrame *output,
     uint32_t *missing_frames) {
-    if (!state || !slots || (!output && frame_count) || !missing_frames) {
+    if (!state || !slots || (!output && frame_count) || !missing_frames ||
+        !Mbox2PackedPlaybackRingCapacityIsValid(state->capacity_frames)) {
         return MBOX2_PACKED_PLAYBACK_RING_INVALID;
     }
     if (frame_count > UINT64_MAX - first_sample_time) {
