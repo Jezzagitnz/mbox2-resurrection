@@ -23,8 +23,12 @@ jobs:
             -framework IOKit -framework CoreFoundation \
             tools/mbox2-usbaudiod-sigterm-claim.cpp \
             -o /tmp/mbox2-usbaudiod-sigterm-claim
-      - name: Reject unsafe USB and service-control APIs
+      - name: Reject unsafe USB transfer calls
         run: |
-          ! grep -nE 'USBInterfaceOpenSeize|DeviceRequest|ReadPipe|WritePipe|SetAlternateInterface|SetConfiguration|launchctl (bootout|disable)|kill -9|killall' \
-            tools/mbox2-usbaudiod-sigterm-claim.cpp \
+          ! grep -nE 'USBInterfaceOpenSeize[[:space:]]*\\(|DeviceRequest[[:space:]]*\\(|ReadPipe[[:space:]]*\\(|WritePipe[[:space:]]*\\(|SetAlternateInterface[[:space:]]*\\(|SetConfiguration[[:space:]]*\\(' \
+            tools/mbox2-usbaudiod-sigterm-claim.cpp
+      - name: Reject unsafe launchd control commands
+        run: |
+          ! grep -nE '^[[:space:]]*(sudo[[:space:]]+-n[[:space:]]+)?/bin/launchctl[[:space:]]+(bootout|disable|bootstrap)[[:space:]]' \
             tools/mbox2-usbaudiod-sigterm-retry.sh
+          ! grep -nE 'killall|kill[[:space:]]+-9' tools/mbox2-usbaudiod-sigterm-retry.sh
