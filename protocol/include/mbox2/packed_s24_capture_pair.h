@@ -9,6 +9,12 @@
  *
  * This is not the float32 transport ABI. It keeps USB capture bytes packed
  * until a later, separately chosen HAL/shared-memory boundary.
+ *
+ * A short/missing USB packet should be expanded to the expected sample-frame
+ * count with zero samples before Push, matching original AdaptiveRead's
+ * zero-fill-and-report-underrun behaviour. If Push returns FULL, stop both
+ * capture producers and restart them under a new generation; do not continue
+ * the same generation and silently compress the sample timeline.
  */
 
 #include <stdbool.h>
