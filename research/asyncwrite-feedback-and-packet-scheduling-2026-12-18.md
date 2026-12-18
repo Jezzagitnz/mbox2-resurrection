@@ -63,7 +63,7 @@ The output sample format is stereo packed S24_3BE, so bytes per sample frame are
 - 44 sample frames → 264 bytes;
 - 45 sample frames → 270 bytes.
 
-The descriptor maximum of 296 bytes is capacity, not a fixed request size.
+The descriptor maximum of 296 bytes is capacity, not a fixed request size. It can carry 49 stereo S24 sample frames (294 bytes), so a small positive clock deviation above nominal 48.0 frames/ms must not be rejected merely because it occasionally schedules 49 frames.
 
 `AsyncWrite::CheckForCompletedFrames()` at `0xe3ca` advances the frame-list index through a 400-frame circular list and triggers another `UsbFrameListSubmit()` on each four-frame boundary. The four-frame playback batch is consistent with, but not proof of a direct lockstep relationship to, the feedback endpoint's four-millisecond refresh.
 
@@ -85,12 +85,15 @@ MboxDIY's alt-2 playback composer always emits 48 stereo sample frames (288 byte
 ## Implementation groundwork
 
 The branch now contains:
-- `protocol/include/mbox2/feedback_10_14.h`: three-byte little-endian 10.14 to Q16 decoder, supported-rate check, fractional sample-frame accumulator and transactional four-frame AsyncWrite packet planner;
-- `protocol/tests/feedback_10_14_tests.c`: nominal 48 kHz and fractional 44.1 kHz packet-pacing tests, four-frame request-byte checks and invalid-plan rollback;
-- CMake registration for the new C11 test;
+- `protocol/include/mbox2/feedback_10_14.h`: three-byte little-endian 10.14 to Q16 decoder, broad plausibility bounds around the descriptor's 8–48 kHz range, fractional sample-frame accumulator and transactional four-frame packet planner. The upper bound is 48.5 sample frames/ms; the endpoint's 296-byte maximum is the final per-packet guard.
+- `protocol/include/mbox2/packed_s24_frames.h`: common six-byte stereo and twelve-byte four-channel packed frame types.
+- `protocol/include/mbox2/packed_s24_playback_ring.h`: absolute-sample-time packed S24_3BE playback ring, with per-slot sequence/sample-time tags, stale-write rejection and zero-fill on missing samples.
+- `protocol/include/mbox2/async_write_batch.h`: integrated host-independent composer that turns feedback plus four consecutive playback-ring ranges into four packed-24 USB frame buffers. It commits the fractional accumulator and sample time only after all four packets have been composed successfully.
+- `protocol/tests/feedback_10_14_tests.c`, `packed_s24_playback_ring_tests.c` and `async_write_batch_tests.c`: nominal 48 kHz, fractional 44.1 kHz, 48.5-frame/ms clock drift, 49-frame/294-byte packets, missing-sample silence, stale generation, stale sample-time and transactional rollback tests.
+- CMake registration for the C11 tests;
 - `engine_boot_sequence.hpp` metadata for the one-millisecond poll, 25 feedback slots, four-millisecond refresh, 10.14 wire format and 10.16 scheduler value, plus four-frame AsyncWrite batches.
 
-The C11 feedback/packet-planner test compiled with `-Wall -Wextra -Werror` and passed. It is a standalone helper; it is not yet wired into a USB transfer engine or the original rate-change debounce callback.
+The C11 feedback, packed playback-ring and integrated AsyncWrite-composer tests compiled with `-Wall -Wextra -Werror` and passed. This is now a complete host-independent playback packet-composition path, but it is not yet submitted through a USB isochronous transfer API and does not yet implement the original 248-count feedback rate-change callback.
 
 ## Disassembly references
 
