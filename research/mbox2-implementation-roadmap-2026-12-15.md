@@ -505,7 +505,7 @@ Only after real Core Audio I/O is complete:
 
 ## 6. Next session — exact starting point, not a fresh investigation
 
-The next session must begin with **Phase 1: finish the Mbox2CS static call graph**. No Mbox hardware is required. This is read-only analysis of the existing Mavericks executable and saved disassembly.
+The next session must begin with **Phase C: identify and trace the normal `RayUserClientDevice` kernel user-client implementation**. Phases A and B of the Mbox2CS Boot-path investigation are now complete from the 18 December selector-reference capture. No Mbox hardware is required. This is read-only analysis of the existing Mavericks evidence and archived installer.
 
 ### Already available on Mavericks
 
@@ -524,8 +524,8 @@ The next session must begin with **Phase 1: finish the Mbox2CS static call graph
 ### First analytical tasks
 
 1. Treat the normal-branch selector mappings as complete: `0x7020 = LoadPreferences` and `0x701c = SetPreferences:` were confirmed in the 17 December note. Do not spend time re-running or re-decoding them.
-2. Use the already captured message-reference/C-string output to resolve only the Boot-branch references at 0x705c, 0x703c, 0x7038 and 0x7060. Do not regenerate the full disassembly or metadata.
-3. Reuse the saved disassembly around 0x2722, 0x2af3, 0x410a and 0x4292 to identify the concrete receiver class and prove or disprove the call chain to `RayBootDriver::SendReenumerateMessage`.
+2. **Completed 18 December:** the Boot-branch references `0x703c` and `0x7038` map to `initWithDeviceEntry:` and `ReenumerateDevice`; the method metadata identifies the receiver as `RayBootDriver`. Reference `0x70bc` maps to `SendReenumerateMessage`.
+3. **Completed 18 December:** the saved disassembly and metadata prove the call chain from `ConfigurationService::ReenumerateDevice:` through `RayBootDriver::ReenumerateDevice` to `SendReenumerateMessage`, which sends `MessageId = 3` to the companion Boot kext. The lifecycle references `0x705c`/`0x7060` play allocation/release roles; their selector text was not separately decoded.
 4. The normal path's service string `RayUserClientDevice` and the separate `RayConfigurableDevice::FindConfigurationDriver` lookup for `IOClass = RayUserClientDevice` are already documented. The remaining question is the owning kernel class/provider and its user-client method implementation—not rediscovering the service string.
 5. Update the 18 December Mbox2CS note and this roadmap only with newly proven call edges. If the existing transcript lacks a required raw word, ask for that narrow output only.
 
@@ -584,3 +584,10 @@ At the end of each session, update this roadmap or the linked evidence note so t
 - [ ] Did any local working-tree state remain untouched?
 
 **Project success is not enumeration, Audio MIDI Setup visibility, an interface-6 open, a compiling project, or a virtual HAL device with no functioning transport.** Success means safe device initialisation, genuine two-way audio, correct Core Audio channels and formats, and finally reliable DAW/LUNA operation.
+
+
+## 10. 18 December continuation — Boot branch closed, normal user-client next
+
+The 18 December targeted Mavericks capture closed the previously open Boot-helper call chain. The Mbox2CS message-reference entries identify `initWithDeviceEntry:` (`0x703c`), `ReenumerateDevice` (`0x7038`), and `SendReenumerateMessage` (`0x70bc`). Objective-C metadata maps them to `RayBootDriver` methods at `0x411b`, `0x410a`, and `0x4292`. The helper sends `MessageId = 3`; the companion Boot kext dispatches that message to the USB-device provider's re-enumeration method. This does not establish firmware transfer, LED control, or normal-mode initialisation.
+
+**Next target — Phase C:** locate the kernel class/personality implementing `RayUserClientDevice` in the original installed kexts and the archived installer. Then map the external-method dispatch table against the already known Mbox2CS wrappers and preference exchange. Do not repeat discovery, descriptor reading, interface-6 basics, or the now-closed Boot selector work. No hardware is needed for this static research.
