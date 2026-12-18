@@ -1,0 +1,3 @@
+[submodule "third_party/mbox2-macos-driver"]
+	path = third_party/mbox2-macos-driver
+	url = https://github.com/simonwjc/mbox2-macos-driver.git

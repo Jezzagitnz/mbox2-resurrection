@@ -805,3 +805,32 @@ This project is not a reason to discard our work. It is a significant new refere
 **Assessment:** treat MboxDIY as the strongest practical external reference found so far, and as evidence that the original full-size Mbox 2 can reportedly be used for stereo duplex Core Audio on modern macOS. Treat “green USB LED solved” as a promising author-reported result, not yet an independently verified or causally explained result. Our next useful work should compare its exact startup ordering and transport/HAL implementation with our existing source and constraints, then, when a computer is available, seek confirmation from the author or an independently reproducible test record. Do not repeat any USB hardware operation during this research checkpoint.
 
 **Sources checked:** repository README.md; MboxDIY.c (especially usb_start, capture/playback asynchronous paths, AudioServerPlugIn properties and IO operations); helper/mboxdiy-helper.c; helper LaunchDaemon plist; install.sh; make_installer.sh; tools/mbox2probe.c; tools/halrec.c; GitHub release v1.1 and commit history. Repository and release: https://github.com/simonwjc/mbox2-macos-driver
+
+
+## 3.13 Complete MboxDIY repository audit and upstream inclusion (18 December 2026)
+
+The entire tracked tree of `simonwjc/mbox2-macos-driver` was reviewed, not only its README. The repository contains 14 tracked files: the 1,165-line `MboxDIY.c` AudioServerPlugIn/USB transport; `Info.plist`; MIT `LICENSE`; README; helper C source and LaunchDaemon plist; install, package-build and uninstall scripts; two diagnostic C tools; `.gitignore`; and two hardware reference images. There are no unit-test directories, CI workflows, committed hardware test logs, WAV samples or independent qualification reports.
+
+The full file-by-file audit, startup/transport analysis, safety review and integration map is recorded in [research/mboxdiy-complete-source-audit-2026-12-18.md](mboxdiy-complete-source-audit-2026-12-18.md).
+
+### Key additional source findings
+
+- The main C file is 1,165 lines and contains both capture and playback despite its stale “Input only” header. It exposes stereo input and output, converts between packed 24-bit USB samples and Float32 HAL buffers, schedules asynchronous isochronous transfers, and tracks clock drift using USB bus frames.
+- Its 48 kHz endpoint SET_CUR calls target 0x85, 0x86 and 0x03, but ignore transfer errors and do not read the rates back. Its READY polling helper also discards the transferred-byte count and the loop does not validate IOReturn/length before reading response byte zero.
+- The HAL object model is fixed at 2-in/2-out, 48 kHz; the device reports alive even when disconnected; the input/output stream active state is shared; and the detached USB thread has no corresponding stop/join lifecycle.
+- `halrec.c` is a useful HAL capture/timestamp diagnostic, but no run results are committed. It checks silence only on channel 1.
+- `mbox2probe.c` is capture-only and includes a `USBInterfaceOpenSeize()` fallback; it is not acceptable to run/adapt under our rules.
+- The root helper explicitly SIGTERMs `usbaudiod`, with a documented temporary dropout for other class-compliant USB audio devices. It must not enter the active product.
+- The installer and uninstaller perform system-wide writes and restart Core Audio; they are references only, not our installer.
+
+### Upstream pin and licence
+
+The complete upstream repository is now pinned as a Git submodule at `third_party/mbox2-macos-driver`, commit `0d34c7b883e0ecb6caa07e8a72902b5866c594e4`. This includes the upstream files and images without altering their contents. The submodule retains its own MIT `LICENSE`, copyright (c) 2026 Simon Clayden.
+
+The project's root licence is GPL-3.0. MIT is compatible with GPL-3.0, so no root licence change is required. Preserve the MIT notice for any copied or adapted portions. The root GPL licence continues to cover our project code; it does not erase the separate upstream notice.
+
+### Integration direction
+
+Keep the upstream source pinned and intact as the reference. Selectively adapt the isochronous transfer, 24-bit conversion, ring-buffer, USB-frame clock and HAL property concepts into our separate user-space USB process plus shared-memory/HAL architecture. Do not import the `usbaudiod` killer, seize fallback, or installer/service lifecycle unchanged.
+
+This audit does not prove the USB LED trigger. MboxDIY continues after a failed READY poll; configuration selection, alternate settings, endpoint-rate requests and streaming all follow. The author-reported LED result remains promising but unverified and not causally isolated. No hardware operation was performed.
