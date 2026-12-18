@@ -118,7 +118,12 @@ for _ in $(/usr/bin/seq 1 100); do
   /bin/kill -0 "$CLAIM_PID" 2>/dev/null || { echo "Claimant exited before ready; no signal sent." >&2; exit 3; }
   /bin/sleep 0.1
 done
-[[ -f "$OUT/CLAIMANT_READY" ]] || { echo "Claimant did not become ready; no signal sent." >&2; exit 3; }
+if [[ ! -f "$OUT/CLAIMANT_READY" ]]; then
+  echo "Claimant did not become ready; stopping it before any daemon signal." >&2
+  /bin/kill "$CLAIM_PID" 2>/dev/null || true
+  wait "$CLAIM_PID" 2>/dev/null || true
+  exit 3
+fi
 
 # Revalidate the exact single PID immediately before the only signal.
 NOW_PID_LIST="$(pid_list)"
