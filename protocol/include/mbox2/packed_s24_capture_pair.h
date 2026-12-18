@@ -70,7 +70,7 @@ Mbox2PackedCapturePairInit(Mbox2PackedCapturePairState *pair,
                            Mbox2PackedCaptureRingState *interface5,
                            uint32_t capacity,
                            uint64_t generation) {
-    if (!pair || !interface4 || !interface5 ||
+    if (!pair || !interface4 || !interface5 || interface4 == interface5 ||
         !Mbox2PackedCaptureCapacityIsValid(capacity)) {
         return false;
     }
@@ -134,7 +134,8 @@ Mbox2PackedCapturePairReadyFrames(
     const Mbox2PackedCaptureRingState *interface5,
     uint64_t expected_generation,
     uint64_t *ready_frames) {
-    if (!pair || !interface4 || !interface5 || !ready_frames ||
+    if (!pair || !interface4 || !interface5 || interface4 == interface5 ||
+        !ready_frames ||
         !Mbox2PackedCaptureCapacityIsValid(pair->capacity_frames)) {
         return MBOX2_PACKED_CAPTURE_INVALID;
     }
@@ -180,6 +181,7 @@ Mbox2PackedCapturePairRead(
     uint32_t frame_count,
     uint64_t expected_generation) {
     if (!pair || !interface4 || !slots4 || !interface5 || !slots5 ||
+        interface4 == interface5 || slots4 == slots5 ||
         (!output && frame_count != 0)) {
         return MBOX2_PACKED_CAPTURE_INVALID;
     }
