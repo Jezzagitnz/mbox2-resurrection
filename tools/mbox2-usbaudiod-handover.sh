@@ -87,10 +87,10 @@ for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27
   CURRENT="$(process_pids)"
   CURRENT_COUNT="$(pid_count "$CURRENT")"
   IOREG_NOW="$(/usr/sbin/ioreg -p IOService -r -c IOUSBHostInterface -l -w0 2>&1)"
-  OWNERS_NOW="$(printf '%s\\n' "$IOREG_NOW" | /usr/bin/grep -F 'UsbExclusiveOwner' || true)"
+  OWNERS_NOW="$(printf '%s\n' "$IOREG_NOW" | /usr/bin/grep -F 'UsbExclusiveOwner' || true)"
   if [[ "$OWNERS_NOW" != "$LAST_OWNERS" ]]; then
-    printf '%s\\n' "$IOREG_NOW" > "$OUT/ownership-change-$_.txt"
-    printf '%s\\n' "===== poll $_ (0.5 second intervals) =====" "$OWNERS_NOW" >> "$OUT/ownership-changes.txt"
+    printf '%s\n' "$IOREG_NOW" > "$OUT/ownership-change-$_.txt"
+    printf '%s\n' "===== poll $_ (0.5 second intervals) =====" "$OWNERS_NOW" >> "$OUT/ownership-changes.txt"
     LAST_OWNERS="$OWNERS_NOW"
   fi
   if [[ "$CURRENT_COUNT" -eq 1 && "$CURRENT" != "$PID" ]]; then
