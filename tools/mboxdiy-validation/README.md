@@ -1,22 +1,10 @@
 # MboxDIY validation pack
 
-This directory provides a **build-only, offline source-contract validation** of
-the pinned upstream MboxDIY AudioServerPlugIn. It is deliberately not an
-installer and does not perform USB operations.
+This directory provides build-only, offline source-contract validation and
+optional Core Audio checks for the pinned upstream MboxDIY AudioServerPlugIn.
+It is deliberately not an installer and does not perform direct USB operations.
 
-## What it checks
-
-1. The exact upstream commit pinned by this repository is present.
-2. The upstream `Info.plist` parses and contains the expected HAL plug-in metadata.
-3. The original upstream `MboxDIY.c` compiles for Apple Silicon using the installed
-   macOS SDK and links CoreAudio, CoreFoundation and IOKit.
-4. The resulting bundle can be ad-hoc signed and structurally verified.
-5. Offline Python tests confirm the source-level claims: VID/PID, 18-byte READY
-   request, non-gating READY result, configuration order, interface/alternate
-   settings, endpoint-rate requests, duplex HAL objects, and the location of
-   the `usbaudiod` termination and seize workarounds.
-
-## Run on the Mac
+## Build/source checks
 
 From the repository root:
 
@@ -26,34 +14,57 @@ python3 tools/mboxdiy-validation/test-source-claims.py
 bash tools/mboxdiy-validation/validate-mboxdiy.sh
 ```
 
-The build script creates a temporary `MboxDIY.driver` bundle and ZIP. It does
-**not** install the bundle, load it into `coreaudiod`, restart Core Audio, build
-or run the privileged helper, run the direct USB probe, change USB configuration,
-open USB interfaces, send control requests, or access the Mbox hardware.
+The build script checks the pinned revision, validates `Info.plist`, compiles
+the original upstream `MboxDIY.c` for Apple Silicon against the current macOS
+SDK, ad-hoc signs/verifies the bundle, and builds the test utilities. It does
+not install or load the bundle, restart Core Audio, compile/run the privileged
+helper, run the direct USB probe, or communicate with the Mbox.
 
 The Apple Silicon build uses a macOS 11.0 deployment target. The upstream
 installer uses 10.13 for both architectures; this validation intentionally uses
-a valid Apple Silicon deployment target and tests the source on the current
-SDK, rather than reproducing the upstream packaging script.
+a valid Apple Silicon deployment target.
 
-## What a PASS means
+## Core Audio tests (only after an approved driver load)
 
-A PASS proves only that the source compiles and that selected source-level
-claims match the pinned source. It does **not** prove:
-- that the HAL plug-in loads successfully in the target macOS Core Audio service;
-- that the Mbox USB LED illuminates;
-- that the READY query changes device state;
-- that the USB interfaces can be opened without evicting `usbaudiod`;
-- that capture or playback works, or that the 24-bit stream is clean.
+The following tools test the HAL side, not the direct USB protocol:
 
-## Hardware validation status
+- `mboxdiy-hal-inspect`: read-only inspection of the `MboxDIY_Device_UID`
+  device, alive state, nominal sample rate, and input/output stream channel
+  counts. It does not start audio I/O.
+- `mboxdiy-halrec`: upstream MIT-licensed capture/timing recorder. It starts
+  input capture, writes `hal_test.wav`, and reports callback count, channel
+  count, observed sample rate, timestamp jumps and silent runs.
+- `mboxdiy-hal-play-tone`: emits a 440 Hz tone at approximately -26 dBFS for
+  two seconds. This is an active audio-output test. Set the Mbox as the output
+  and keep headphone/speaker volume low before running it.
 
-Hardware validation is intentionally deferred. The upstream installation path
-installs a privileged LaunchDaemon that terminates Apple's `usbaudiod`, then
-restarts Core Audio. The standalone USB probe includes `USBInterfaceOpenSeize`.
-Neither is part of this validation pack.
+Example commands after an approved MboxDIY HAL load:
 
-A separate, explicitly approved hardware-test design is required before any
-installation, Core Audio restart, interface open, configuration/alternate-setting
-change, endpoint request, or isochronous streaming test. No such operation is
-started by this pack.
+```bash
+./mboxdiy-hal-inspect
+./mboxdiy-halrec 5
+./mboxdiy-hal-play-tone
+```
+
+A successful inspection confirms only that Core Audio advertises the expected
+stereo input/output at 48 kHz. A successful recording with no timestamp jumps
+and audible input confirms the capture path. Hearing the tone confirms the
+playback path. None of these tests verifies four-channel S/PDIF capture or MIDI.
+
+## Safety and scope
+
+Hardware validation is intentionally gated. The upstream installer installs a
+privileged LaunchDaemon helper that terminates Apple's `usbaudiod` and restarts
+Core Audio. The standalone USB probe includes `USBInterfaceOpenSeize`. Neither
+is used here.
+
+Do not install or load the HAL plug-in until a separate hardware-test plan has
+been explicitly approved. Loading it can open the device, select configuration
+and alternate settings, send endpoint sample-rate requests, and start
+isochronous transfers. The optional capture and tone tools start Core Audio I/O.
+No part of the build/source validation does these things.
+
+A PASS from GitHub Actions proves that the upstream source compiles on a
+macOS 26 Apple Silicon runner and that selected source claims match the pinned
+source. It does not prove USB startup, LED illumination, device READY
+transition, interface ownership, or actual audio streaming.

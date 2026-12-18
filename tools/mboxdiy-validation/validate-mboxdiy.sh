@@ -62,14 +62,36 @@ codesign --force --deep --sign - "$BUNDLE"
 codesign --verify --deep --strict --verbose=2 "$BUNDLE"
 
 echo
+echo
+echo "== Build upstream HAL capture recorder (not run)"
+xcrun --sdk macosx clang -isysroot "$SDK" -O2 -Wall \
+  -arch arm64 -mmacosx-version-min=11.0 \
+  -o "$OUT/mboxdiy-halrec" "$UPSTREAM/tools/halrec.c" \
+  -framework CoreAudio -framework CoreFoundation -lm
+
+echo
+echo "== Build read-only Core Audio inspector"
+xcrun --sdk macosx clang -isysroot "$SDK" -O2 -Wall \
+  -arch arm64 -mmacosx-version-min=11.0 \
+  -o "$OUT/mboxdiy-hal-inspect" "$ROOT/tools/mboxdiy-validation/hal-inspect.c" \
+  -framework CoreAudio -framework CoreFoundation
+
+echo
+echo "== Build explicit low-level playback test (not run)"
+xcrun --sdk macosx clang -isysroot "$SDK" -O2 -Wall \
+  -arch arm64 -mmacosx-version-min=11.0 \
+  -o "$OUT/mboxdiy-hal-play-tone" "$ROOT/tools/mboxdiy-validation/hal-play-tone.c" \
+  -framework CoreAudio -framework CoreFoundation -lm
+
 echo "== Inspect built product (not loaded or installed)"
 file "$MACOS/MboxDIY"
 lipo -info "$MACOS/MboxDIY"
 shasum -a 256 "$MACOS/MboxDIY"
 ditto -c -k --sequesterRsrc --keepParent "$BUNDLE" "$OUT/MboxDIY.driver.zip"
+file "$OUT/mboxdiy-halrec" "$OUT/mboxdiy-hal-inspect" "$OUT/mboxdiy-hal-play-tone"
 
 echo
 echo "PASS: upstream plug-in source compiled and bundle metadata/signature validated."
 echo "IMPORTANT: this does not prove USB startup, LED illumination, or audio streaming."
 echo "No helper, USB probe, installer, launch daemon, or hardware operation was run."
-echo "Artifact: $OUT/MboxDIY.driver.zip"
+echo "Artifacts: $OUT/MboxDIY.driver.zip and the three HAL test utilities"

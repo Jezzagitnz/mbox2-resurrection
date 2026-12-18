@@ -859,3 +859,15 @@ The upstream `install.sh` and `make_installer.sh` are not safe test entry points
 A build/source PASS will establish Apple Silicon compilation and source claims only. It cannot validate USB LED illumination, device READY transition, interface ownership, or actual duplex audio. A separate hardware test must be designed and explicitly approved before any plug-in installation/load, Core Audio restart, USB interface open, control request, configuration/alternate-setting change, or stream start. The existing no-repeat restriction on the previous live handshake request remains in force.
 
 The next implementation stage after CI is to produce a no-eviction test build and test plan, then assess whether a constrained HAL load can be attempted without the upstream helper. Do not conflate that with proving the original author's complete macOS 26 setup, which depends on the helper workaround.
+
+### Core Audio verification tools prepared
+
+The validation pack now also builds three test utilities (but never runs them):
+
+- `mboxdiy-hal-inspect`: read-only Core Audio query of the MboxDIY device's alive state, nominal rate and input/output stream/channel topology.
+- `mboxdiy-halrec`: builds the upstream MIT-licensed recorder for a later explicit capture/timestamp test.
+- `mboxdiy-hal-play-tone`: our own small, explicit 2-second 440 Hz / approximately -26 dBFS playback test. It is only run manually after the user has set a low listening level.
+
+The workflow uploads these alongside the compiled plug-in bundle. This gives the Mac-side test sequence concrete tools to answer: does the device appear in HAL, are both directions advertised, does capture produce samples without timestamp jumps, and can playback be heard?
+
+These utilities do not install/load the HAL plug-in. A separate approval is still required before driver loading or audio capture/playback. In particular, the upstream package/helper is not used.

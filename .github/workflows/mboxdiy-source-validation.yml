@@ -36,6 +36,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mboxdiy-build-only-macos-26-arm64
-          path: ${{ runner.temp }}/mboxdiy-validation/MboxDIY.driver.zip
+          path: |
+            ${{ runner.temp }}/mboxdiy-validation/MboxDIY.driver.zip
+            ${{ runner.temp }}/mboxdiy-validation/mboxdiy-halrec
+            ${{ runner.temp }}/mboxdiy-validation/mboxdiy-hal-inspect
+            ${{ runner.temp }}/mboxdiy-validation/mboxdiy-hal-play-tone
           if-no-files-found: error
           retention-days: 14
