@@ -1,0 +1,21 @@
+name: Mbox 2 bounded usbaudiod handover discovery
+
+on:
+  push:
+    branches: [mbox2-bounded-usbaudiod-handover]
+  pull_request:
+    paths:
+      - "tools/mbox2-usbaudiod-launchd-inspect.sh"
+      - "tools/tests/test_usbaudiod_launchd_inspect.py"
+      - "research/mbox2-bounded-usbaudiod-handover-design.md"
+      - ".github/workflows/mbox2-bounded-usbaudiod-handover.yml"
+
+jobs:
+  validate:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Bash syntax
+        run: bash -n tools/mbox2-usbaudiod-launchd-inspect.sh
+      - name: Check read-only safety contract
+        run: python3 tools/tests/test_usbaudiod_launchd_inspect.py
