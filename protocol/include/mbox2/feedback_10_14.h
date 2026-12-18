@@ -17,6 +17,10 @@
 
 static inline uint32_t
 Mbox2Feedback10_14ToQ16(const uint8_t bytes[3]) {
+    if (!bytes) {
+        return 0;
+    }
+
     const uint32_t raw =
         (uint32_t)bytes[0] |
         ((uint32_t)bytes[1] << 8) |
@@ -41,6 +45,7 @@ Mbox2FeedbackNextSampleFrames(uint32_t samplesPerUsbFrameQ16,
                               uint32_t *fractionalAccumulator,
                               uint16_t *sampleFrames) {
     if (!fractionalAccumulator || !sampleFrames ||
+        *fractionalAccumulator >= MBOX2_FEEDBACK_Q16_ONE ||
         !Mbox2FeedbackQ16IsSupportedRate(samplesPerUsbFrameQ16)) {
         return false;
     }
