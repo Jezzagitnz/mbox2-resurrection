@@ -70,11 +70,11 @@ Mbox2FeedbackSampleRateFitsPacket(uint32_t rateWhole,
                                  uint16_t bytesPerSampleFrame,
                                  uint16_t maximumPacketBytes) {
     const uint64_t rate = (uint64_t)rateWhole + rateFraction;
-    if (rate <= 1'000 || bytesPerSampleFrame == 0) {
+    if (rate <= 1000 || bytesPerSampleFrame == 0) {
         return false;
     }
     const uint64_t bytesPerUsbFrame =
-        (rate * bytesPerSampleFrame) / 1'000;
+        (rate * bytesPerSampleFrame) / 1000;
     return bytesPerUsbFrame <= maximumPacketBytes;
 }
 
