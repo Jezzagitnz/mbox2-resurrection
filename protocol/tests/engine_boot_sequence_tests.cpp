@@ -76,7 +76,9 @@ int main() {
     assert(kDefaultAlt3Interfaces[0].interfaceNumber == 2);
     assert(kDefaultAlt3Interfaces[0].implementation ==
            TransferImplementation::asyncWrite);
-    assert(kDefaultAlt3Interfaces[0].rawEndianType == 0);
+    assert(kDefaultAlt3Interfaces[0].endianType == SampleEndianType::bigEndian);
+    assert(kDefaultAlt3Interfaces[1].endianType == SampleEndianType::bigEndian);
+    assert(kDefaultAlt3Interfaces[2].endianType == SampleEndianType::bigEndian);
     assert(kDefaultAlt3Interfaces[1].interfaceNumber == 4);
     assert(kDefaultAlt3Interfaces[1].implementation ==
            TransferImplementation::adaptiveRead);
