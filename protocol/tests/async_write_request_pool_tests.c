@@ -118,5 +118,41 @@ int main(void) {
     assert(Mbox2AsyncWriteRequestPoolCancel(
         &smallPool, smallSlots, b, bid) == MBOX2_ASYNC_WRITE_POOL_OK);
 
+    // Pool capacity and maximum in-flight USB requests are separate knobs.
+    Mbox2AsyncWriteRequestPool limitedPool;
+    Mbox2AsyncWriteRequestSlot limitedSlots[3];
+    assert(Mbox2AsyncWriteRequestPoolInit(
+        &limitedPool, limitedSlots, 3, 2));
+    assert(Mbox2AsyncWriteRequestPoolSetMaxInFlight(&limitedPool, 1));
+    uint16_t first = 0, second = 0;
+    uint64_t firstId = 0, secondId = 0;
+    assert(Mbox2AsyncWriteRequestPoolAcquire(
+        &limitedPool, limitedSlots, &first, &firstId) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolAcquire(
+        &limitedPool, limitedSlots, &second, &secondId) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolPublish(
+        &limitedPool, limitedSlots, first, firstId, &batch) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolPublish(
+        &limitedPool, limitedSlots, second, secondId, &batch) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolMarkSubmitted(
+        &limitedPool, limitedSlots, first, firstId) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolMarkSubmitted(
+        &limitedPool, limitedSlots, second, secondId) ==
+        MBOX2_ASYNC_WRITE_POOL_BUSY);
+    assert(Mbox2AsyncWriteRequestPoolComplete(
+        &limitedPool, limitedSlots, first, firstId, 2, 0, fullBytes) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolRelease(
+        &limitedPool, limitedSlots, first, firstId) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolMarkSubmitted(
+        &limitedPool, limitedSlots, second, secondId) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+
     return 0;
 }
