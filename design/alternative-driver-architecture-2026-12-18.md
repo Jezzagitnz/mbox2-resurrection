@@ -116,6 +116,18 @@ Prohibited workarounds:
 
 If ordinary access is denied, the engine must report a specific ownership-conflict state and stop. Do not build a driver that only works by racing or disrupting Apple's service. Investigate a supported matching/ownership route separately; if none exists, record that as a platform limitation rather than bypassing it.
 
+### Non-invasive CoreAudio-client fallback
+
+There is one separate route worth retaining as a conditional fallback: the engine could act as a normal CoreAudio client of the device published by Apple's USB Audio class driver, rather than opening USB interfaces itself. This is viable only if Apple's device actually publishes usable input/output streams with the required channel count and formats.
+
+The saved user observation is that the Mbox appears in Audio MIDI Setup but has no active channels; earlier CoreAudio inventory also reported zero input/output streams. That makes this fallback unproven and currently unlikely. The next Mac-side check, when requested, should be read-only: inspect the existing CoreAudio device's stream list, direction, channel counts, available formats and rates. Do not create/start an IOProc or change properties during that inventory.
+
+- If Apple publishes usable streams, the engine can evaluate a documented CoreAudio client backend, with the Mbox Control App and HAL architecture adjusted accordingly.
+- If Apple publishes no streams (or only an incomplete topology), this fallback is closed; a normal CoreAudio client cannot manufacture the missing hardware channels.
+- Do not infer usable I/O from the device name appearing in Audio MIDI Setup.
+
+The current evidence therefore does not yet establish a supported path to raw USB audio access or a usable Apple CoreAudio-client path. This is a real platform feasibility gate, not merely a missing implementation detail.
+
 Also distinguish the original kernel driver's `UsbRematchInterface` (IOService registration/matching) from a modern user-space interface open. They are not equivalent operations. Configuration 1 is already active in the saved modern host evidence; do not replay legacy `SetConfiguration(1)` or re-enumeration automatically.
 
 ## 5. Process and API boundaries
