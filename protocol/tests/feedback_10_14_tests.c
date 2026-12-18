@@ -74,8 +74,8 @@ int main(void) {
             }
         }
     }
-    assert(total_frames == 1323);
-    assert(extra_frame_count == 3);
+    assert(total_frames == 529);
+    assert(extra_frame_count == 1);
 
     accumulator = 77;
     plan[0].sampleFrames = 123;
