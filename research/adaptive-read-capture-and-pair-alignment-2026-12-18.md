@@ -27,7 +27,7 @@ The configuration descriptor reports:
 - three-byte subframes and 24-bit resolution;
 - 296-byte maximum packet size per endpoint.
 
-The AC AudioStreaming general descriptors link interface 4 to terminal ID 2 and interface 5 to terminal ID 4. Both corresponding input terminal descriptors use terminal type `0x0601` (Digital Audio Interface), two channels and the same FL/FR channel configuration. They do not identify one pair as analogue and the other as S/PDIF. The physical pair labels still need confirmation from the original control-routing code or a trustworthy capture trace. The logical channel order is now established: `RayEngine::CreateStreams()` walks the original `kStreamInterface` array in interface order, the input stream receives interface 4 before interface 5, and `TransferFromInputInterfaces()` appends each service's channels in collection order. Thus the original engine buffer orders interface 4's stereo pair first (input channels 1–2), then interface 5's pair (input channels 3–4); this does not tell us which pair is analogue versus S/PDIF.
+The AC AudioStreaming general descriptors link interface 4 to terminal ID 2 and interface 5 to terminal ID 4. Both corresponding input terminal descriptors use terminal type `0x0601` (Digital Audio Interface), two channels and the same FL/FR channel configuration. They do not identify one pair as analogue and the other as S/PDIF. The physical pair mapping is now established by combining the original engine order with the Mbox 2 Getting Started Guide. `RayEngine::CreateStreams()` walks the original `kStreamInterface` array in interface order, the input stream receives interface 4 before interface 5, and `TransferFromInputInterfaces()` appends each service's channels in collection order. The guide's default I/O Setup labels input channels 1–2 as Analog L/R and channels 3–4 as S/PDIF L/R. Therefore the original engine buffer maps interface 4 to analogue inputs 1–2 and interface 5 to S/PDIF inputs 3–4. See the [Mbox 2 Getting Started Guide, I/O Setup](https://warehousesound.com/r/digidesignMbox2manual.pdf#page=34) and [channel layout screenshot](https://warehousesound.com/r/digidesignMbox2manual.pdf#page=24).
 
 ## 2. Packet geometry: 296 is capacity, not the 48 kHz request
 
@@ -102,7 +102,7 @@ Therefore the original design assumes the two synchronous capture endpoints shar
 4. Track actual completion lengths. Short packets need explicit underrun accounting; do not silently treat missing samples as valid data.
 5. Maintain a shared sample-frame timeline and a minimum-ready watermark across both capture pairs. Do not let one pair advance the combined four-channel stream past the other.
 6. Preserve per-interface timestamps and report pair skew/underruns. The legacy code relies on synchronous endpoints and a shared timestamp/frame-count model; it does not contain a modern independent resampler for pair alignment.
-7. Preserve the logical channel order (interface 4 pair, then interface 5 pair), but keep analogue-versus-S/PDIF labels separate from USB endpoint numbers until the original control-routing map is confirmed.
+7. Preserve the confirmed channel map: interface 4 = analogue inputs 1–2; interface 5 = S/PDIF inputs 3–4. Keep these logical channel labels separate from the USB endpoint addresses.
 
 ## Disassembly references
 
