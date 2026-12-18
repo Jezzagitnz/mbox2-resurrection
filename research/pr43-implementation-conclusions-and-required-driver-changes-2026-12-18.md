@@ -169,3 +169,22 @@ A published stream is not a working stream. If the engine is unavailable, the HA
 PR #43 should remain a draft until the corrected profile tests, transport representation decision, and supported ownership answer are documented. The next code-bearing branch should implement the profile model and host-independent engine core; it should not start by adding another app, rewriting the UI, or making unapproved hardware requests.
 
 No hardware operations, USB requests, interface opens, service termination, reset, reconfiguration or firmware actions were performed for this review.
+
+
+## 11. Health must be proven by completed transport, not HAL publication
+
+The branch now contains `protocol/include/mbox2/engine_health.hpp` and `protocol/tests/engine_health_tests.cpp`.
+
+The health contract keeps `streamsPublished` as a separate fact. It does not report healthy audio until:
+- the device is detected and ordinarily opened;
+- the original handshake poll exits on a non-retry response (response `1` remains a retry marker, and a retry-limit exit is not ready);
+- interfaces 2, 4 and 5 are ordinarily open;
+- the default alt-3 profile is configured;
+- valid 3-byte feedback has been received;
+- playback completions have succeeded;
+- both capture interface pairs have advanced;
+- hardware sample time has been observed at two distinct increasing values.
+
+Exclusive device/interface access is a hard fault. There is no seize fallback. Transfer errors, capture overrun and sample-time regression are explicit health failures. The model is updated on a serialized engine/control thread; the HAL real-time callback must not call it directly.
+
+The C++ health test compiled with `-Wall -Wextra -Werror` and passed. It verifies that publishing streams alone is insufficient and that a single sample-time observation is not evidence of progression.
