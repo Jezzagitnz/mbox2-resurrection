@@ -22,7 +22,6 @@ jobs:
       - name: Compile IOUSBLib bridge against the macOS SDK
         run: |
           clang -fsyntax-only -Wall -Wextra -Werror \
-            -framework IOKit -framework CoreFoundation \
             Mbox2Control/Mbox2USBPluginBridge.m
       - name: Parse Swift service source
         run: |
