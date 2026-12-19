@@ -1,0 +1,92 @@
+# TUSB3200C firmware architecture: custom-firmware feasibility note
+
+Date: 2026-12-20
+
+## Scope and priority
+
+This is a small fallback-feasibility investigation only. The active project priority remains the native macOS initialisation, interface ownership and CoreAudio stream-publication path. No firmware has been modified and no hardware has been contacted.
+
+## 1. Hardware identification: plausible, not yet board-verified
+
+Community hardware reports identify the Mbox 2 USB controller as Texas Instruments TUSB3200C and the EEPROM as a 24LC64:
+- https://wave.hatenablog.com/entry/2021/09/04/080800
+- https://groupdiy.com/threads/opening-an-mbox-ii.41853/
+- https://gist.github.com/vectorsigma/37c8e9993de29b25caef6c9c2686797b
+
+The same community material identifies the audio conversion chain as Cirrus Logic CS5361 ADC, CS4392 DAC and CS8427 S/PDIF transceiver:
+- https://groupdiy.com/threads/digidesign-mbox-2-mods.51554/
+
+These identifications should be treated as leads until checked against legible photographs or a board inspection of the user's exact hardware revision.
+
+## 2. TI's TUSB3200 data manual materially improves feasibility understanding
+
+TI's TUSB3200 data manual (SLAS240, October 1999):
+https://www.keil.com/dd/docs/datashts/ti/tusb3200.pdf
+
+Relevant documented capabilities:
+
+- The controller contains a standard 8052 MCU core.
+- It has a 4 KiB boot ROM and 8 KiB application program RAM.
+- At power-on, the boot ROM loads application code from an external serial EEPROM over I2C into the 8 KiB code RAM.
+- The application firmware controls USB connection/enumeration and handles USB control, interrupt and bulk transfers.
+- USB endpoints are configured by the application MCU using endpoint-configuration blocks in on-chip RAM.
+- It supports USB Audio Class 1.0, full-speed isochronous transfers, asynchronous/synchronous/adaptive modes and an adaptive clock generator.
+- Four DMA channels connect USB isochronous endpoints to the codec port; each DMA channel supports one USB isochronous endpoint.
+- The codec port supports AC'97 and multiple I2S modes. In I2S mode, the documented interface supports combinations of up to four DACs and/or three ADCs.
+
+Useful data-manual sections:
+- Introduction and feature list: pages 1-1 to 1-2.
+- Boot and EEPROM loading: section 2.2.2, pages 2-4 to 2-5.
+- USB enumeration: section 2.2.3, page 2-5.
+- DMA and codec port: sections 2.2.12–2.2.13.
+- USB endpoint configuration blocks: section 2.1.11 and Appendix A.4.
+
+## 3. EEPROM image format is documented
+
+The TUSB3200 boot loader supports 24C32 and 24C64 serial EEPROMs. The documented header contains:
+- signature `0x04513200`;
+- header size and format version;
+- EEPROM type (`0x0A` for 24C64);
+- data type (`0x01` for application code);
+- payload size;
+- checksum;
+- payload.
+
+Application code is stored as a continuous binary image mapped to MCU program memory. TI documents a utility that converts Intel HEX input into the binary image and appends the header. USB device information (VID/PID and optional manufacturer/product strings) is a separate EEPROM data type.
+
+The boot ROM reads the EEPROM and loads the application before the application firmware connects the USB pull-up and enumerates. This gives a clear static-analysis target for the official Mbox firmware image: check whether it follows the TI header format, identify payload size/checksum, and test whether the application payload resembles 8052 code.
+
+## 4. Implications for a possible replacement
+
+If the Mbox board does use this controller and EEPROM as reported, the USB Audio descriptors and endpoint setup are likely under application-firmware control rather than being permanently fixed in a standalone USB interface chip. TI explicitly documents that the application MCU configures endpoint blocks.
+
+This makes a replacement UAC1 firmware technically plausible in principle:
+- preserve the existing VID/PID and device identity if desired;
+- configure a conventional UAC1 AudioControl/AudioStreaming function;
+- keep two-channel playback and both two-channel capture endpoints;
+- preserve packed 24-bit PCM and the existing converter/DSP signal paths;
+- make the clock/synchronisation model truthful and unambiguous;
+- initialise codecs and clocking before connecting the USB pull-up, so the host sees a ready device.
+
+The TUSB3200's four DMA channels are sufficient in principle for the three principal concurrent audio endpoints used by the normal Mbox 2 path (one playback plus two capture endpoints). This is a capability observation, not proof that the board's codec-port wiring or firmware configuration supports the required routing without further work.
+
+## 5. Major constraints and risks
+
+- **Very small program space:** only 8 KiB of application code RAM is documented. A complete replacement must fit this limit, including USB class handling, codec control, clocking and all required device behaviour.
+- **No known source code:** the original application firmware appears to be proprietary; the 1.43 image still needs static extraction and analysis.
+- **EEPROM is also the boot source:** a bad image or incorrect header/checksum could prevent the controller from loading its application.
+- **Recovery is not yet established:** the boot ROM may offer a recovery path, but we have not proven how to reach it on the Mbox board or whether the EEPROM can be rewritten in-circuit without desoldering.
+- **Board revisions may differ:** chip and EEPROM markings must be confirmed on the exact target unit before any future plan.
+- **Signal path is not yet mapped:** the CS5361, CS4392 and CS8427 connections, I2S/AC'97 mode, GPIO reset/mute lines and clock relationships must be recovered from schematics, photos or board traces.
+
+A public Mbox 2 firmware-update discussion reports that at least one bricked-device recovery required removing the 24LC64 EEPROM and programming it externally. This is anecdotal, but it reinforces that firmware writing must remain a last resort and must not be attempted without a verified recovery method.
+
+## 6. Next small fallback research steps
+
+1. Obtain and statically inspect the official 1.43 `firmware.bin`; look for the TI header signature, payload length, checksum and 8052 code.
+2. Identify whether the firmware image contains the application only or also any descriptor/USB identity blocks.
+3. Locate the TI TUSB3200 development kit documentation and example firmware/toolchain to estimate how much of a UAC1 implementation can be reused.
+4. Find clear board photographs showing the TUSB3200C and 24LC64 markings, and check for any board-revision differences.
+5. Map the codec and transceiver control connections only after the main macOS driver investigation has exhausted its lower-risk options.
+
+No firmware write, EEPROM access, hardware reset or device state change is authorised or proposed by this note.
