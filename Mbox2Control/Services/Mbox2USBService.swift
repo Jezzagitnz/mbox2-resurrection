@@ -445,9 +445,7 @@ final class Mbox2USBService {
                 interestHandler: nil
             )
 
-            defer {
-                hostDevice.destroy()
-            }
+            hostDevice.destroy()
         }
     }
 
