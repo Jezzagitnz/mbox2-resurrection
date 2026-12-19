@@ -2,6 +2,10 @@
 
 This is a deliberately small, non-root diagnostic for the standard Digidesign Mbox 2 (VID `0x0DBA`, PID `0x3000`).
 
+## Build artifact
+
+The Apple Silicon executable was built and uploaded successfully by GitHub Actions. Download it from the [successful build run](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50534557054/artifacts/17328392352). The artifact is retained for 14 days by GitHub Actions; the Swift source in this directory remains the reproducible record.
+
 ## What it tests
 
 The tool locates the Mbox 2 `IOUSBHostDevice` registry service, attempts to create an ordinary `IOUSBHostDevice` client with `IOUSBHostObjectInitOptionsNone` (options value zero), and immediately destroys the client.
