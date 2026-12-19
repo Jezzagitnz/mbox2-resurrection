@@ -62,24 +62,35 @@ Therefore:
 
 The current system evidence points to a different layer. Apple's `usbaudiod` manual page describes it as the system daemon that runs the USB audio driver and handles enumeration, streaming, and control through Core Audio; it first appeared in macOS 15. Apple TN3190 separately confirms that Tahoe 26 no longer publishes the old IOAudioFamily `AppleUSBAudioEngine`, `AppleUSBAudioDevice`, and `AppleUSBAudioStream` registry services. The old source above is therefore a timing model, not a literal description of the current M1/Tahoe driver.
 
-There is a promising *user-space* API worth comparing with the current IOUSBLib implementation: Apple's `IOUSBHost` framework (not the similarly named USBDriverKit kernel extension API). Apple documents it as a way for apps to create host-mode USB drivers. Its `IOUSBHostInterface` object is created from an interface registry service; the base `IOUSBHostObject` initialiser establishes exclusive ownership of that specific service and fails if that interface is already open for exclusive access. The interface object also inherits `sendDeviceRequest`, which sends a request on the default control endpoint.
+There is a modern user-space API worth understanding, but new sandbox evidence means it should **not** be adopted in the current app without an explicit change to the security model.
 
-For this project, that suggests a bounded design:
-- Keep the native Apple audio class driver / `usbaudiod` on the audio interfaces.
-- Open only interface 6 through the user-space `IOUSBHostInterface` object, provided its registry service remains unowned.
-- Send the original one-shot vendor request through the interface object's default-control-endpoint API.
-- Never create an `IOUSBHostDevice` object or request the `deviceCapture` option for this experiment. Apple's device-capture option explicitly terminates existing drivers and requires special entitlement/authorization or root; that is outside the project constraints.
+Apple's `IOUSBHost` framework supports user-space host drivers. `IOUSBHostInterface.initWithIOService:options:queue:error:interestHandler:` creates an interface user client and establishes exclusive ownership of that specific IOService. The API's inherited `sendDeviceRequest` method can send a device request on endpoint zero. Apple documents that this initializer fails if the corresponding kernel `IOUSBHostInterface` is already open for exclusive access.
 
-A compile-only API check has now been added at `tools/mbox2-iousbhost-interface-api-compile-check.m`. It verifies the macOS SDK declarations for creating an interface-scoped `IOUSBHostInterface` object and issuing the request through `sendDeviceRequest`. GitHub Actions run [50440557963](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50440557963) passed all four source checks, including this API check and the existing Swift service type-check. The compile-check function is not called, linked into the app, or run against hardware; it only proves that the current SDK accepts the API shape.
+However, the Mbox 2 Control app is explicitly App-Sandboxed and already carries:
+- `com.apple.security.app-sandbox = true`
+- `com.apple.security.device.usb = true`
 
-This is not yet proven to be better than the current `IOUSBInterfaceInterface500.ControlRequestTO(pipeRef: 0)` route. Both reach device endpoint zero, so both share the same physical control endpoint with Apple's audio driver. The IOUSBHost route is more current and gives a clearer interface-scoped ownership contract, but it does **not** provide an isolated endpoint-zero channel or guarantee request ordering relative to `usbaudiod`. Interface 6 being available in the earlier IOUSBLib test makes it a plausible candidate, not a guarantee that the IOUSBHost object can be created successfully on the same service.
+A recent Apple Developer Forums report for macOS 27 describes `IOUSBHostInterface` failing inside a sandboxed process because the standard USB entitlement's sandbox rule permits legacy `IOUSBDeviceUserClientV2` and `IOUSBInterfaceUserClientV3`, but not `AppleUSBHostFrameworkInterfaceClient`, which is used by `IOUSBHostInterface`. The author reports that a temporary `com.apple.security.temporary-exception.iokit-user-client-class` for `AppleUSBHostFrameworkInterfaceClient` allowed the open. This is a developer report, not an Apple-published support guarantee, but it is directly relevant to our app's sandbox boundary.
+
+For this project, the practical conclusion is:
+- **Do not replace the existing IOUSBLib interface-6 path with IOUSBHostInterface in the sandboxed app.**
+- The existing code uses `IOUSBInterfaceUserClientV3` / `IOUSBInterfaceInterface500`; that is the legacy user-client family the standard `com.apple.security.device.usb` rule is reported to permit.
+- The earlier ordinary interface-6 open/release test used this IOUSBLib path and succeeded. That is stronger project-specific evidence for keeping it than the untested IOUSBHost alternative.
+- Do not add a temporary IOKit user-client exception or disable App Sandbox merely to make IOUSBHost work. That would change the project's security/deployment requirements and needs an explicit decision.
+- Do not use `IOUSBHostObjectInitOptions.deviceCapture`, `IOUSBHostDevice`, or any whole-device capture/seize path. Device capture terminates existing drivers and requires special authorization/entitlement or root; it is outside the project constraints.
+
+The compile-only API check at `tools/mbox2-iousbhost-interface-api-compile-check.m` remains useful as a record that the SDK exposes the API, but it does **not** establish sandbox permission, runtime interface ownership, or safe coexistence with `usbaudiod`. It is not linked into the app and is not invoked. GitHub Actions run [50440557963](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50440557963) passed the source-level compile checks only.
+
+There is a second ownership caveat: an `IOUSBHostInterface` object itself takes exclusive ownership of the interface service. It cannot be opened concurrently with the existing IOUSBLib interface object for the same interface. Treat these as alternative access mechanisms, not as APIs to layer on top of one another.
+
+Both APIs' device-recipient requests still use the same physical default control endpoint. IOUSBHost does not provide a private endpoint-zero channel, nor does it establish ordering against Apple's audio driver's control requests.
 
 Sources:
-- Apple `usbaudiod(8)`: https://keith.github.io/xcode-man-pages/usbaudiod.8.html
-- Apple TN3190: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
-- Apple `IOUSBHostObject.initWithIOService`: https://developer.apple.com/documentation/iousbhost/iousbhostobject/initwithioservice%3Aoptions%3Aqueue%3Aerror%3Ainteresthandler%3A
+- Apple `IOUSBHostObject.initWithIOService`: https://developer.apple.com/documentation/iousbhost/iousbhostobject/initwithioservice%3Aoptions%3Aqueue%3Aerror%3Ainteresthandler
 - Apple `IOUSBHostInterface`: https://developer.apple.com/documentation/iousbhost/iousbhostinterface
 - Apple `IOUSBHostObjectInitOptions.deviceCapture`: https://developer.apple.com/documentation/iousbhost/iousbhostobjectinitoptions/devicecapture
+- Apple USB sandbox entitlement: https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.usb
+- Relevant Apple Developer Forums report (developer-observed sandbox rule and workaround; not an Apple support contract): https://developer.apple.com/forums/topics/app-and-system-services/app-and-system-services-core-os?page=2
 
 ## Recommended next discriminating experiment
 
