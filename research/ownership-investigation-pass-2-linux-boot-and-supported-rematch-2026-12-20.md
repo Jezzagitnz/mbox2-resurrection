@@ -88,6 +88,32 @@ This path is therefore a **controlled teardown and re-match**, not simultaneous 
 
 There is also a sequencing question. Linux sends its endpoint setup requests after resetting the configuration but before ALSA finishes registering the audio card. Apple's `configureWithValue(..., matchInterfaces: true)` immediately asks the system to match the interfaces. We do not yet know whether Apple's driver will initialise the device correctly at that point, or whether the extra Linux endpoint requests are needed before matching. A safe test should first observe what a plain re-match does; do not blindly replay the four Linux transfers.
 
+### B2. Controlled handoff to our own user-space USB client
+
+There is a more useful variant than immediately handing the new interfaces back to `usbaudiod`.
+
+The public IOUSBHost API lets a client call `configureWithValue(1, matchInterfaces: false)`. Apple documents the flag as controlling whether the new interfaces register for driver matching. In principle, this permits the following supported user-space handoff:
+
+1. Open an ordinary `IOUSBHostDevice` client using `IOUSBHostObjectInitOptionsNone` — not `deviceCapture`.
+2. Send the one-shot boot-status request and, if justified by the result, perform the documented configuration operation with interface matching disabled.
+3. Enumerate the newly created interface objects through the existing IOUSBLib device-interface iterator already implemented in this project.
+4. Open interfaces 2, 4, and 5 directly from the app, using the existing `findAndOpenAudioInterfaces()` path.
+5. Keep the device-level IOUSBHost client alive while the app owns the interfaces; when finished, close the app's interfaces and call `configureWithValue(1, matchInterfaces: true)` to return the device to normal driver matching.
+
+This is **not simultaneous sharing**: the configuration change tears down the old interface services, including the ones currently used by `usbaudiod`. The difference is that the app does not request device capture or seize an interface; it asks the system to configure the device without automatically matching the replacement interfaces, then attempts to open those interfaces as an ordinary user-space client. If successful, this gives the replacement driver a route to the isochronous endpoints without a DriverKit extension or a SIP-disabled kernel extension.
+
+Several points still need verification before calling this a solution:
+
+- Whether the app can create an ordinary `IOUSBHostDevice` object with options none while `usbaudiod` has its child interfaces open. Apple says device and child-interface sessions can coexist, but it is not yet tested on this device.
+- Whether the legacy `IOUSBDeviceInterface.CreateInterfaceIterator` sees the newly created child interface objects when `matchInterfaces=false`.
+- Whether `USBInterfaceOpen` succeeds on the replacement interfaces and the interface descriptors/alternate settings remain usable.
+- Whether the original Mbox firmware requires the Linux endpoint-control setup sequence between configuration and interface open.
+- Whether the restore step with `matchInterfaces=true` reliably returns ownership to `usbaudiod`.
+
+The original Mavericks driver sequence — `UsbSetConfiguration(1, false)`, followed by explicit interface rematching for 0 and 6 — is consistent with a deliberate configuration change followed by selective interface matching. The exact meaning of the wrapper's Boolean argument has not yet been proven from its full disassembly, so this is a strong architectural clue rather than confirmation.
+
+The current diagnostic app does **not** perform this handoff. Adding it would introduce a separate, explicitly confirmed hardware operation because it resets the active configuration and terminates existing interface services. No such operation has been run.
+
 ### C. Device reset / capture
 
 A full `IOUSBHostDevice.reset()` or `deviceCapture` is more disruptive and is not the preferred route. Device capture explicitly terminates other drivers and clients and remains out of bounds.
@@ -113,10 +139,11 @@ No USB request has been sent to the physical Mbox as part of this work.
 
 ## Pass-2 viability verdict
 
-**Partially viable, with an important limit.**
+**Partially viable; a credible user-space handoff has emerged.**
 
 - The interface-6 endpoint-zero path remains viable for non-disruptive status testing, and the app now distinguishes the Mac and Linux status protocols.
-- Apple provides a supported configuration-change path that can tear down and recreate child interface objects so its driver can match again. This avoids device capture/seizure, but it is not a no-displacement solution.
-- Linux's binding-preserving configuration reset cannot simply be copied to macOS: Apple's documented `SetConfiguration` APIs destroy the existing interface objects.
+- Apple's public `configureWithValue(..., matchInterfaces: false)` API creates a possible no-DriverKit, no-device-capture handoff: reconfigure, suppress automatic driver matching, and let our app open the replacement interfaces itself.
+- This is still disruptive to the current child interface services; it is not simultaneous sharing. It also depends on interface enumeration and ordinary open succeeding after the configuration change, neither of which has been tested.
+- Linux's binding-preserving reset cannot be copied directly to macOS, but the Apple API's matching flag may provide a user-space ownership-transfer path that avoids `deviceCapture`, `deviceSeize`, DEXT, and SIP changes.
 
-The original no-reset, no-displacement path remains unproven as a complete solution. A supported controlled re-match is a possible recovery path, but it is disruptive and has not been tested on this Mbox.
+The pure no-reset/no-displacement path remains unproven. The new user-space handoff is the strongest candidate for a practical replacement driver, but it must be tested as a separate, explicitly approved hardware operation before we claim the ownership problem is solved.
