@@ -308,7 +308,7 @@ struct ContentView: View {
             } label: {
                 Label(
                     "Send One Interface-6 Handshake Request",
-                    systemImage: "arrow.left.arrow.right.usb"
+                    systemImage: "waveform.path"
                 )
             }
             .buttonStyle(.borderedProminent)
