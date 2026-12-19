@@ -88,6 +88,16 @@ This path is therefore a **controlled teardown and re-match**, not simultaneous 
 
 There is also a sequencing question. Linux sends its endpoint setup requests after resetting the configuration but before ALSA finishes registering the audio card. Apple's `configureWithValue(..., matchInterfaces: true)` immediately asks the system to match the interfaces. We do not yet know whether Apple's driver will initialise the device correctly at that point, or whether the extra Linux endpoint requests are needed before matching. A safe test should first observe what a plain re-match does; do not blindly replay the four Linux transfers.
 
+### Sandbox constraint discovered: modern IOUSBHost clients may be blocked
+
+The app target is App-Sandboxed and has `com.apple.security.device.usb=true`. Apple documents this entitlement as allowing USB-device access through USB device access APIs. However, an Apple Developer Forums report on macOS 27 describes a specific limitation: the sandbox rule for this entitlement allows the legacy `IOUSBDeviceUserClientV2` and `IOUSBInterfaceUserClientV3` classes, but not the modern `AppleUSBHostFrameworkDeviceClient` / `AppleUSBHostFrameworkInterfaceClient` classes used by `IOUSBHostDevice` and `IOUSBHostInterface`. In that report, an ordinary unsandboxed process could open the same host-framework interface, while the sandboxed process received `kIOReturnInternalError`; the author needed a temporary IOKit user-client exception.
+
+This is a developer-forum report rather than a published Apple API contract, so it is a risk to validate, not an absolute guarantee for every OS build. It does mean the newly added `Check Ordinary IOUSBHostDevice Access` button is ambiguous: failure may be caused by the app sandbox rather than an existing exclusive USB owner. The existing **Test Device Open / Close** diagnostic is an important comparison because it uses the legacy IOUSBLib `IOUSBDeviceInterface182` path, which is the user-client family explicitly allowed by `com.apple.security.device.usb`.
+
+For the actual streaming interfaces, there is a promising way to avoid the modern host-framework client classes altogether. Apple's open-source `IOUSBLib.h` defines `IOUSBInterfaceInterface500` with `ReadIsochPipeAsync` and `WriteIsochPipeAsync`, and newer interface versions also expose low-latency isochronous methods. These APIs operate on an ordinary opened interface and use `IOUSBIsocFrame` frame lists. The existing project already creates `IOUSBInterfaceInterface500` objects and opens them through IOUSBLib. Its bridge currently implements bulk pipe transfers and endpoint inspection, but not isochronous streaming yet.
+
+This gives a coherent candidate architecture for the sandboxed app: use legacy IOUSBLib for device/interface objects and isochronous transfers, while treating the modern `IOUSBHostDevice` probe as a separate diagnostic whose failure cannot be interpreted as proof of an ownership conflict. The remaining hard part is still acquiring interfaces 2, 4 and 5 after a controlled configuration transition without letting `usbaudiod` automatically reattach.
+
 ### B2. Controlled handoff to our own user-space USB client
 
 There is a more useful variant than immediately handing the new interfaces back to `usbaudiod`.
@@ -108,8 +118,8 @@ Before attempting configuration changes, the app now includes a third, read-only
 
 Several points still need verification before calling this a solution:
 
-- Whether the app can create an ordinary `IOUSBHostDevice` object with options none while `usbaudiod` has its child interfaces open. Apple says device and child-interface sessions can coexist, but it is not yet tested on this device.
-- Whether the legacy `IOUSBDeviceInterface.CreateInterfaceIterator` sees the newly created child interface objects when `matchInterfaces=false`.
+- Whether the app can create an ordinary `IOUSBHostDevice` object with options none while `usbaudiod` has its child interfaces open. Apple says device and child-interface sessions can coexist, but the App Sandbox may independently block the modern framework client class; compare its result with the existing legacy `USBDeviceOpen` diagnostic.
+- Whether the legacy `IOUSBDeviceInterface.CreateInterfaceIterator` sees the newly created child interface objects when `matchInterfaces=false`, and whether legacy `IOUSBInterfaceInterface500` can open them.
 - Whether `USBInterfaceOpen` succeeds on the replacement interfaces and the interface descriptors/alternate settings remain usable.
 - Whether the original Mbox firmware requires the Linux endpoint-control setup sequence between configuration and interface open.
 - Whether the restore step with `matchInterfaces=true` reliably returns ownership to `usbaudiod`.
@@ -144,10 +154,10 @@ No USB request or configuration change has been performed on the physical Mbox a
 
 ## Pass-2 viability verdict
 
-**Partially viable; a credible user-space handoff has emerged.**
+**Partially viable; a credible sandbox-compatible user-space handoff has emerged, but ownership transfer remains untested.**
 
 - The interface-6 endpoint-zero path remains viable for non-disruptive status testing, and the app now distinguishes the Mac and Linux status protocols.
-- Apple's public `configureWithValue(..., matchInterfaces: false)` API creates a possible no-DriverKit, no-device-capture handoff: reconfigure, suppress automatic driver matching, and let our app open the replacement interfaces itself.
+- Apple's public configuration API creates a possible no-DriverKit, no-device-capture handoff: reconfigure, suppress automatic driver matching, and let our app open the replacement interfaces itself. For the sandboxed app, the more compatible candidate is the existing legacy IOUSBLib interface client, which also exposes asynchronous isochronous transfer methods; modern IOUSBHost framework clients may be denied by the sandbox.
 - This is still disruptive to the current child interface services; it is not simultaneous sharing. It also depends on interface enumeration and ordinary open succeeding after the configuration change, neither of which has been tested.
 - Linux's binding-preserving reset cannot be copied directly to macOS, but the Apple API's matching flag may provide a user-space ownership-transfer path that avoids `deviceCapture`, `deviceSeize`, DEXT, and SIP changes.
 
