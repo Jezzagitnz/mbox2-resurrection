@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var device = Mbox2Device()
     @State private var showInterface6HandshakeConfirmation = false
     @State private var isLinuxBootStatusProbeSelected = false
+    @State private var isHostDeviceAccessProbeSelected = false
 
     // MARK: - Hardware Image
 
@@ -53,7 +54,9 @@ struct ContentView: View {
             isPresented: $showInterface6HandshakeConfirmation
         ) {
             Button("Continue", role: .destructive) {
-                if isLinuxBootStatusProbeSelected {
+                if isHostDeviceAccessProbeSelected {
+                    device.testIOUSBHostDeviceAccess()
+                } else if isLinuxBootStatusProbeSelected {
                     device.testInterface6LinuxBootStatus()
                 } else {
                     device.testInterface6FirmwareHandshake()
@@ -61,7 +64,11 @@ struct ContentView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            if isLinuxBootStatusProbeSelected {
+            if isHostDeviceAccessProbeSelected {
+                Text(
+                    "PLUG IN THE MBOX 2 BEFORE CONTINUING. This opens a normal IOUSBHostDevice user-space session with options=none and immediately closes it. It sends no USB request and does not reset, reconfigure, capture, seize, or open an audio interface."
+                )
+            } else if isLinuxBootStatusProbeSelected {
                 Text(
                     "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends one vendor-specific IN request (0xC0/0x85), wValue=1, wIndex=0, asking for 18 status bytes. It is a read-only status query: no reset, reconfiguration, polling, or audio-interface open is performed."
                 )
@@ -313,7 +320,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("HARDWARE ACTION: both buttons send one vendor-specific USB request. The Linux status read is read-only; the original Mac request’s effect is not independently verified. Neither action resets or reconfigures the device.")
+            Text("HARDWARE ACTIONS: the two status probes send one USB control request each; the host-device access check only opens and closes a normal device session. None performs a reset or configuration change.")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
@@ -361,6 +368,32 @@ struct ContentView: View {
             )
 
             Text(device.linuxBootStatusMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Divider()
+
+            Button {
+                isHostDeviceAccessProbeSelected = true
+                showInterface6HandshakeConfirmation = true
+            } label: {
+                Label(
+                    "Check Ordinary IOUSBHostDevice Access",
+                    systemImage: "lock.open"
+                )
+            }
+            .buttonStyle(.bordered)
+            .disabled(
+                (device.usbState != .interfaceInitialised &&
+                 device.usbState != .communicating) ||
+                device.interface6HandshakeInProgress ||
+                device.linuxBootStatusInProgress ||
+                device.hostDeviceAccessInProgress
+            )
+
+            Text(device.hostDeviceAccessMessage)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
