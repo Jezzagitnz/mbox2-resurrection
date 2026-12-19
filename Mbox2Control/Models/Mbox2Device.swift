@@ -239,14 +239,14 @@ final class Mbox2Device {
                     }
 
                     self.interface6HandshakeMessage =
-                        "IOReturn: \\(result.status) (\\(status)); " +
-                        "bytes: \\(result.transferred); reply: \\(byte); " +
-                        "time: \\(String(format: "%.1f", result.elapsedMilliseconds)) ms. " +
+                        "IOReturn: \(result.status) (\(status)); " +
+                        "bytes: \(result.transferred); reply: \(byte); " +
+                        "time: \(String(format: "%.1f", result.elapsedMilliseconds)) ms. " +
                         interpretation
 
                 case .failure(let error):
                     self.interface6HandshakeMessage =
-                        "Probe could not run: \\(error.localizedDescription)"
+                        "Probe could not run: \(error.localizedDescription)"
                 }
             }
         }
