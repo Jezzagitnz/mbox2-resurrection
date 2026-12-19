@@ -19,6 +19,8 @@ on:
       - "Mbox2Control/Services/Mbox2USBService.swift"
       - "Mbox2Control/Models/Mbox2Device.swift"
       - "Mbox2Control/Views/ContentView.swift"
+      - "tools/mbox2-io-usb-host-access-probe.swift"
+      - "tools/README-mbox2-io-usb-host-access-probe.md"
       - ".github/workflows/mbox2-interface-control-probe-build.yml"
 jobs:
   compile:
