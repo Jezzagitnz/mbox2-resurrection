@@ -35,9 +35,16 @@ The bridge already implements step 4. The change is primarily in service discove
 
 ## Why this is preferable to IOUSBHostInterface objects
 
-This route does not instantiate `IOUSBHostInterface` through the IOUSBHost framework API. It asks IOKit for the published interface service and uses its advertised IOUSBLib plug-in mapping.
+This route does not instantiate an `IOUSBHostInterface` object through the IOUSBHost framework API. It asks IOKit for the published interface service and uses its advertised IOUSBLib plug-in mapping.
 
-That distinction matters because the current app is sandboxed with `com.apple.security.device.usb`, and Apple documents that entitlement as permission to interact with USB devices through USB device access APIs. A recent developer report describes sandbox denial for the separate `AppleUSBHostFrameworkInterfaceClient` used by IOUSBHost framework objects. The existing IOUSBLib route requests the legacy interface user-client UUID instead. The entitlement documentation does not enumerate every allowed user-client class, so the actual sandboxed plug-in creation and ordinary open still need to be tested on the target Mac.
+The sandbox question is now better grounded than it was in the initial investigation:
+
+- The Mbox2Control app already has `com.apple.security.device.usb=true`.
+- Apple documents that entitlement as allowing sandboxed apps to interact with USB devices through USB device access APIs.
+- The macOS 26.7.5 beta application sandbox profile (build 25G5511b, dated 15 December 2026) grants the USB entitlement access to `IOUSBDeviceUserClientV2` and `IOUSBInterfaceUserClientV3`.
+- A normal `IOUSBHostInterface` service can advertise the IOUSBLib plug-in UUID and `IOUSBInterfaceUserClientV3` as its user-client class. That is the legacy client requested by the existing `IOCreatePlugInInterfaceForService` bridge.
+
+This is materially different from creating an IOUSBHost framework client, which uses `AppleUSBHostFrameworkInterfaceClient` and was the class reported as sandbox-blocked. The modern service + legacy IOUSBLib plug-in route therefore appears compatible with the app's existing USB entitlement, without a temporary IOKit exception. The final sandboxed `IOCreatePlugInInterfaceForService` + `USBInterfaceOpen` result still needs to be measured on the target Mac; the sandbox profile alone cannot prove that the Mbox service will accept the request.
 
 ## What this does and does not solve
 
@@ -65,10 +72,15 @@ This validation should stop after interface 6 has been ordinarily opened and clo
 
 - Apple documents `IOUSBHostInterface` as the modern USB interface service and describes it as the provider object for interface-level USB communication: [IOUSBHostInterface](https://developer.apple.com/documentation/usbdriverkit/iousbhostinterface).
 - Apple documents `com.apple.security.device.usb` for sandboxed USB device access: [USB entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.usb).
+- The macOS 26.7.5 beta `application.sb` profile grants that entitlement access to `IOUSBDeviceUserClientV2` and `IOUSBInterfaceUserClientV3`: [profile build 25G5511b](https://ravel.dbg.re/binary?build=25G5511b&domain=filesystem&path=%2FSystem%2FLibrary%2FSandbox%2FProfiles%2Fapplication.sb).
 - Apple's open-source `IOUSBLib.h` defines the user-client and interface UUIDs used by this project: [IOUSBFamily/IOUSBLib.h](https://github.com/apple-oss-distributions/IOUSBFamily/blob/main/IOUSBFamily/Headers/IOUSBLib.h).
 - A macOS IORegistry capture in the pyserial project shows an `IOUSBHostInterface` with the exact `IOCFPlugInTypes` mapping to `IOUSBLib.bundle`: [pyserial PR #784](https://github.com/pyserial/pyserial/pull/784).
 - The same direct service/plugin pattern is visible in public macOS USB investigation code: [USB plug-in probe](https://github.com/nfzerox/VirtualIntelMacOnAppleSilicon/blob/main/Source/probes/usb-plugin-start.m).
 
-## Status
+## Implementation status
 
-This is a candidate discovery-path improvement, not a claim that Mbox 2 interface 6 has already been opened by the sandboxed app through this route. No hardware operation was performed while preparing this note.
+The PR branch now prefers direct `IOUSBHostInterface` service matching for interface 6, obtains the legacy IOUSBLib `IOUSBInterfaceInterface500` from that service, and opens it with ordinary `USBInterfaceOpen`. If no matching modern host-interface service is published, it falls back to the existing `IOUSBDevice` / interface-iterator route. The control app reports which discovery path was used.
+
+This is a source-level implementation only. The existing IOUSBLib bridge is reused; no IOUSBHost framework client, temporary sandbox exception, seize/capture option, device-level open, control request, or endpoint transfer is introduced by this change. The macOS CI type-check is being expanded to include the device model's discovery-path reporting.
+
+The runtime question remains open: whether the sandboxed Mbox2Control app can create and ordinarily open the interface-6 IOUSBLib plug-in on the actual Mbox 2. No hardware operation was performed while preparing this note.
