@@ -124,13 +124,13 @@ A full `IOUSBHostDevice.reset()` or `deviceCapture` is more disruptive and is no
 
 ## Diagnostic app changes on this branch
 
-The existing **mBox 2 Control** app now has a dedicated Interface-6 Handshake Probe panel with two separately confirmed actions:
+The existing **mBox 2 Control** app now has a dedicated Interface-6 Handshake Probe panel with three separately confirmed actions:
 
 - **Test Original Mac One-Byte Handshake** — one request using `wIndex=1`, `wLength=1`.
 - **Read Linux 18-Byte Boot Status** — one read-only request using `wIndex=0`, `wLength=18`; it displays all returned bytes and identifies Linux's `0x01` / `0x02` status values.
 - **Check Ordinary IOUSBHostDevice Access** — opens and immediately closes an ordinary parent-device session with options none; it does not send a USB request or change device state.
 
-The two status probes use `Mbox2InterfaceControlRequestTO500` through the already-open interface-6 handle and pipe zero. Neither opens the device interface, opens audio interfaces 2/4/5, polls, resets, or reconfigures the Mbox. The app requires interface 6 to be initialised first, and its confirmation dialog explicitly warns the user before sending a request.
+The two status probes use `Mbox2InterfaceControlRequestTO500` through the already-open interface-6 handle and pipe zero. They do not open audio interfaces 2/4/5, poll, reset, or reconfigure the Mbox. The third probe opens and immediately destroys a normal `IOUSBHostDevice` object with options none; it does not send a USB request or change device state. All three controls require interface 6 to be initialised first and show a confirmation warning.
 
 No USB request or configuration change has been performed on the physical Mbox as part of this work.
 
