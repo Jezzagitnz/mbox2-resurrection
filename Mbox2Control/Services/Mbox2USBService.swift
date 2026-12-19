@@ -1,6 +1,7 @@
 
 import Foundation
 import IOKit
+import IOUSBHost
 import CoreFoundation
 
 struct Mbox2USBInterfaceInfo {
@@ -429,6 +430,85 @@ final class Mbox2USBService {
 
         throw serviceError(
             "Digidesign Mbox 2 was not found. Check that it is connected."
+        )
+    }
+
+    // Read-only ownership check: create an ordinary IOUSBHostDevice client
+    // with options=none, then immediately destroy it. This does not capture
+    // the device, send a USB request, or change its configuration.
+    func probeIOUSBHostDeviceAccess() throws {
+        try withMbox2HostDevice { service in
+            var error: NSError?
+            guard let hostDevice = IOUSBHostDevice(
+                ioService: service,
+                options: IOUSBHostObjectInitOptions(rawValue: 0),
+                queue: nil,
+                error: &error,
+                interestHandler: nil
+            ) else {
+                let code = Int32(error?.code ?? Int(kIOReturnError))
+                throw systemError(
+                    code,
+                    description: error?.localizedDescription ??
+                        "Could not open an ordinary IOUSBHostDevice session."
+                )
+            }
+
+            defer {
+                hostDevice.destroy()
+            }
+        }
+    }
+
+    private func withMbox2HostDevice<T>(
+        _ operation: (io_service_t) throws -> T
+    ) throws -> T {
+        guard let matching = IOServiceMatching("IOUSBHostDevice") else {
+            throw serviceError(
+                "Could not create IOUSBHostDevice matching dictionary."
+            )
+        }
+
+        var iterator: io_iterator_t = 0
+        let result = IOServiceGetMatchingServices(
+            kIOMainPortDefault,
+            matching,
+            &iterator
+        )
+
+        guard result == KERN_SUCCESS else {
+            throw systemError(
+                result,
+                description: "Could not search IOUSBHostDevice services."
+            )
+        }
+
+        defer {
+            _ = IOObjectRelease(iterator)
+        }
+
+        while true {
+            let service = IOIteratorNext(iterator)
+            if service == 0 {
+                break
+            }
+
+            defer {
+                _ = IOObjectRelease(service)
+            }
+
+            guard
+                numberProperty("idVendor", from: service) == expectedVendorID,
+                numberProperty("idProduct", from: service) == expectedProductID
+            else {
+                continue
+            }
+
+            return try operation(service)
+        }
+
+        throw serviceError(
+            "The Mbox 2 IOUSBHostDevice service was not found."
         )
     }
 
