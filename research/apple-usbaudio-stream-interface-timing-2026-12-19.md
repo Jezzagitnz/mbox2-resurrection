@@ -93,6 +93,16 @@ Sources:
 - Apple USB sandbox entitlement: https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.usb
 - Relevant Apple Developer Forums report (developer-observed sandbox rule and workaround; not an Apple support contract): https://developer.apple.com/forums/topics/app-and-system-services/app-and-system-services-core-os?page=2
 
+## Can a user-space helper reliably win the startup race?
+
+The remaining timing problem is not solved merely by starting a helper at login and subscribing to interface-6 arrival.
+
+The public IOKit service model says that when a provider publishes an IOService with `registerService`, matching and probing begin. The kernel's matching process is ordered using driver probe-score properties and matching notifications; a normal app's user-space arrival notification is not a documented pre-match veto or a guarantee that its callback runs before a class driver starts. See Apple's `IOService` documentation/source: https://github.com/apple/darwin-xnu/blob/main/iokit/IOKit/IOService.h
+
+Apple's current USB-audio guidance gives a strong indication of the supported boundary: when a developer needs to prevent Apple's USB Audio class driver from loading so a custom stack can own the device, the documented mechanism is the `InhibitAudioClassDriver` property set on `IOUSBHostDevice` by a DriverKit dext. A custom AudioServerPlugIn without a dext also needs a codeless dext to inhibit the class driver. That is outside this project's chosen no-dext/no-DriverKit constraint. See Apple TN3190: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+
+Therefore, do not assume that an always-running user-space helper can reliably send the handshake before `usbaudiod` initialises the audio interfaces. It may be possible to observe interface 6 very early and sometimes issue the request first, but no supported ordering guarantee has been identified. The lifecycle observer should first establish the actual service and CoreAudio event sequence. If the handshake truly must precede class-driver initialisation, the present no-dext architecture has no documented way to reserve that ordering; that limitation may need confirmation from Apple via Feedback Assistant (Developer Technologies & SDKs > USB Audio).
+
 ## Recommended next discriminating experiment
 
 The safest next step remains the read-only lifecycle observer, started with the Mbox disconnected and then left running while the Mbox is connected. This can establish whether the device/interface services remain present while CoreAudio appears and disappears. It does not establish the exact internal call sequence, but it tells us whether to focus on USB session loss or CoreAudio/class-driver teardown before considering any control request.
