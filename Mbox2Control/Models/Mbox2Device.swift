@@ -118,6 +118,8 @@ final class Mbox2Device {
     var firmwareProbeInProgress = false
     var interface6HandshakeMessage = "Interface-6 handshake test has not been run."
     var interface6HandshakeInProgress = false
+    var linuxBootStatusMessage = "Linux boot-status probe has not been run."
+    var linuxBootStatusInProgress = false
 
     // Manual test only: follows the original driver's bounded retry loop.
     func testFirmwareHandshakePolling() {
@@ -247,6 +249,84 @@ final class Mbox2Device {
                 case .failure(let error):
                     self.interface6HandshakeMessage =
                         "Probe could not run: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    func testInterface6LinuxBootStatus() {
+        guard !linuxBootStatusInProgress else { return }
+        guard usbState == .interfaceInitialised ||
+              usbState == .communicating else {
+            linuxBootStatusMessage =
+                "Run Check USB Connection first to initialise interface 6."
+            return
+        }
+
+        linuxBootStatusInProgress = true
+        linuxBootStatusMessage =
+            "Reading one 18-byte Linux boot-status response through interface 6..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<(
+                status: Int32,
+                transferred: UInt32,
+                response: [UInt8],
+                elapsedMilliseconds: Double
+            ), Error>
+
+            do {
+                result = .success(
+                    try service.performInterface6LinuxBootStatusProbe()
+                )
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.linuxBootStatusInProgress = false
+
+                switch result {
+                case .success(let result):
+                    let status = String(
+                        format: "0x%08X",
+                        UInt32(bitPattern: result.status)
+                    )
+                    let bytes = result.response
+                        .map { String(format: "%02X", $0) }
+                        .joined(separator: " ")
+                    let firstByte = result.response.first ?? 0
+
+                    let interpretation: String
+                    if result.status != kIOReturnSuccess {
+                        interpretation =
+                            "Transfer failed. No retry or reset was attempted."
+                    } else if result.transferred != 18 {
+                        interpretation =
+                            "Reply length differs from Linux's requested 18 bytes."
+                    } else if firstByte == 0x01 {
+                        interpretation =
+                            "Linux defines 0x01 as BOOT_LOADING."
+                    } else if firstByte == 0x02 {
+                        interpretation =
+                            "Linux defines 0x02 as BOOT_READY. This confirms boot readiness only, not CoreAudio stream publication."
+                    } else {
+                        interpretation =
+                            "First byte is not one of Linux's documented loading/ready values."
+                    }
+
+                    self.linuxBootStatusMessage =
+                        "IOReturn: \\(result.status) (\\(status)); " +
+                        "bytes: \\(result.transferred); reply: [\\(bytes)]; " +
+                        "time: \\(String(format: "%.1f", result.elapsedMilliseconds)) ms. " +
+                        interpretation
+
+                case .failure(let error):
+                    self.linuxBootStatusMessage =
+                        "Probe could not run: \\(error.localizedDescription)"
                 }
             }
         }
