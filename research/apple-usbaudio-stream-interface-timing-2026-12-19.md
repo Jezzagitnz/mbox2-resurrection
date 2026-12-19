@@ -70,6 +70,8 @@ For this project, that suggests a bounded design:
 - Send the original one-shot vendor request through the interface object's default-control-endpoint API.
 - Never create an `IOUSBHostDevice` object or request the `deviceCapture` option for this experiment. Apple's device-capture option explicitly terminates existing drivers and requires special entitlement/authorization or root; that is outside the project constraints.
 
+A compile-only API check has now been added at `tools/mbox2-iousbhost-interface-api-compile-check.m`. It verifies the macOS SDK declarations for creating an interface-scoped `IOUSBHostInterface` object and issuing the request through `sendDeviceRequest`. GitHub Actions run [50440557963](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50440557963) passed all four source checks, including this API check and the existing Swift service type-check. The compile-check function is not called, linked into the app, or run against hardware; it only proves that the current SDK accepts the API shape.
+
 This is not yet proven to be better than the current `IOUSBInterfaceInterface500.ControlRequestTO(pipeRef: 0)` route. Both reach device endpoint zero, so both share the same physical control endpoint with Apple's audio driver. The IOUSBHost route is more current and gives a clearer interface-scoped ownership contract, but it does **not** provide an isolated endpoint-zero channel or guarantee request ordering relative to `usbaudiod`. Interface 6 being available in the earlier IOUSBLib test makes it a plausible candidate, not a guarantee that the IOUSBHost object can be created successfully on the same service.
 
 Sources:
