@@ -83,4 +83,6 @@ The PR branch now prefers direct `IOUSBHostInterface` service matching for inter
 
 This is a source-level implementation only. The existing IOUSBLib bridge is reused; no IOUSBHost framework client, temporary sandbox exception, seize/capture option, device-level open, control request, or endpoint transfer is introduced by this change. The macOS CI type-check is being expanded to include the device model's discovery-path reporting.
 
+The expanded macOS CI workflow passed on GitHub Actions run [50475378425](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50475378425). It compiled the IOUSBLib bridge, parsed both Swift files, and type-checked the service and device model together with the bridging header.
+
 The runtime question remains open: whether the sandboxed Mbox2Control app can create and ordinarily open the interface-6 IOUSBLib plug-in on the actual Mbox 2. No hardware operation was performed while preparing this note.
