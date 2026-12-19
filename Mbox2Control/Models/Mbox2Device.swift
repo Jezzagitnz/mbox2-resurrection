@@ -369,7 +369,7 @@ final class Mbox2Device {
 
                 case .failure(let error):
                     self.hostDeviceAccessMessage =
-                        "Could not open an ordinary IOUSBHostDevice session: \\(error.localizedDescription)"
+                        "Could not open an ordinary IOUSBHostDevice session: \(error.localizedDescription)"
                 }
             }
         }
