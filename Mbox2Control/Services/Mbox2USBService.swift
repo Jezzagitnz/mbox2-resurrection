@@ -516,9 +516,9 @@ final class Mbox2USBService {
 
     // Prefer the modern IOUSBHostInterface registry service, but deliberately
     // obtain the legacy IOUSBLib interface through its published IOCFPlugInTypes
-    // mapping. This avoids creating an IOUSBHost framework client and does not
-    // require a legacy IOUSBDevice service or device-level interface iterator.
-    // Only interface 6 is opened; no request or endpoint transfer is issued.
+    // mapping. This avoids creating an IOUSBHostInterface client for this
+    // interface-6 path and does not require a legacy IOUSBDevice service or
+    // device-level interface iterator. Only interface 6 is opened here.
     private func findAndOpenInterface6ViaHostServices() throws -> Bool {
         guard let matching = IOServiceMatching("IOUSBHostInterface") else {
             throw serviceError(
