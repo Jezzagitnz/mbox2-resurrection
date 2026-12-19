@@ -260,6 +260,44 @@ final class Mbox2USBService {
         throw serviceError("Firmware handshake polling ended unexpectedly.")
     }
 
+    // Manual diagnostic only. Sends one original-driver handshake request
+    // through the already-open interface-6 handle and pipe zero. Unlike
+    // performFirmwareHandshakeProbe(), this does not open USBDeviceInterface.
+    // It is deliberately never called automatically and does not poll.
+    func performInterface6FirmwareHandshakeProbe() throws
+        -> (status: Int32, transferred: UInt32, response: UInt8) {
+        guard isInterface6Initialised,
+              let usbInterface else {
+            throw serviceError(
+                "Interface 6 must be initialised and open before this probe."
+            )
+        }
+
+        var response: UInt8 = 0
+        var transferred: UInt32 = 0
+
+        let result = withUnsafeMutableBytes(of: &response) { buffer -> Int32 in
+            guard let baseAddress = buffer.baseAddress else {
+                return kIOReturnBadArgument
+            }
+
+            return Mbox2InterfaceControlRequestTO500(
+                usbInterface,
+                0xC0,       // Vendor-specific IN, device recipient.
+                0x85,       // Original Mbox 2 handshake request.
+                0x0001,     // FirmwareHandshake(false): false + 1.
+                0x0001,
+                1,
+                baseAddress,
+                300,        // No-data timeout, milliseconds.
+                1000,       // Completion timeout, milliseconds.
+                &transferred
+            )
+        }
+
+        return (result, transferred, response)
+    }
+
     // MARK: - Audio Interface Initialisation
 
     func initialiseAudioInterfaces() throws -> [Mbox2AudioInterfaceResult] {
