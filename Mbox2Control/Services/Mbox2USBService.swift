@@ -336,7 +336,7 @@ final class Mbox2USBService {
         var transferred: UInt32 = 0
         let startedAt = ProcessInfo.processInfo.systemUptime
 
-        let result = response.withUnsafeMutableBytes { buffer -> Int32 in
+        let result = response.withUnsafeMutableBufferPointer { buffer -> Int32 in
             guard let baseAddress = buffer.baseAddress else {
                 return kIOReturnBadArgument
             }
@@ -348,7 +348,7 @@ final class Mbox2USBService {
                 0x0001,
                 0x0000,     // Linux boot-status form: device recipient, index zero.
                 18,
-                baseAddress,
+                UnsafeMutableRawPointer(baseAddress),
                 300,
                 1000,
                 &transferred
