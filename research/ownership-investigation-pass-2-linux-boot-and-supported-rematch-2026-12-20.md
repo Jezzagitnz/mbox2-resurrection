@@ -138,7 +138,9 @@ Consequently, the exact controlled handoff candidate still depends on the modern
 
 The Apple-published `IOUSBFamily/Headers/IOUSBLib.h` source defines `IOUSBInterfaceInterface500` with `ReadIsochPipeAsync` and `WriteIsochPipeAsync`. The API accepts a pipe reference, frame start, frame count, and an `IOUSBIsocFrame` list. Later interface versions add low-latency isochronous methods and bus microframe timing.
 
-This means the project's existing legacy interface-client family has the required primitive for the Mbox's isochronous playback and capture endpoints. The present bridge does not yet wrap these calls; it currently wraps bulk reads/writes and control requests. The isochronous path still needs a proper asynchronous event source, frame scheduling, buffer lifetime management, cancellation, and format/packet validation. This is a promising transport route, not an implemented or tested audio engine.
+This means the project's existing legacy interface-client family has the required primitive for the Mbox's isochronous playback and capture endpoints. `IOUSBInterfaceInterface500` exposes ordinary asynchronous isochronous reads/writes; `IOUSBInterfaceInterface550` adds low-latency isochronous calls and microframe timing. The current bridge obtains interface version 500, and does not yet wrap either isochronous transfer family; it currently wraps bulk reads/writes and control requests. The isochronous path still needs a proper asynchronous event source, frame scheduling, buffer lifetime management, cancellation, and format/packet validation.
+
+There is a compatibility trade-off: Apple's `IOUSBInterface` kernel class is deprecated in favour of `IOUSBHostInterface`, even though the IOUSBLib interface structures remain present in Apple's open-source header. The legacy route is attractive because it uses the client class permitted by the app's existing USB sandbox entitlement and exposes the required transfer primitives, but it should be treated as a compatibility strategy whose continued availability must be checked against the target macOS SDK, not as Apple's preferred long-term USB framework.
 
 ### C. Device reset / capture
 
