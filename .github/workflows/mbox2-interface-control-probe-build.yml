@@ -1,4 +1,4 @@
-name: Build interface-6 control-request probe
+name: Build interface-6 Mac and Linux status probes
 on:
   pull_request:
     paths:
