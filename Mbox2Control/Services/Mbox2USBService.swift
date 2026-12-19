@@ -265,7 +265,12 @@ final class Mbox2USBService {
     // performFirmwareHandshakeProbe(), this does not open USBDeviceInterface.
     // It is deliberately never called automatically and does not poll.
     func performInterface6FirmwareHandshakeProbe() throws
-        -> (status: Int32, transferred: UInt32, response: UInt8) {
+        -> (
+            status: Int32,
+            transferred: UInt32,
+            response: UInt8,
+            elapsedMilliseconds: Double
+        ) {
         guard isInterface6Initialised,
               let usbInterface else {
             throw serviceError(
@@ -275,6 +280,7 @@ final class Mbox2USBService {
 
         var response: UInt8 = 0
         var transferred: UInt32 = 0
+        let startedAt = ProcessInfo.processInfo.systemUptime
 
         let result = withUnsafeMutableBytes(of: &response) { buffer -> Int32 in
             guard let baseAddress = buffer.baseAddress else {
@@ -295,7 +301,10 @@ final class Mbox2USBService {
             )
         }
 
-        return (result, transferred, response)
+        let elapsedMilliseconds =
+            (ProcessInfo.processInfo.systemUptime - startedAt) * 1000.0
+
+        return (result, transferred, response, elapsedMilliseconds)
     }
 
     // MARK: - Audio Interface Initialisation
