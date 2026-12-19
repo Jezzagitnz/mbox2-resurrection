@@ -76,3 +76,20 @@ int32_t Mbox2DeviceRequestTO182(
     uint32_t completionTimeoutMilliseconds,
     uint32_t *outTransferred
 );
+
+/* Sends a device-recipient control request through an already-open
+ * IOUSBInterfaceInterface500 handle. pipeRef=0 is the default control pipe.
+ * This function does not open the device or any additional interface.
+ */
+int32_t Mbox2InterfaceControlRequestTO500(
+    void *interfacePointer,
+    uint8_t bmRequestType,
+    uint8_t bRequest,
+    uint16_t wValue,
+    uint16_t wIndex,
+    uint16_t wLength,
+    void *data,
+    uint32_t noDataTimeoutMilliseconds,
+    uint32_t completionTimeoutMilliseconds,
+    uint32_t *outTransferred
+);
