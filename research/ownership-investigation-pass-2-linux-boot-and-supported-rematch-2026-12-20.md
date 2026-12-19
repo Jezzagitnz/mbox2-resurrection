@@ -1,0 +1,104 @@
+# Mbox 2 ownership investigation — pass 2
+
+Date: 2026-12-20  
+Branch: `design/mbox2-integrated-replacement`  
+Scope: interface-6 endpoint-zero probes, Linux Mbox 2 boot sequence, and supported macOS re-match options.
+
+## Executive finding
+
+The Linux driver provides a materially stronger model than a lone firmware-ready query. It performs a boot-status poll, re-reads the device descriptor, resets the active USB configuration, performs a short endpoint-control setup sequence, and only then allows ALSA device/card registration to continue.
+
+The important ordering is that Linux calls `snd_usb_apply_boot_quirk()` inside `usb_audio_probe()` before it registers the ALSA card and creates the audio streams. The boot sequence therefore runs before the audio driver has completed its ownership and stream setup.
+
+That ordering is likely central to our macOS problem: the Apple USB audio service has already matched and owns the audio interfaces before our userspace diagnostic can initialise the Mbox.
+
+## Separate status-request forms
+
+Do not conflate these two requests. Both use vendor request `0x85`, but their parameters and response semantics differ.
+
+| Form | bmRequestType | bRequest | wValue | wIndex | wLength | Known interpretation |
+|---|---:|---:|---:|---:|---:|---|
+| Original Mac driver | `0xC0` | `0x85` | `1` | `1` | `1` | The original Mac routine treats byte `0x01` as a retry condition. It is not proof of ready. |
+| Linux ALSA boot status | `0xC0` | `0x85` | `1` | `0` | `18` | Linux defines first byte `0x01` as BOOT_LOADING and `0x02` as BOOT_READY. |
+
+The Linux routine waits 500 ms between reads and tries up to ten times. The new app diagnostic intentionally performs **one** read only; it never polls automatically.
+
+## Linux sequence observed in source
+
+The current Linux source implements the following sequence:
+
+1. Check that the active configuration descriptor length is 646 bytes.
+2. Poll the Linux form of the boot-status request (`0xC0/0x85`, `wIndex=0`, 18-byte reply) until the first byte is `0x02`, or stop after ten attempts.
+3. Re-read the USB device descriptor.
+4. Call `usb_reset_configuration(dev)`.
+5. Run `mbox2_setup_48_24_magic()`, which sends four endpoint-recipient control requests using endpoint indexes `0x0085`, `0x0086`, and `0x0003`, with three-byte data phases and `wValue=0x0100`.
+6. Return success so the ALSA probe can continue registering the card and creating streams.
+
+The source comments describe the setup helper as the 48 kHz / 24-bit setup. The exact semantics of each of its four low-level transfers still need careful interpretation; this report records their observed fields rather than assuming every transfer is a sample-rate write.
+
+The Mbox 2 Linux quirk table defines 24-bit, 48 kHz playback on interface 2 and capture on interface 4. It ignores interface 5 and treats interface 6 as MIDI. It is therefore useful evidence for the boot sequence and 24-bit audio operation, but it is **not** a complete reference for our desired four-input implementation.
+
+## What macOS publicly allows
+
+Apple documents a public `IOUSBHostDevice.configureWithValue:matchInterfaces:error:` API in the IOUSBHost framework (available on macOS 10.15 and later). Its `matchInterfaces` argument controls whether the newly configured interfaces register for matching.
+
+Apple's DriverKit documentation for `IOUSBHostDevice.SetConfiguration` states that setting a configuration terminates previously configured child interfaces and sends the USB `SET_CONFIGURATION` request. This is a supported, system-managed configuration transition, not the same operation as capturing/seizing the device.
+
+Apple documents `IOUSBHostDevice.reset()` as more disruptive: it terminates the device and all child services, attempts re-enumeration, and creates a new service object if successful.
+
+The separate `deviceCapture` option explicitly terminates existing drivers and clients. That remains excluded from our design.
+
+Apple also documents that a device-level IOUSBHost session can coexist with child interface sessions, although only one device-level session may be open at a time. This makes a controlled configuration change worth investigating while the audio interfaces are currently attached, but it does **not** promise that every device or driver combination will permit it.
+
+## Consequence for the ownership strategy
+
+There are now three distinct paths:
+
+### A. Pure cooperative endpoint-zero probe
+
+Use the already-open interface-6 handle to read device-recipient status without opening interfaces 2, 4, or 5. This is the least disruptive path and is now represented in the diagnostic app.
+
+A positive Linux status reply (`0x02`) would establish that the firmware reports ready. It would not, by itself, make `usbaudiod` rebuild its stream list.
+
+### B. Supported configuration reset and re-match
+
+If the status probe confirms readiness but CoreAudio still has no streams, the next candidate is an explicit same-configuration operation through `IOUSBHostDevice.configureWithValue`, with interface matching enabled.
+
+This is not a driver seizure: the system terminates the existing child interface services and then registers the configured interfaces for matching, allowing Apple's driver to attach again. However, it is disruptive: the Mbox's current child interface services will be torn down, and CoreAudio may briefly lose the device before it reappears.
+
+This path is therefore a **controlled reconfiguration**, not simultaneous sharing. It must remain a separately confirmed hardware operation. No such operation has been run.
+
+There is also a sequencing question. Linux sends its endpoint setup requests after resetting the configuration but before ALSA finishes registering the audio card. Apple's `configureWithValue(..., matchInterfaces: true)` immediately asks the system to match the interfaces. We do not yet know whether Apple's driver will initialise the device correctly at that point, or whether the extra Linux endpoint requests are needed before matching. A safe test should first observe what a plain re-match does; do not blindly replay the four Linux transfers.
+
+### C. Device reset / capture
+
+A full `IOUSBHostDevice.reset()` or `deviceCapture` is more disruptive and is not the preferred route. Device capture explicitly terminates other drivers and clients and remains out of bounds.
+
+## Diagnostic app changes on this branch
+
+The existing **mBox 2 Control** app now has a dedicated Interface-6 Handshake Probe panel with two separately confirmed actions:
+
+- **Test Original Mac One-Byte Handshake** — one request using `wIndex=1`, `wLength=1`.
+- **Read Linux 18-Byte Boot Status** — one read-only request using `wIndex=0`, `wLength=18`; it displays all returned bytes and identifies Linux's `0x01` / `0x02` status values.
+
+Both use `Mbox2InterfaceControlRequestTO500` through the already-open interface-6 handle and pipe zero. Neither opens the device interface, opens audio interfaces 2/4/5, polls, resets, or reconfigures the Mbox. The app requires interface 6 to be initialised first, and its confirmation dialog explicitly warns the user before sending a request.
+
+No USB request has been sent to the physical Mbox as part of this work.
+
+## Next steps
+
+1. Finish checking the updated app code and its macOS CI checks.
+2. When the user is ready and explicitly approves a hardware test, run the one-shot Linux status read first, then the one-shot original Mac request as a separate test.
+3. Record the full 18-byte response, transfer status, transferred length, elapsed time, and CoreAudio state before and after.
+4. If boot status is ready but no streams appear, design a separately confirmed `IOUSBHostDevice.configureWithValue` same-configuration re-match experiment. Do not combine it with the status probes.
+5. Only after observing the result should we decide whether the four Linux endpoint-control transfers need separate investigation.
+
+## Pass-2 viability verdict
+
+**Partially viable.**
+
+- The interface-6 endpoint-zero path remains viable for non-disruptive status testing, and the app now distinguishes the Mac and Linux status protocols.
+- A supported macOS configuration-and-re-match API exists and is a credible way to let Apple's audio driver attach again without using device capture or seizing interfaces.
+- That re-match is still disruptive to child interfaces, and neither its behaviour on this Mbox nor the post-match audio result has been tested.
+
+The original no-reset, no-displacement path remains unproven as a complete solution. The controlled re-match path is now a concrete, documented alternative worth testing if the one-shot status probes show the device is ready.
