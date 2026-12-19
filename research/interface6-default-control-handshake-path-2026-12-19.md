@@ -87,3 +87,29 @@ If the answer is yes, the next question is whether that device-side readiness ch
 ## Approval boundary
 
 No hardware request was sent to create this note. Any live one-shot test must be explicitly described and approved immediately before execution, with the Mbox connected and the lifecycle observer running if the user agrees.
+
+## API verification against Apple's published IOUSBFamily header
+
+The exact interface version used by this project is `IOUSBInterfaceInterface500`. Apple's published `IOUSBLib.h` source defines `ControlRequestTO` in the version-500 interface vtable and documents:
+- `pipeRef = 0` as the default control pipe on the device;
+- the request structure as `IOUSBDevRequestTO`;
+- the interface-level request method as available from interface version 182 onward;
+- the interface must be open for exclusive access for the request to succeed.
+
+The same header documents `USBInterfaceOpen` as the ordinary open operation and separately exposes `USBInterfaceOpenSeize`. The new probe calls only the former through the existing interface-6 lifecycle; it never calls the seize method.
+
+Apple also says a standard request that changes device state requires the device interface. The Mbox `0xC0/0x85` transaction is vendor-specific, device-to-host, and one byte long. This distinction means the documentation does not impose the standard-request device-open rule on this request. It is not a guarantee that the device firmware accepts the request through this route or that the request is harmless.
+
+Source: Apple's open-source [IOUSBFamily/IOUSBLib.h](https://github.com/apple-oss-distributions/IOUSBFamily/blob/main/IOUSBFamily/Headers/IOUSBLib.h), and the Apple API reference for [ControlRequestTO](https://developer.apple.com/documentation/iokit/iousbinterfaceinterface182/1558963-controlrequestto).
+
+## Source change prepared
+
+The branch now contains a manual-only method, `performInterface6FirmwareHandshakeProbe()`, which:
+- requires the existing interface-6 handle to be initialised and open;
+- calls the interface-500 `ControlRequestTO` function with `pipeRef = 0`;
+- sends exactly one `0xC0/0x85`, `wValue=1`, `wIndex=1`, `wLength=1` request;
+- uses the existing 300ms no-data and 1000ms completion timeout convention;
+- returns the IOReturn, byte count, and byte received;
+- does not call the device-level `USBDeviceOpen`, poll, or touch interfaces 2/4/5.
+
+A separate macOS CI workflow now syntax-checks the Objective-C IOUSBLib bridge against the SDK and parses the Swift service file. This is a compile/syntax check only, not a hardware test or a full app build.
