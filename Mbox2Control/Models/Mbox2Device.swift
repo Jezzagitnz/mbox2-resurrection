@@ -319,14 +319,14 @@ final class Mbox2Device {
                     }
 
                     self.linuxBootStatusMessage =
-                        "IOReturn: \\(result.status) (\\(status)); " +
-                        "bytes: \\(result.transferred); reply: [\\(bytes)]; " +
-                        "time: \\(String(format: "%.1f", result.elapsedMilliseconds)) ms. " +
+                        "IOReturn: \(result.status) (\(status)); " +
+                        "bytes: \(result.transferred); reply: [\(bytes)]; " +
+                        "time: \(String(format: "%.1f", result.elapsedMilliseconds)) ms. " +
                         interpretation
 
                 case .failure(let error):
                     self.linuxBootStatusMessage =
-                        "Probe could not run: \\(error.localizedDescription)"
+                        "Probe could not run: \(error.localizedDescription)"
                 }
             }
         }
