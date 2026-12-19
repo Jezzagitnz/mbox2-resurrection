@@ -116,6 +116,8 @@ final class Mbox2Device {
 
     var firmwareProbeMessage = "Firmware handshake probe has not been run."
     var firmwareProbeInProgress = false
+    var interface6HandshakeMessage = "Interface-6 handshake test has not been run."
+    var interface6HandshakeInProgress = false
 
     // Manual test only: follows the original driver's bounded retry loop.
     func testFirmwareHandshakePolling() {
@@ -170,6 +172,81 @@ final class Mbox2Device {
 
                 case .failure(let error):
                     self.firmwareProbeMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    // Sends exactly one original vendor request through the already-open
+    // interface-6 handle. It does not open the device object, poll, reset,
+    // change configuration, or open audio interfaces 2, 4 or 5.
+    func testInterface6FirmwareHandshake() {
+        guard !interface6HandshakeInProgress else { return }
+        guard usbState == .interfaceInitialised ||
+              usbState == .communicating else {
+            interface6HandshakeMessage =
+                "Run Check USB Connection first to initialise interface 6."
+            return
+        }
+
+        interface6HandshakeInProgress = true
+        interface6HandshakeMessage =
+            "Sending one vendor control request through interface 6..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<(
+                status: Int32,
+                transferred: UInt32,
+                response: UInt8,
+                elapsedMilliseconds: Double
+            ), Error>
+
+            do {
+                result = .success(
+                    try service.performInterface6FirmwareHandshakeProbe()
+                )
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.interface6HandshakeInProgress = false
+
+                switch result {
+                case .success(let result):
+                    let status = String(
+                        format: "0x%08X",
+                        UInt32(bitPattern: result.status)
+                    )
+                    let byte = String(format: "0x%02X", result.response)
+
+                    let interpretation: String
+                    if result.status != kIOReturnSuccess {
+                        interpretation =
+                            "The transfer failed. No retry was attempted."
+                    } else if result.transferred != 1 {
+                        interpretation =
+                            "The reply was not one byte. No retry was attempted."
+                    } else if result.response == 0x01 {
+                        interpretation =
+                            "The original driver treats 0x01 as a retry condition, not proof of readiness."
+                    } else {
+                        interpretation =
+                            "A one-byte reply was received. Its meaning is not yet established."
+                    }
+
+                    self.interface6HandshakeMessage =
+                        "IOReturn: \\(result.status) (\\(status)); " +
+                        "bytes: \\(result.transferred); reply: \\(byte); " +
+                        "time: \\(String(format: "%.1f", result.elapsedMilliseconds)) ms. " +
+                        interpretation
+
+                case .failure(let error):
+                    self.interface6HandshakeMessage =
+                        "Probe could not run: \\(error.localizedDescription)"
                 }
             }
         }
