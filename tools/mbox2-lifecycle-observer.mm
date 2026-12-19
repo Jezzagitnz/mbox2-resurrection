@@ -29,6 +29,26 @@ static std::string propString(io_registry_entry_t e, CFStringRef key) {
     CFTypeRef v=IORegistryEntryCreateCFProperty(e,key,kCFAllocatorDefault,0);
     std::string s=cfString(v); if(v) CFRelease(v); return s;
 }
+static std::string propDictionary(io_registry_entry_t e, CFStringRef key) {
+    CFTypeRef value=IORegistryEntryCreateCFProperty(e,key,kCFAllocatorDefault,0);
+    if(!value || CFGetTypeID(value)!=CFDictionaryGetTypeID()) {
+        if(value) CFRelease(value);
+        return "";
+    }
+    auto dictionary=(CFDictionaryRef)value;
+    const CFIndex count=CFDictionaryGetCount(dictionary);
+    std::vector<const void*> keys((size_t)count), values((size_t)count);
+    CFDictionaryGetKeysAndValues(dictionary,keys.data(),values.data());
+    std::string result;
+    for(CFIndex i=0;i<count;i++) {
+        const std::string k=cfString((CFTypeRef)keys[(size_t)i]);
+        const std::string v=cfString((CFTypeRef)values[(size_t)i]);
+        if(!result.empty()) result += ",";
+        result += k + "=" + v;
+    }
+    CFRelease(value);
+    return result;
+}
 static long propNumber(io_registry_entry_t e, CFStringRef key) {
     CFTypeRef v=IORegistryEntryCreateCFProperty(e,key,kCFAllocatorDefault,0);
     long n=cfNumber(v); if(v) CFRelease(v); return n;
@@ -45,13 +65,13 @@ static std::string registryID(io_registry_entry_t e) {
     uint64_t id=0; IORegistryEntryGetRegistryEntryID(e,&id); return std::to_string(id);
 }
 struct USB {
-    std::string id, klass, name, serial;
+    std::string id, klass, name, serial, userClientClass, pluginTypes;
     long vid=-1,pid=-1,rev=-1,loc=-1,address=-1,iface=-1,alt=-1;
     bool exclusiveOwner=false;
     std::string line() const {
         char b[2048];
-        snprintf(b,sizeof(b),"USB id=%s class=%s name=\"%s\" vid=%04lx pid=%04lx bcd=%04lx location=%ld address=%ld interface=%ld alt=%ld exclusiveOwner=%d serial=\"%s\"",
-          id.c_str(),klass.c_str(),name.c_str(),vid,pid,rev,loc,address,iface,alt,exclusiveOwner?1:0,serial.c_str());
+        snprintf(b,sizeof(b),"USB id=%s class=%s name=\"%s\" vid=%04lx pid=%04lx bcd=%04lx location=%ld address=%ld interface=%ld alt=%ld exclusiveOwner=%d userClient=\"%s\" pluginTypes=\"%s\" serial=\"%s\"",
+          id.c_str(),klass.c_str(),name.c_str(),vid,pid,rev,loc,address,iface,alt,exclusiveOwner?1:0,userClientClass.c_str(),pluginTypes.c_str(),serial.c_str());
         return b;
     }
 };
@@ -85,6 +105,8 @@ static std::map<std::string,USB> usbSnapshot() {
             if(ancestor) IOObjectRelease(ancestor);
             if(u.name.empty()) u.name=propString(e,CFSTR("IOName"));
             u.iface=propNumber(e,CFSTR("bInterfaceNumber")); u.alt=propNumber(e,CFSTR("bAlternateSetting"));
+            u.userClientClass=propString(e,CFSTR("IOUserClientClass"));
+            u.pluginTypes=propDictionary(e,CFSTR("IOCFPlugInTypes"));
             // Presence of UsbExclusiveOwner is the same ownership marker
             // inspected by the existing read-only ownership diagnostics.
             CFTypeRef owner=IORegistryEntryCreateCFProperty(
