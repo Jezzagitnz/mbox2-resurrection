@@ -4,6 +4,7 @@ import AppKit
 struct ContentView: View {
 
     @State private var device = Mbox2Device()
+    @State private var showInterface6HandshakeConfirmation = false
 
     // MARK: - Hardware Image
 
@@ -34,6 +35,7 @@ struct ContentView: View {
                     }
 
                     diagnosticsPanel
+                    interface6HandshakePanel
                     audioInterfaceDiagnosticsPanel
                     pipeDiagnosticsPanel
                 }
@@ -45,6 +47,19 @@ struct ContentView: View {
         }
         .frame(minWidth: 720, minHeight: 580)
         .background(Color(nsColor: .windowBackgroundColor))
+        .alert(
+            "Send one Mbox 2 vendor request?",
+            isPresented: $showInterface6HandshakeConfirmation
+        ) {
+            Button("Send One Request", role: .destructive) {
+                device.testInterface6FirmwareHandshake()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends one vendor-specific USB control request (0xC0/0x85) through interface 6's default control pipe. It does not open audio interfaces 2, 4 or 5, poll, reset, or reconfigure the device. It may change the device's internal firmware state. Stop if the device disconnects or the USB session changes."
+            )
+        }
     }
 
     // MARK: - Hardware
@@ -264,6 +279,50 @@ struct ContentView: View {
                 Label("Copy All Diagnostics", systemImage: "doc.on.doc")
             }
             .buttonStyle(.bordered)
+        }
+        .padding(18)
+        .background(panelBackground)
+    }
+
+    // MARK: - Interface-6 Handshake Probe
+
+    private var interface6HandshakePanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeading(
+                "Interface-6 Handshake Probe",
+                subtitle: "One request through the already-open vendor interface"
+            )
+
+            Text("This is the targeted ownership experiment. It uses endpoint zero through interface 6 and does not claim the audio streaming interfaces.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("HARDWARE ACTION: sends one vendor-specific USB request. It may change device state. It is not a read-only check.")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                showInterface6HandshakeConfirmation = true
+            } label: {
+                Label(
+                    "Send One Interface-6 Handshake Request",
+                    systemImage: "arrow.left.arrow.right.usb"
+                )
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(
+                (device.usbState != .interfaceInitialised &&
+                 device.usbState != .communicating) ||
+                device.interface6HandshakeInProgress
+            )
+
+            Text(device.interface6HandshakeMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
         .background(panelBackground)
