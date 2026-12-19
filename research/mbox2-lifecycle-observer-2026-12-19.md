@@ -57,3 +57,11 @@ The observer's registry properties vary by macOS release and device personality.
 ## Limitations
 
 This first version does not subscribe to event notifications and cannot guarantee capture of transitions shorter than its polling interval. It does not inspect USB request traffic or interface ownership. It is intended to answer the first discriminating question safely: did the USB service disappear, or did only the CoreAudio object/streams disappear?
+
+## macOS Tahoe 26 and later: do not depend on legacy AppleUSBAudio IORegistry services
+
+Apple's current TN3190 states that beginning with macOS Tahoe 26, Apple no longer publishes the legacy IOAudioFamily-based `AppleUSBAudioEngine`, `AppleUSBAudioDevice`, or `AppleUSBAudioStream` IORegistry services. The CoreAudio USB device UID format can still contain the `AppleUSBAudioEngine:` prefix; that string is not evidence that the corresponding legacy IORegistry service exists.
+
+The observer intentionally does not require those legacy AppleUSBAudio IORegistry entries. It reads the device list and stream/channel properties through the public CoreAudio AudioObject API, and separately tracks the USB device/interface services. This remains the correct split for newer macOS versions.
+
+Source: Apple's [TN3190: USB audio device design considerations](https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations), section “Other matching considerations”.
