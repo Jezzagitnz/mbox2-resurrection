@@ -7,6 +7,8 @@ on:
       - "Mbox2Control/Services/Mbox2USBService.swift"
       - "Mbox2Control/Models/Mbox2Device.swift"
       - "Mbox2Control/Views/ContentView.swift"
+      - "tools/mbox2-io-usb-host-access-probe.swift"
+      - "tools/README-mbox2-io-usb-host-access-probe.md"
       - ".github/workflows/mbox2-interface-control-probe-build.yml"
   push:
     branches:
@@ -38,3 +40,28 @@ jobs:
             -import-objc-header Mbox2Control/Mbox2Control-Bridging-Header.h \
             Mbox2Control/Services/Mbox2USBService.swift \
             Mbox2Control/Models/Mbox2Device.swift
+
+  build-standalone-host-access-probe:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile non-root Apple Silicon IOUSBHost probe
+        run: |
+          mkdir -p dist
+          swiftc -swift-version 5 -O \
+            -target arm64-apple-macosx15.0 \
+            -framework Foundation \
+            -framework IOKit \
+            -framework IOUSBHost \
+            tools/mbox2-io-usb-host-access-probe.swift \
+            -o dist/mbox2-io-usb-host-access-probe
+          codesign --force --sign - --timestamp=none \
+            dist/mbox2-io-usb-host-access-probe
+          file dist/mbox2-io-usb-host-access-probe
+          codesign --verify --verbose=2 dist/mbox2-io-usb-host-access-probe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mbox2-io-usb-host-access-probe-macos-arm64
+          path: dist/mbox2-io-usb-host-access-probe
+          if-no-files-found: error
+          retention-days: 14
