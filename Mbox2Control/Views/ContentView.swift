@@ -320,6 +320,11 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Text("SANDBOX CAVEAT: this app is sandboxed. Current Apple forum evidence suggests com.apple.security.device.usb may not authorize modern IOUSBHost framework clients. If the third check fails, compare it with “Test Device Open / Close” in the main diagnostics; failure alone does not prove that another driver owns the device.")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+
             Text("HARDWARE ACTIONS: the two status probes send one USB control request each; the host-device access check only opens and closes a normal device session. None performs a reset or configuration change.")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)
