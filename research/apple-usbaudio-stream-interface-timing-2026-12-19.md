@@ -1,0 +1,56 @@
+# Apple USB Audio stream-interface timing: implications for the Mbox 2 handshake
+
+**Date:** 19 December 2026  
+**Status:** source-level research; historical Apple source, not verified against Tahoe 26 internals.
+
+## New finding
+
+The historical AppleUSBAudio 273.4.1 source shows that opening the USB Audio Streaming interfaces is part of the class driver's *initial device construction*, before the device calls `IOService::registerService`. It is not solely deferred until an application starts playback or recording.
+
+The relevant call path is:
+
+1. `AppleUSBAudioDevice::start()` opens the AudioControl interface and schedules asynchronous hardware initialisation.
+2. `protectedInitHardware()` parses the configuration, builds the AudioControl graph, discovers the streams, then calls `createAudioEngines()` and `activateAudioEngines()`.
+3. Engine hardware initialisation instantiates an `AppleUSBAudioStream` for each discovered streaming interface.
+4. `AppleUSBAudioStream::configureAudioStream()` opens that streaming interface, selects its root alternate setting, and calls `setFormat()` to establish the initial stream format.
+5. Only after the engines and superclass hardware initialisation succeed does the device call `IOService::registerService(kIOServiceAsynchronous)`.
+
+The most direct source locations are:
+- [AppleUSBAudioDevice.cpp](https://github.com/nickdowell/AppleUSBAudio-273.4.1/blob/master/AppleUSBAudioDevice.cpp): `start` / `protectedInitHardware` (roughly lines 179–501); `createAudioEngines` (roughly 1077 onward); `activateAudioEngines` (roughly 1213 onward).
+- [AppleUSBAudioEngine.cpp](https://github.com/nickdowell/AppleUSBAudio-273.4.1/blob/master/AppleUSBAudioEngine.cpp): `initHardware` (roughly line 1001 onward), where stream objects are instantiated and `configureAudioStream()` is called; `performAudioEngineStart` (roughly line 1680 onward), which later queues the isochronous stream work.
+- [AppleUSBAudioStream.cpp](https://github.com/nickdowell/AppleUSBAudio-273.4.1/blob/master/AppleUSBAudioStream.cpp): `configureAudioStream` (roughly line 2040 onward), including `mStreamInterface->open(this)`, `SetAlternateInterface(kRootAlternateSetting)`, and `setFormat()`.
+
+There is an important distinction between *opening/configuring* the stream interfaces during initialisation and *starting actual isochronous I/O*. The latter is performed later by `AppleUSBAudioEngine::performAudioEngineStart()`, which calls `AppleUSBAudioStream::startUSBStream()` when the audio engine is started.
+
+## What this changes for our investigation
+
+This makes the handshake timing question sharper:
+
+- If the Mbox's one-byte vendor handshake is required before the streaming interfaces can be opened/configured successfully, it must complete before Apple's `configureAudioStream()` stage.
+- A helper that waits until the Mbox appears in Audio MIDI Setup is likely too late: in this historical implementation, service registration follows engine construction and stream-interface setup.
+- A successful request sent after publication would not, by itself, make Apple rebuild its already-created streams. A device recovery/rematch or re-enumeration might be needed to cause another initialisation pass, but those are state-changing operations and are not proposed here.
+- The historical source does **not** prove the current Tahoe 26 driver follows the same call path. It is evidence about the older AppleUSBAudio architecture only.
+
+## Implication for USB ownership
+
+The old Apple driver opens the control interface first, then opens each streaming interface as it constructs the audio engines. That is consistent with a model where the class driver needs exclusive access to interfaces 2/4/5 during initialisation. It does not establish that a separate user-space process can safely race the driver for interface 6 or use the default control pipe while the class driver is issuing its own control requests.
+
+The proposed interface-6 probe uses `ControlRequestTO(pipeRef: 0)`, which Apple documents as the device's default control pipe. The request is device-recipient and vendor-specific. Although this avoids opening the device interface or audio streaming interfaces, endpoint zero is device-wide: it is not an isolated control channel belonging only to interface 6. The host stack arbitrates control transfers, but we have no evidence that injecting the Mbox request during Apple's initialisation is harmless or that it will be ordered before the class driver's own setup.
+
+Therefore:
+- Do not automatically send the request from the current application.
+- Do not treat a post-publication response as proof that the timing requirement has been met.
+- Do not try to force ordering by resetting/reconfiguring the USB device or terminating `usbaudiod`.
+- First capture the passive USB/CoreAudio lifecycle. If the USB service remains stable while CoreAudio adds then removes the device, the failure is in or after class-driver initialisation; if the USB service itself disappears, the handshake may be associated with a device/session transition, but that still needs evidence.
+
+## Recommended next discriminating experiment
+
+The safest next step remains the read-only lifecycle observer, started with the Mbox disconnected and then left running while the Mbox is connected. This can establish whether the device/interface services remain present while CoreAudio appears and disappears. It does not establish the exact internal call sequence, but it tells us whether to focus on USB session loss or CoreAudio/class-driver teardown before considering any control request.
+
+Only after that should we consider a single, explicitly approved handshake experiment. Such a test sends a real vendor-specific USB control request over the shared default control endpoint; it is not a read-only check and may alter device state. No such request has been sent as part of this research.
+
+## Source and version caveat
+
+The source mirror is Apple's historical AppleUSBAudio 273.4.1 code, originally published as open source for older macOS releases. Apple TN3190 says Tahoe 26 no longer publishes the old IOAudioFamily-based AppleUSBAudio IORegistry services. Do not assume this 2010-era source is the implementation running on Tahoe 26; use it to understand the historical sequence and to formulate questions for live lifecycle evidence.
+
+Apple documentation for `ControlRequestTO` confirms that `pipeRef=0` selects the default device control pipe and that the interface must be open for exclusive access: https://developer.apple.com/documentation/iokit/iousbinterfaceinterface182/1558963-controlrequestto
