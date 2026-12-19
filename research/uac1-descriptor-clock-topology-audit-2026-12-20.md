@@ -78,7 +78,7 @@ The Mbox 2 exposes separate two-channel capture streams on interfaces 4 and 5, w
 
 This is a hypothesis about a possible Apple class-driver stream-publication failure, not a proven root cause. The vendor-specific readiness handshake remains a separate possible prerequisite.
 
-## 4. Next static-analysis targets
+## 6. Next static-analysis targets
 
 1. Resolve how the original driver selects the primary interface for external sample-rate changes and whether interface 4 or 5 is authoritative.
 2. Map the physical source and channel ordering represented by capture interfaces 4 and 5.
@@ -87,7 +87,7 @@ This is a hypothesis about a possible Apple class-driver stream-publication fail
 5. Correlate the clock model with the original driver's engine creation and stream-start sequence.
 6. Keep the vendor handshake investigation separate: determine whether it gates device readiness before the class driver can use otherwise valid descriptors.
 
-## 5. Custom firmware relevance (secondary only)
+## 7. Custom firmware relevance (secondary only)
 
 If the native macOS route ultimately fails, this descriptor audit gives a concrete target for a firmware-level compatibility correction: preserve the working playback feedback linkage and make the capture clock relationship unambiguous and truthful. It does not justify a firmware rewrite now. Processor identification, descriptor ownership, firmware image structure and a recoverable update path remain prerequisites.
 
