@@ -128,9 +128,27 @@ The original Mavericks driver sequence — `UsbSetConfiguration(1, false)`, foll
 
 The current diagnostic app does **not** perform this handoff. Adding it would introduce a separate, explicitly confirmed hardware operation because it resets the active configuration and terminates existing interface services. No such operation has been run.
 
+### Why the legacy configuration API is not enough by itself
+
+The legacy `IOUSBDeviceInterface.SetConfiguration` method is available through IOUSBLib and the existing sandbox entitlement, but its public interface takes only the configuration value. Apple's `IOUSBLib.h` explicitly says it destroys the existing interface objects and instantiates new ones; it exposes no `matchInterfaces=false` option. The lower-level kernel `IOUSBDevice::SetConfiguration` has a `startInterfaceMatching` Boolean, but that parameter is not present in the public user-space IOUSBLib interface.
+
+Consequently, the exact controlled handoff candidate still depends on the modern IOUSBHost device API's `configureWithValue(1, matchInterfaces: false)`. The sandbox limitation is material. A non-sandboxed, ordinary-user diagnostic is now being built separately to determine whether an `IOUSBHostDevice` client can be created while the Mbox is attached to Apple's audio driver. It refuses to run as root and does not send requests or change configuration. This is only a parent-session access test; a successful result would justify designing a separate, explicitly approved configuration-change experiment, not running one automatically.
+
+### Legacy IOUSBLib isochronous audio transport
+
+The Apple-published `IOUSBFamily/Headers/IOUSBLib.h` source defines `IOUSBInterfaceInterface500` with `ReadIsochPipeAsync` and `WriteIsochPipeAsync`. The API accepts a pipe reference, frame start, frame count, and an `IOUSBIsocFrame` list. Later interface versions add low-latency isochronous methods and bus microframe timing.
+
+This means the project's existing legacy interface-client family has the required primitive for the Mbox's isochronous playback and capture endpoints. The present bridge does not yet wrap these calls; it currently wraps bulk reads/writes and control requests. The isochronous path still needs a proper asynchronous event source, frame scheduling, buffer lifetime management, cancellation, and format/packet validation. This is a promising transport route, not an implemented or tested audio engine.
+
 ### C. Device reset / capture
 
 A full `IOUSBHostDevice.reset()` or `deviceCapture` is more disruptive and is not the preferred route. Device capture explicitly terminates other drivers and clients and remains out of bounds.
+
+## Standalone non-root IOUSBHost access probe
+
+Added `tools/mbox2-io-usb-host-access-probe.swift` and its README. The standalone probe is compiled without App Sandbox, refuses to run as root, locates the standard Mbox 2 `IOUSBHostDevice` service, creates an ordinary options-none `IOUSBHostDevice` client, and immediately destroys it. It does not issue USB requests, reconfigure the device, or open any interfaces.
+
+The GitHub Actions workflow now has a separate Apple Silicon build-and-artifact job. A successful CI build will produce `mbox2-io-usb-host-access-probe-macos-arm64`. CI proves compilation and ad-hoc signing only; it cannot establish the result on the user's Mac. A successful hardware run would show that a normal unprivileged process can create the parent-device client. A failure must be interpreted from its error code and is not automatically evidence of an exclusive owner.
 
 ## Diagnostic app changes on this branch
 
@@ -146,7 +164,7 @@ No USB request or configuration change has been performed on the physical Mbox a
 
 ## Next steps
 
-1. The updated app code has passed the branch's macOS CI checks: the Objective-C bridge compiled with warnings treated as errors; Swift service, model, and view sources parsed; and the service/model type-check passed. The type-check emits existing-style non-Sendable capture warnings for the USB service but exits successfully. The workflow does not build a packaged .app or type-check the SwiftUI view against the full project.
+1. The integrated app's Objective-C bridge compiled with warnings treated as errors; Swift service, model, and view sources parsed; and the service/model type-check passed. The type-check emits non-Sendable capture warnings but exits successfully. The workflow does not build a packaged .app or type-check the SwiftUI view against the full project. The new standalone probe has its own CI build-and-artifact job; its result is pending in this pass.
 2. When the user is ready and explicitly approves a hardware test, run the one-shot Linux status read first, then the one-shot original Mac request as a separate test.
 3. Record the full 18-byte response, transfer status, transferred length, elapsed time, and CoreAudio state before and after.
 4. If boot status is ready but no streams appear, design a separately confirmed `IOUSBHostDevice.configureWithValue` same-configuration re-match experiment. Do not combine it with the status probes.
