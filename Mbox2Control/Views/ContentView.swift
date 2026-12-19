@@ -327,6 +327,7 @@ struct ContentView: View {
 
             Button {
                 isLinuxBootStatusProbeSelected = false
+                isHostDeviceAccessProbeSelected = false
                 showInterface6HandshakeConfirmation = true
             } label: {
                 Label(
@@ -339,7 +340,8 @@ struct ContentView: View {
                 (device.usbState != .interfaceInitialised &&
                  device.usbState != .communicating) ||
                 device.interface6HandshakeInProgress ||
-                device.linuxBootStatusInProgress
+                device.linuxBootStatusInProgress ||
+                device.hostDeviceAccessInProgress
             )
 
             Text(device.interface6HandshakeMessage)
@@ -352,6 +354,7 @@ struct ContentView: View {
 
             Button {
                 isLinuxBootStatusProbeSelected = true
+                isHostDeviceAccessProbeSelected = false
                 showInterface6HandshakeConfirmation = true
             } label: {
                 Label(
@@ -364,7 +367,8 @@ struct ContentView: View {
                 (device.usbState != .interfaceInitialised &&
                  device.usbState != .communicating) ||
                 device.interface6HandshakeInProgress ||
-                device.linuxBootStatusInProgress
+                device.linuxBootStatusInProgress ||
+                device.hostDeviceAccessInProgress
             )
 
             Text(device.linuxBootStatusMessage)
@@ -377,6 +381,7 @@ struct ContentView: View {
 
             Button {
                 isHostDeviceAccessProbeSelected = true
+                isLinuxBootStatusProbeSelected = false
                 showInterface6HandshakeConfirmation = true
             } label: {
                 Label(
