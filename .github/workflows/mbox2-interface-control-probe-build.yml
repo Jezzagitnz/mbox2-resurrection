@@ -14,6 +14,7 @@ on:
       - "Mbox2Control/Mbox2USBPluginBridge.m"
       - "Mbox2Control/Mbox2Control-Bridging-Header.h"
       - "Mbox2Control/Services/Mbox2USBService.swift"
+      - "tools/mbox2-iousbhost-interface-api-compile-check.m"
       - ".github/workflows/mbox2-interface-control-probe-build.yml"
 jobs:
   compile:
@@ -26,8 +27,7 @@ jobs:
             Mbox2Control/Mbox2USBPluginBridge.m
       - name: Compile-check modern IOUSBHost interface API
         run: |
-          clang -fsyntax-only -fobjc-arc -Wall -Wextra -Werror \\
-            tools/mbox2-iousbhost-interface-api-compile-check.m
+          clang -fsyntax-only -fobjc-arc -Wall -Wextra -Werror tools/mbox2-iousbhost-interface-api-compile-check.m
       - name: Parse Swift service source
         run: |
           swiftc -frontend -parse Mbox2Control/Services/Mbox2USBService.swift
