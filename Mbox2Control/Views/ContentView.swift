@@ -5,6 +5,7 @@ struct ContentView: View {
 
     @State private var device = Mbox2Device()
     @State private var showInterface6HandshakeConfirmation = false
+    @State private var isLinuxBootStatusProbeSelected = false
 
     // MARK: - Hardware Image
 
@@ -48,17 +49,27 @@ struct ContentView: View {
         .frame(minWidth: 720, minHeight: 580)
         .background(Color(nsColor: .windowBackgroundColor))
         .alert(
-            "Send one Mbox 2 vendor request?",
+            "Confirm one Mbox 2 USB request",
             isPresented: $showInterface6HandshakeConfirmation
         ) {
-            Button("Send One Request", role: .destructive) {
-                device.testInterface6FirmwareHandshake()
+            Button("Continue", role: .destructive) {
+                if isLinuxBootStatusProbeSelected {
+                    device.testInterface6LinuxBootStatus()
+                } else {
+                    device.testInterface6FirmwareHandshake()
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(
-                "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends one vendor-specific USB control request (0xC0/0x85) through interface 6's default control pipe. It does not open audio interfaces 2, 4 or 5, poll, reset, or reconfigure the device. It may change the device's internal firmware state. Stop if the device disconnects or the USB session changes."
-            )
+            if isLinuxBootStatusProbeSelected {
+                Text(
+                    "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends one vendor-specific IN request (0xC0/0x85), wValue=1, wIndex=0, asking for 18 status bytes. It is a read-only status query: no reset, reconfiguration, polling, or audio-interface open is performed."
+                )
+            } else {
+                Text(
+                    "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends one vendor-specific IN request (0xC0/0x85), wValue=1, wIndex=1, asking for one byte using the original Mac driver's form. No reset, reconfiguration, polling, or audio-interface open is performed."
+                )
+            }
         }
     }
 
@@ -304,10 +315,11 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
+                isLinuxBootStatusProbeSelected = false
                 showInterface6HandshakeConfirmation = true
             } label: {
                 Label(
-                    "Send One Interface-6 Handshake Request",
+                    "Test Original Mac One-Byte Handshake",
                     systemImage: "waveform.path"
                 )
             }
@@ -315,10 +327,36 @@ struct ContentView: View {
             .disabled(
                 (device.usbState != .interfaceInitialised &&
                  device.usbState != .communicating) ||
-                device.interface6HandshakeInProgress
+                device.interface6HandshakeInProgress ||
+                device.linuxBootStatusInProgress
             )
 
             Text(device.interface6HandshakeMessage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Divider()
+
+            Button {
+                isLinuxBootStatusProbeSelected = true
+                showInterface6HandshakeConfirmation = true
+            } label: {
+                Label(
+                    "Read Linux 18-Byte Boot Status",
+                    systemImage: "doc.text.magnifyingglass"
+                )
+            }
+            .buttonStyle(.bordered)
+            .disabled(
+                (device.usbState != .interfaceInitialised &&
+                 device.usbState != .communicating) ||
+                device.interface6HandshakeInProgress ||
+                device.linuxBootStatusInProgress
+            )
+
+            Text(device.linuxBootStatusMessage)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
