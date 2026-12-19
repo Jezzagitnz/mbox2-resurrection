@@ -438,21 +438,12 @@ final class Mbox2USBService {
     // the device, send a USB request, or change its configuration.
     func probeIOUSBHostDeviceAccess() throws {
         try withMbox2HostDevice { service in
-            var error: NSError?
-            guard let hostDevice = IOUSBHostDevice(
+            let hostDevice = try IOUSBHostDevice(
                 ioService: service,
                 options: IOUSBHostObjectInitOptions(rawValue: 0),
                 queue: nil,
-                error: &error,
                 interestHandler: nil
-            ) else {
-                let code = Int32(error?.code ?? Int(kIOReturnError))
-                throw systemError(
-                    code,
-                    description: error?.localizedDescription ??
-                        "Could not open an ordinary IOUSBHostDevice session."
-                )
-            }
+            )
 
             defer {
                 hostDevice.destroy()
