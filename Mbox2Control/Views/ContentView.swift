@@ -311,11 +311,11 @@ struct ContentView: View {
     private var interface6HandshakePanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading(
-                "Interface-6 Handshake Probe",
-                subtitle: "One request through the already-open vendor interface"
+                "USB Ownership Diagnostics",
+                subtitle: "Two endpoint-zero status probes and one parent-device access check"
             )
 
-            Text("This is the targeted ownership experiment. It uses endpoint zero through interface 6 and does not claim the audio streaming interfaces.")
+            Text("The first two probes use endpoint zero through the already-open interface 6. The third opens and closes an ordinary IOUSBHostDevice session. None opens audio interfaces 2, 4 or 5, resets the device, or changes its configuration.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
