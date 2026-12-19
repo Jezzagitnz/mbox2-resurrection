@@ -58,6 +58,27 @@ Therefore:
 - Do not try to force ordering by resetting/reconfiguring the USB device or terminating `usbaudiod`.
 - First capture the passive USB/CoreAudio lifecycle. If the USB service remains stable while CoreAudio adds then removes the device, the failure is in or after class-driver initialisation; if the USB service itself disappears, the handshake may be associated with a device/session transition, but that still needs evidence.
 
+## Current macOS USB stack: the historical path is not the present implementation
+
+The current system evidence points to a different layer. Apple's `usbaudiod` manual page describes it as the system daemon that runs the USB audio driver and handles enumeration, streaming, and control through Core Audio; it first appeared in macOS 15. Apple TN3190 separately confirms that Tahoe 26 no longer publishes the old IOAudioFamily `AppleUSBAudioEngine`, `AppleUSBAudioDevice`, and `AppleUSBAudioStream` registry services. The old source above is therefore a timing model, not a literal description of the current M1/Tahoe driver.
+
+There is a promising *user-space* API worth comparing with the current IOUSBLib implementation: Apple's `IOUSBHost` framework (not the similarly named USBDriverKit kernel extension API). Apple documents it as a way for apps to create host-mode USB drivers. Its `IOUSBHostInterface` object is created from an interface registry service; the base `IOUSBHostObject` initialiser establishes exclusive ownership of that specific service and fails if that interface is already open for exclusive access. The interface object also inherits `sendDeviceRequest`, which sends a request on the default control endpoint.
+
+For this project, that suggests a bounded design:
+- Keep the native Apple audio class driver / `usbaudiod` on the audio interfaces.
+- Open only interface 6 through the user-space `IOUSBHostInterface` object, provided its registry service remains unowned.
+- Send the original one-shot vendor request through the interface object's default-control-endpoint API.
+- Never create an `IOUSBHostDevice` object or request the `deviceCapture` option for this experiment. Apple's device-capture option explicitly terminates existing drivers and requires special entitlement/authorization or root; that is outside the project constraints.
+
+This is not yet proven to be better than the current `IOUSBInterfaceInterface500.ControlRequestTO(pipeRef: 0)` route. Both reach device endpoint zero, so both share the same physical control endpoint with Apple's audio driver. The IOUSBHost route is more current and gives a clearer interface-scoped ownership contract, but it does **not** provide an isolated endpoint-zero channel or guarantee request ordering relative to `usbaudiod`. Interface 6 being available in the earlier IOUSBLib test makes it a plausible candidate, not a guarantee that the IOUSBHost object can be created successfully on the same service.
+
+Sources:
+- Apple `usbaudiod(8)`: https://keith.github.io/xcode-man-pages/usbaudiod.8.html
+- Apple TN3190: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+- Apple `IOUSBHostObject.initWithIOService`: https://developer.apple.com/documentation/iousbhost/iousbhostobject/initwithioservice%3Aoptions%3Aqueue%3Aerror%3Ainteresthandler%3A
+- Apple `IOUSBHostInterface`: https://developer.apple.com/documentation/iousbhost/iousbhostinterface
+- Apple `IOUSBHostObjectInitOptions.deviceCapture`: https://developer.apple.com/documentation/iousbhost/iousbhostobjectinitoptions/devicecapture
+
 ## Recommended next discriminating experiment
 
 The safest next step remains the read-only lifecycle observer, started with the Mbox disconnected and then left running while the Mbox is connected. This can establish whether the device/interface services remain present while CoreAudio appears and disappears. It does not establish the exact internal call sequence, but it tells us whether to focus on USB session loss or CoreAudio/class-driver teardown before considering any control request.
