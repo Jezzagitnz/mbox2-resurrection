@@ -102,6 +102,10 @@ The public IOUSBHost API lets a client call `configureWithValue(1, matchInterfac
 
 This is **not simultaneous sharing**: the configuration change tears down the old interface services, including the ones currently used by `usbaudiod`. The difference is that the app does not request device capture or seize an interface; it asks the system to configure the device without automatically matching the replacement interfaces, then attempts to open those interfaces as an ordinary user-space client. If successful, this gives the replacement driver a route to the isochronous endpoints without a DriverKit extension or a SIP-disabled kernel extension.
 
+The ordinary IOUSBHost framework is explicitly intended for user-space drivers that access custom and non-class-compliant USB devices. Its `IOUSBHostInterface` can create endpoint pipes, and `IOUSBHostPipe` supports isochronous transfers. If the app can obtain the interface objects after a controlled handoff, this is sufficient API surface for a userspace audio transport; it does not inherently require a USBDriverKit extension.
+
+Before attempting configuration changes, the app now includes a third, read-only diagnostic: create an `IOUSBHostDevice` object with `IOUSBHostObjectInitOptions(rawValue: 0)` (options none), then immediately call `destroy()`. It does not send a USB request or change configuration. Apple documents that the initializer fails if the underlying kernel device is already open for exclusive access, and that a device-level session can coexist with child interface sessions. The result will tell us whether a normal parent-device client can be opened while the audio interfaces are attached.
+
 Several points still need verification before calling this a solution:
 
 - Whether the app can create an ordinary `IOUSBHostDevice` object with options none while `usbaudiod` has its child interfaces open. Apple says device and child-interface sessions can coexist, but it is not yet tested on this device.
@@ -124,10 +128,11 @@ The existing **mBox 2 Control** app now has a dedicated Interface-6 Handshake Pr
 
 - **Test Original Mac One-Byte Handshake** — one request using `wIndex=1`, `wLength=1`.
 - **Read Linux 18-Byte Boot Status** — one read-only request using `wIndex=0`, `wLength=18`; it displays all returned bytes and identifies Linux's `0x01` / `0x02` status values.
+- **Check Ordinary IOUSBHostDevice Access** — opens and immediately closes an ordinary parent-device session with options none; it does not send a USB request or change device state.
 
-Both use `Mbox2InterfaceControlRequestTO500` through the already-open interface-6 handle and pipe zero. Neither opens the device interface, opens audio interfaces 2/4/5, polls, resets, or reconfigures the Mbox. The app requires interface 6 to be initialised first, and its confirmation dialog explicitly warns the user before sending a request.
+The two status probes use `Mbox2InterfaceControlRequestTO500` through the already-open interface-6 handle and pipe zero. Neither opens the device interface, opens audio interfaces 2/4/5, polls, resets, or reconfigures the Mbox. The app requires interface 6 to be initialised first, and its confirmation dialog explicitly warns the user before sending a request.
 
-No USB request has been sent to the physical Mbox as part of this work.
+No USB request or configuration change has been performed on the physical Mbox as part of this work.
 
 ## Next steps
 
