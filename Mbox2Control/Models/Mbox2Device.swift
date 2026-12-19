@@ -99,11 +99,13 @@ final class Mbox2Device {
         usbCheckMessage = "Checking for Mbox 2 interface 6..."
 
         do {
-            _ = try usbService.initialiseInterface6()
+            let interfaceInfo = try usbService.initialiseInterface6()
 
             connectionState = .detected
             usbState = .interfaceInitialised
-            usbCheckMessage = "Mbox 2 interface 6 was successfully initialised."
+            usbCheckMessage =
+                "Mbox 2 interface 6 was successfully initialised via " +
+                interfaceInfo.discoveryPath + "."
 
         } catch {
             connectionState = .unavailable
