@@ -120,6 +120,8 @@ final class Mbox2Device {
     var interface6HandshakeInProgress = false
     var linuxBootStatusMessage = "Linux boot-status probe has not been run."
     var linuxBootStatusInProgress = false
+    var hostDeviceAccessMessage = "IOUSBHostDevice access check has not been run."
+    var hostDeviceAccessInProgress = false
 
     // Manual test only: follows the original driver's bounded retry loop.
     func testFirmwareHandshakePolling() {
@@ -327,6 +329,47 @@ final class Mbox2Device {
                 case .failure(let error):
                     self.linuxBootStatusMessage =
                         "Probe could not run: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    func testIOUSBHostDeviceAccess() {
+        guard !hostDeviceAccessInProgress else { return }
+        guard usbState == .interfaceInitialised ||
+              usbState == .communicating else {
+            hostDeviceAccessMessage =
+                "Run Check USB Connection first to identify the Mbox 2."
+            return
+        }
+
+        hostDeviceAccessInProgress = true
+        hostDeviceAccessMessage =
+            "Opening and immediately closing an ordinary IOUSBHostDevice session..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<Void, Error>
+            do {
+                try service.probeIOUSBHostDeviceAccess()
+                result = .success(())
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.hostDeviceAccessInProgress = false
+
+                switch result {
+                case .success:
+                    self.hostDeviceAccessMessage =
+                        "SUCCESS: options=none opened the IOUSBHostDevice session and destroy() closed it. No USB request, configuration change, device capture, or audio-interface open was performed."
+
+                case .failure(let error):
+                    self.hostDeviceAccessMessage =
+                        "Could not open an ordinary IOUSBHostDevice session: \\(error.localizedDescription)"
                 }
             }
         }
