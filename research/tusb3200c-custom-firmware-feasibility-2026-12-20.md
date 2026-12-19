@@ -70,7 +70,32 @@ This makes a replacement UAC1 firmware technically plausible in principle:
 
 The TUSB3200's four DMA channels are sufficient in principle for the three principal concurrent audio endpoints used by the normal Mbox 2 path (one playback plus two capture endpoints). This is a capability observation, not proof that the board's codec-port wiring or firmware configuration supports the required routing without further work.
 
-## 5. Major constraints and risks
+## 5. Existing open-source TUSB3200A firmware is a useful reference, not a port
+
+A public project already demonstrates replacement firmware for the **Mbox 2 Mini**:
+https://github.com/ItsMeATaco/mbox2-mini-open-firmware
+
+Its README and source establish that:
+- it targets the Mini's TI TUSB3200A and writes the EEPROM-loaded 8052 application;
+- firmware is written in C and built with SDCC 4.5.0;
+- it presents a USB Audio Class 1.0 device to the operating system's built-in audio driver;
+- its first install backs up and verifies the EEPROM, and subsequent firmware updates can be made over USB;
+- the repository contains descriptor handling, codec-port/DMA setup, converter control, and a complete TI EEPROM-image builder.
+
+This is significant proof that the TUSB3200 family can run a community-developed class-compliant replacement. It also has an explicit and important limitation: the author says the **full-size Mbox 2 and Mbox 2 Pro are different hardware and are not supported**. The Mini firmware exposes 24-bit playback but only 16-bit recording. Its source attributes the capture limitation to TUSB3200A byte-order/capture-DMA behaviour: 3- and 4-byte captures are corrupted with the byte-order mode required by playback.
+
+Therefore:
+- this project is a valuable reference for TI register programming, SDCC build setup, USB descriptors, UAC1 control handling, EEPROM image construction and safe read-back/verify practices;
+- it is not a ready-made firmware image for the standard Mbox 2;
+- its 16-bit-only capture result is unacceptable for our target and must not be inherited;
+- we must determine whether the full-size unit's reported TUSB3200C revision differs from the Mini's TUSB3200A, and whether its three principal audio endpoints can be routed with true 24-bit capture using the actual board wiring and available DMA channels.
+
+Sources:
+- Project README and build notes: https://github.com/ItsMeATaco/mbox2-mini-open-firmware
+- Firmware audio implementation: https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/audio.c
+- Firmware descriptors: https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/descriptors.c
+
+## 6. Major constraints and risks
 
 - **Very small program space:** only 8 KiB of application code RAM is documented. A complete replacement must fit this limit, including USB class handling, codec control, clocking and all required device behaviour.
 - **No known source code:** the original application firmware appears to be proprietary; the 1.43 image still needs static extraction and analysis.
@@ -81,7 +106,7 @@ The TUSB3200's four DMA channels are sufficient in principle for the three princ
 
 A public Mbox 2 firmware-update discussion reports that at least one bricked-device recovery required removing the 24LC64 EEPROM and programming it externally. This is anecdotal, but it reinforces that firmware writing must remain a last resort and must not be attempted without a verified recovery method.
 
-## 6. Next small fallback research steps
+## 7. Next small fallback research steps
 
 1. Obtain and statically inspect the official 1.43 `firmware.bin`; look for the TI header signature, payload length, checksum and 8052 code.
 2. Identify whether the firmware image contains the application only or also any descriptor/USB identity blocks.
