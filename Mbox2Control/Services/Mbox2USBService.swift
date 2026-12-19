@@ -7,6 +7,7 @@ struct Mbox2USBInterfaceInfo {
     let vendorID: UInt16
     let productID: UInt16
     let interfaceNumber: UInt16
+    let discoveryPath: String
 }
 
 struct Mbox2USBPipeInfo: Identifiable {
@@ -100,14 +101,21 @@ final class Mbox2USBService {
     func initialiseInterface6() throws -> Mbox2USBInterfaceInfo {
         close()
 
-        try withMbox2Device { deviceService in
-            try findAndOpenInterface6(on: deviceService)
+        let discoveryPath: String
+        if try findAndOpenInterface6ViaHostServices() {
+            discoveryPath = "IOUSBHostInterface / IOUSBLib"
+        } else {
+            try withMbox2Device { deviceService in
+                try findAndOpenInterface6(on: deviceService)
+            }
+            discoveryPath = "legacy IOUSBDevice / IOUSBLib fallback"
         }
 
         return Mbox2USBInterfaceInfo(
             vendorID: expectedVendorID,
             productID: expectedProductID,
-            interfaceNumber: expectedInterfaceNumber
+            interfaceNumber: expectedInterfaceNumber,
+            discoveryPath: discoveryPath
         )
     }
 
@@ -193,7 +201,7 @@ final class Mbox2USBService {
                 0x0001,
                 1,
                 buffer.baseAddress,
-                1000,       // No-data timeout, milliseconds
+                300,        // No-data timeout, milliseconds
                 1000,       // Completion timeout, milliseconds
                 &transferred
             )
@@ -258,6 +266,53 @@ final class Mbox2USBService {
         }
 
         throw serviceError("Firmware handshake polling ended unexpectedly.")
+    }
+
+    // Manual diagnostic only. Sends one original-driver handshake request
+    // through the already-open interface-6 handle and pipe zero. Unlike
+    // performFirmwareHandshakeProbe(), this does not open USBDeviceInterface.
+    // It is deliberately never called automatically and does not poll.
+    func performInterface6FirmwareHandshakeProbe() throws
+        -> (
+            status: Int32,
+            transferred: UInt32,
+            response: UInt8,
+            elapsedMilliseconds: Double
+        ) {
+        guard isInterface6Initialised,
+              let usbInterface else {
+            throw serviceError(
+                "Interface 6 must be initialised and open before this probe."
+            )
+        }
+
+        var response: UInt8 = 0
+        var transferred: UInt32 = 0
+        let startedAt = ProcessInfo.processInfo.systemUptime
+
+        let result = withUnsafeMutableBytes(of: &response) { buffer -> Int32 in
+            guard let baseAddress = buffer.baseAddress else {
+                return kIOReturnBadArgument
+            }
+
+            return Mbox2InterfaceControlRequestTO500(
+                usbInterface,
+                0xC0,       // Vendor-specific IN, device recipient.
+                0x85,       // Original Mbox 2 handshake request.
+                0x0001,     // FirmwareHandshake(false): false + 1.
+                0x0001,
+                1,
+                baseAddress,
+                300,        // No-data timeout, milliseconds.
+                1000,       // Completion timeout, milliseconds.
+                &transferred
+            )
+        }
+
+        let elapsedMilliseconds =
+            (ProcessInfo.processInfo.systemUptime - startedAt) * 1000.0
+
+        return (result, transferred, response, elapsedMilliseconds)
     }
 
     // MARK: - Audio Interface Initialisation
@@ -332,6 +387,69 @@ final class Mbox2USBService {
     }
 
     // MARK: - Interface 6
+
+    // Prefer the modern IOUSBHostInterface registry service, but deliberately
+    // obtain the legacy IOUSBLib interface through its published IOCFPlugInTypes
+    // mapping. This avoids creating an IOUSBHost framework client and does not
+    // require a legacy IOUSBDevice service or device-level interface iterator.
+    // Only interface 6 is opened; no request or endpoint transfer is issued.
+    private func findAndOpenInterface6ViaHostServices() throws -> Bool {
+        guard let matching = IOServiceMatching("IOUSBHostInterface") else {
+            throw serviceError(
+                "Could not create modern USB interface matching dictionary."
+            )
+        }
+
+        var iterator: io_iterator_t = 0
+        let result = IOServiceGetMatchingServices(
+            kIOMainPortDefault,
+            matching,
+            &iterator
+        )
+
+        guard result == KERN_SUCCESS else {
+            throw systemError(
+                result,
+                description: "Could not search modern USB interface services."
+            )
+        }
+
+        defer {
+            _ = IOObjectRelease(iterator)
+        }
+
+        while true {
+            let service = IOIteratorNext(iterator)
+            if service == 0 {
+                break
+            }
+
+            defer {
+                _ = IOObjectRelease(service)
+            }
+
+            guard
+                numberProperty("idVendor", from: service) == expectedVendorID,
+                numberProperty("idProduct", from: service) == expectedProductID,
+                numberProperty("bConfigurationValue", from: service) == 1,
+                numberProperty("bInterfaceNumber", from: service)
+                    == expectedInterfaceNumber
+            else {
+                continue
+            }
+
+            let rawInterface = try createAndOpenInterface(
+                service,
+                interfaceNumber: expectedInterfaceNumber
+            )
+
+            usbInterface = rawInterface
+            isInterface6Initialised = true
+            return true
+        }
+
+        return false
+    }
 
     private func findAndOpenInterface6(
         on deviceService: io_service_t

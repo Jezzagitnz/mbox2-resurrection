@@ -351,3 +351,56 @@ int32_t Mbox2DeviceRequestTO182(
     *outTransferred = request.wLenDone;
     return (int32_t)result;
 }
+
+
+/*
+ * Sends a device-recipient control request through an already-open
+ * IOUSBInterfaceInterface500 handle. pipeRef=0 selects the default
+ * device control pipe. This does not open the device or another interface.
+ */
+int32_t Mbox2InterfaceControlRequestTO500(
+    void *interfacePointer,
+    uint8_t bmRequestType,
+    uint8_t bRequest,
+    uint16_t wValue,
+    uint16_t wIndex,
+    uint16_t wLength,
+    void *data,
+    uint32_t noDataTimeoutMilliseconds,
+    uint32_t completionTimeoutMilliseconds,
+    uint32_t *outTransferred
+) {
+    if (interfacePointer == NULL ||
+        outTransferred == NULL ||
+        (wLength > 0 && data == NULL) ||
+        noDataTimeoutMilliseconds == 0 ||
+        completionTimeoutMilliseconds == 0) {
+        return kIOReturnBadArgument;
+    }
+
+    *outTransferred = 0;
+
+    IOUSBInterfaceInterface500 **interface =
+        (IOUSBInterfaceInterface500 **)interfacePointer;
+
+    IOUSBDevRequestTO request = {
+        .bmRequestType = bmRequestType,
+        .bRequest = bRequest,
+        .wValue = wValue,
+        .wIndex = wIndex,
+        .wLength = wLength,
+        .pData = data,
+        .wLenDone = 0,
+        .noDataTimeout = noDataTimeoutMilliseconds,
+        .completionTimeout = completionTimeoutMilliseconds
+    };
+
+    IOReturn result = (*interface)->ControlRequestTO(
+        interface,
+        0,  /* Default device control pipe. */
+        &request
+    );
+
+    *outTransferred = request.wLenDone;
+    return (int32_t)result;
+}
