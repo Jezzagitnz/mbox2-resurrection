@@ -120,6 +120,17 @@ A future full-size firmware prototype would need to preserve the known original 
 
 A public Mbox 2 firmware-update discussion reports that at least one bricked-device recovery required removing the 24LC64 EEPROM and programming it externally. This is anecdotal, but it reinforces that firmware writing must remain a last resort and must not be attempted without a verified recovery method.
 
+
+## 7. First-install path is a major practical risk
+
+The Mbox 2 Mini project does not replace stock Avid firmware through an ordinary USB firmware-update request. Its README states that the initial install requires direct access to the EEPROM over I²C using a Raspberry Pi and two wires soldered to the EEPROM's SDA/SCL pins. The installer backs up the full EEPROM twice, checks that the reads match, writes the new image and verifies it. Only after the open firmware is running can subsequent updates be performed over USB.
+
+This matters for our fallback because the standard Mbox 2's original boot/update path is not yet proven to accept a custom image. If its EEPROM and controller arrangement match the reported TUSB3200C/24LC64 design, an external EEPROM programmer or carefully controlled I²C access may be needed for the first installation. That would involve opening the interface and soldering to fine-pitch pins; it is a materially higher-risk operation than the current software-only investigation.
+
+The Mini project's recovery story is also specific to its board: when the TUSB controller appears in TI boot mode (USB ID 0451:3200), the EEPROM can be rewritten using the wired Pi procedure. We have not established that the full-size Mbox 2 exposes the same recovery behaviour or that its board can be recovered without desoldering the EEPROM.
+
+No such hardware procedure is recommended or authorised. Before any future firmware experiment, the exact controller/EEPROM markings, full EEPROM backup procedure, verified original-image restore, boot-ROM recovery path and independent external programmer must all be established for the full-size board.
+
 ## 8. Next small fallback research steps
 
 1. Obtain and statically inspect the official 1.43 `firmware.bin`; look for the TI header signature, payload length, checksum and 8052 code.
