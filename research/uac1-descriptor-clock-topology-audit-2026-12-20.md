@@ -48,7 +48,26 @@ Both interfaces advertise the same Type I format: two channels, three-byte subfr
 
 This is important: the two capture interfaces are not simply fixed, identical synchronous streams. Each has both asynchronous and synchronous alternate settings, and the original driver selects between them according to its clock-source preference.
 
-## 3. Why Apple's ADC1 clock inference remains a strong lead
+
+## 4. Terminal types may be semantically inaccurate for S/PDIF paths
+
+The AudioControl topology contains four external terminal entities. In the preserved descriptor, all four use terminal type `0x0601` (generic analog connector):
+- Input Terminal 1 feeds Output Terminal 2, which is linked to capture interface 5.
+- Input Terminal 3 feeds Output Terminal 4, which is linked to capture interface 4.
+- Output Terminal 6 is fed by playback interface 2.
+- Output Terminal 8 is fed by playback interface 3.
+
+USB Terminal Types Release 1.0 defines `0x0601` as a generic analog connector and `0x0605` as an S/PDIF interface:
+https://www.usb.org/sites/default/files/termt10.pdf
+
+The Linux Mbox 2 quirk implements interface 4 as the two-channel capture stream; the original Digidesign driver creates both capture engines on interfaces 4 and 5. Given the product's documented two analog plus two S/PDIF inputs, interface 5 is the likely S/PDIF capture path. If that mapping is correct, Input Terminal 1 is labelled as analog when it should identify an S/PDIF interface. Similarly, interface 3's alternate setting 6 is the Type III IEC1937 AC-3 playback path; if it feeds the S/PDIF output, Output Terminal 8 may also be mislabelled as analog.
+
+This is a **semantic descriptor concern**, not a malformed descriptor and not a proven cause of missing CoreAudio streams. It may, however, obscure the distinction between the internal-clock analog capture path and externally-clocked S/PDIF capture path when the host builds its device/clock model. Verify the interface-to-physical-I/O mapping in the original driver before treating this as a confirmed defect.
+
+Apple TN3190 explicitly lists Type III IEC1937 AC3 among the USB audio formats supported by Apple's USB Audio driver. Therefore, the mere presence of interface 3's AC-3 alternate setting is not by itself evidence of an unsupported format:
+https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+
+## 5. Why Apple's ADC1 clock inference remains a strong lead
 
 Apple TN3190 explains that ADC1 does not robustly describe whether multiple streams share one clock. Clock information is embedded in each stream's format and endpoint synchronisation type; Apple's driver attempts to infer the intended architecture from supported sample rates and endpoint sync types, but cannot always do so.
 
