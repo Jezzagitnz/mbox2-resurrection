@@ -4,6 +4,8 @@ This is a deliberately passive diagnostic for the brief Mbox 2 appearance/disapp
 
 ## What it observes
 
+The USB interface lines also include the read-only `IOUserClientClass` property and the `IOCFPlugInTypes` dictionary. These fields help identify whether a modern `IOUSBHostInterface` registry service still exposes the legacy IOUSBLib plug-in route (the route used by the app's existing interface-6 code), and which user-client class the service advertises. Reading these properties does not create a user client or open an interface.
+
 Every 250 ms by default, it takes read-only snapshots of:
 - The standard Mbox 2's USB device and interface registry services (IOUSBHost and legacy IOUSB families), keyed by registry-entry ID. Interface entries inherit VID/PID and device identity from their parent registry entries where needed; unrelated USB devices are filtered out. It also records the presence of `UsbExclusiveOwner` on each interface and reports changes to that marker.
 - CoreAudio devices, keyed by AudioDeviceID, including name, UID, alive state, input/output stream counts, and channel counts.
