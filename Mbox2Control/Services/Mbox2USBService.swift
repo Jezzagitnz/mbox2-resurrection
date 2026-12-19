@@ -439,7 +439,7 @@ final class Mbox2USBService {
     func probeIOUSBHostDeviceAccess() throws {
         try withMbox2HostDevice { service in
             let hostDevice = try IOUSBHostDevice(
-                ioService: service,
+                __ioService: service,
                 options: IOUSBHostObjectInitOptions(rawValue: 0),
                 queue: nil,
                 interestHandler: nil
