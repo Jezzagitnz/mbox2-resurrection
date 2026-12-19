@@ -148,7 +148,7 @@ A full `IOUSBHostDevice.reset()` or `deviceCapture` is more disruptive and is no
 
 Added `tools/mbox2-io-usb-host-access-probe.swift` and its README. The standalone probe is compiled without App Sandbox, refuses to run as root, locates the standard Mbox 2 `IOUSBHostDevice` service, creates an ordinary options-none `IOUSBHostDevice` client, and immediately destroys it. It does not issue USB requests, reconfigure the device, or open any interfaces.
 
-The GitHub Actions workflow now has a separate Apple Silicon build-and-artifact job. A successful CI build will produce `mbox2-io-usb-host-access-probe-macos-arm64`. CI proves compilation and ad-hoc signing only; it cannot establish the result on the user's Mac. A successful hardware run would show that a normal unprivileged process can create the parent-device client. A failure must be interpreted from its error code and is not automatically evidence of an exclusive owner.
+The GitHub Actions workflow now has a separate Apple Silicon build-and-artifact job. It completed successfully on commit `930cc7bbe6489fc38dea5d21d940d87a31c839fe`; the binary compiled, was ad-hoc signed, and was uploaded as artifact `mbox2-io-usb-host-access-probe-macos-arm64` (artifact ID `17328392352`, run [50534557054](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50534557054)). CI proves compilation and ad-hoc signing only; it cannot establish the result on the user's Mac. A successful hardware run would show that a normal unprivileged process can create the parent-device client. A failure must be interpreted from its error code and is not automatically evidence of an exclusive owner.
 
 ## Diagnostic app changes on this branch
 
@@ -164,7 +164,7 @@ No USB request or configuration change has been performed on the physical Mbox a
 
 ## Next steps
 
-1. The integrated app's Objective-C bridge compiled with warnings treated as errors; Swift service, model, and view sources parsed; and the service/model type-check passed. The type-check emits non-Sendable capture warnings but exits successfully. The workflow does not build a packaged .app or type-check the SwiftUI view against the full project. The new standalone probe has its own CI build-and-artifact job; its result is pending in this pass.
+1. The integrated app's Objective-C bridge compiled with warnings treated as errors; Swift service, model, and view sources parsed; and the service/model type-check passed. The type-check emits non-Sendable capture warnings but exits successfully. The workflow does not build a packaged `.app` or type-check the SwiftUI view against the full project. The separate standalone Apple Silicon probe compiled, passed ad-hoc signature verification, and was uploaded as a GitHub Actions artifact.
 2. When the user is ready and explicitly approves a hardware test, run the one-shot Linux status read first, then the one-shot original Mac request as a separate test.
 3. Record the full 18-byte response, transfer status, transferred length, elapsed time, and CoreAudio state before and after.
 4. If boot status is ready but no streams appear, design a separately confirmed `IOUSBHostDevice.configureWithValue` same-configuration re-match experiment. Do not combine it with the status probes.
