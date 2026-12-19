@@ -313,7 +313,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("HARDWARE ACTION: sends one vendor-specific USB request. It may change device state. It is not a read-only check.")
+            Text("HARDWARE ACTION: both buttons send one vendor-specific USB request. The Linux status read is read-only; the original Mac request’s effect is not independently verified. Neither action resets or reconfigures the device.")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
