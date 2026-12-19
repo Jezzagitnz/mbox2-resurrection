@@ -138,6 +138,10 @@ struct ContentView: View {
                 } label: {
                     Text("Check USB Connection")
                 }
+                .disabled(
+                    device.interface6HandshakeInProgress ||
+                    device.linuxBootStatusInProgress
+                )
 
                 Spacer()
             }
