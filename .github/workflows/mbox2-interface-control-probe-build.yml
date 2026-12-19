@@ -23,7 +23,6 @@ jobs:
         run: |
           clang -fsyntax-only -Wall -Wextra -Werror \
             Mbox2Control/Mbox2USBPluginBridge.m
-        run: |
       - name: Parse Swift service source
         run: |
           swiftc -frontend -parse Mbox2Control/Services/Mbox2USBService.swift
