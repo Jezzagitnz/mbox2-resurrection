@@ -52,6 +52,18 @@ Apple also documents that a device-level IOUSBHost session can coexist with chil
 
 The existing app target is sandboxed and already declares `com.apple.security.device.usb`. That is useful baseline access for ordinary USB work, but it does not grant the separate `deviceCapture` privilege and does not prove that a device-level configuration change will succeed while this particular audio service is attached.
 
+### Why ordinary notifications do not refresh the Apple audio driver
+
+Apple's `IOServiceAddMatchingNotification` API finds registered services and installs notifications for services that are subsequently published, matched, or terminated. It is an observation mechanism, not a command to rerun matching on an existing service.
+
+`IORegistryEntrySetCFProperty` is documented as a generic property-setting mechanism, but Apple explicitly says setting registry properties is not generally supported and that each object's implementation interprets them. It is not a supported way to ask `usbaudiod` to rebuild its audio streams.
+
+Likewise, Core Audio's `AudioServerPlugInHostInterface.PropertiesChanged` is only for changes that do not affect a device's I/O or structure. Apple's `RequestDeviceConfigurationChange` is a host handshake for a configuration change requested by the AudioServerPlugIn that owns that device; it is not a way for an unrelated app to force Apple's USB audio driver to re-probe its hardware.
+
+The kernel `IOService::registerService` method can start service matching, but it is a kernel service method, not a general user-space re-match API for another driver's existing service.
+
+This leaves a supported device configuration transition as the only concrete public re-match mechanism found so far.
+
 ## Consequence for the ownership strategy
 
 There are now three distinct paths:
@@ -89,7 +101,7 @@ No USB request has been sent to the physical Mbox as part of this work.
 
 ## Next steps
 
-1. Finish checking the updated app code and its macOS CI checks.
+1. The updated app code has passed the branch's macOS CI checks: the Objective-C bridge compiled with warnings treated as errors; Swift service, model, and view sources parsed; and the service/model type-check passed. The type-check emits existing-style non-Sendable capture warnings for the USB service but exits successfully. The workflow does not build a packaged .app or type-check the SwiftUI view against the full project.
 2. When the user is ready and explicitly approves a hardware test, run the one-shot Linux status read first, then the one-shot original Mac request as a separate test.
 3. Record the full 18-byte response, transfer status, transferred length, elapsed time, and CoreAudio state before and after.
 4. If boot status is ready but no streams appear, design a separately confirmed `IOUSBHostDevice.configureWithValue` same-configuration re-match experiment. Do not combine it with the status probes.
