@@ -52,17 +52,17 @@ This is important: the two capture interfaces are not simply fixed, identical sy
 ## 4. Terminal types may be semantically inaccurate for S/PDIF paths
 
 The AudioControl topology contains four external terminal entities. In the preserved descriptor, all four use terminal type `0x0601` (generic analog connector):
-- Input Terminal 1 feeds Output Terminal 2, which is linked to capture interface 5.
-- Input Terminal 3 feeds Output Terminal 4, which is linked to capture interface 4.
-- Output Terminal 6 is fed by playback interface 2.
-- Output Terminal 8 is fed by playback interface 3.
+- Input Terminal 1 feeds Output Terminal 2, which is linked to capture interface 4 (analogue inputs 1–2).
+- Input Terminal 3 feeds Output Terminal 4, which is linked to capture interface 5 (S/PDIF inputs 3–4).
+- Output Terminal 6 is fed by playback interface 2 (analogue outputs).
+- Output Terminal 8 is fed by playback interface 3 (S/PDIF output / AC-3 path).
 
-USB Terminal Types Release 1.0 defines `0x0601` as a generic analog connector and `0x0605` as an S/PDIF interface:
+USB Terminal Types Release 1.0 defines `0x0601` as a generic analog connector, `0x0602` as a generic digital audio interface, and `0x0605` as an S/PDIF interface:
 https://www.usb.org/sites/default/files/termt10.pdf
 
-The Linux Mbox 2 quirk implements interface 4 as the two-channel capture stream; the original Digidesign driver creates both capture engines on interfaces 4 and 5. Given the product's documented two analog plus two S/PDIF inputs, interface 5 is the likely S/PDIF capture path. If that mapping is correct, Input Terminal 1 is labelled as analog when it should identify an S/PDIF interface. Similarly, interface 3's alternate setting 6 is the Type III IEC1937 AC-3 playback path; if it feeds the S/PDIF output, Output Terminal 8 may also be mislabelled as analog.
+The original engine order and Mbox 2 I/O Setup documentation establish interface 4 as analogue inputs 1–2 and interface 5 as S/PDIF inputs 3–4. The descriptor links interface 4 to Input Terminal 1 / Output Terminal 2 and interface 5 to Input Terminal 3 / Output Terminal 4. Therefore Input Terminal 3 is labelled as an analog connector when it represents S/PDIF input. Likewise, interface 2 feeds Output Terminal 6 for analogue outputs, while interface 3 feeds Output Terminal 8 and carries the Type III IEC1937 AC-3 S/PDIF playback path; Output Terminal 8 is also labelled as an analog connector rather than S/PDIF.
 
-This is a **semantic descriptor concern**, not a malformed descriptor and not a proven cause of missing CoreAudio streams. It may, however, obscure the distinction between the internal-clock analog capture path and externally-clocked S/PDIF capture path when the host builds its device/clock model. Verify the interface-to-physical-I/O mapping in the original driver before treating this as a confirmed defect.
+This is a **confirmed semantic mismatch** for the two S/PDIF paths, not a malformed descriptor and not a proven cause of missing CoreAudio streams. The USB Terminal Types specification defines 0x0601 as Analog connector, 0x0602 as Digital audio interface, and 0x0605 as S/PDIF interface. The Mbox descriptor uses 0x0601 for all four external terminals, including the two known S/PDIF paths. It may obscure the distinction between the internal-clock analogue path and externally-clocked S/PDIF path when the host builds its device/clock model, but we do not yet know whether Apple's driver uses these terminal types in clock inference or merely for endpoint presentation.
 
 Apple TN3190 explicitly lists Type III IEC1937 AC3 among the USB audio formats supported by Apple's USB Audio driver. Therefore, the mere presence of interface 3's AC-3 alternate setting is not by itself evidence of an unsupported format:
 https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
