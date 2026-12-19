@@ -27,7 +27,7 @@ The configuration descriptor reports:
 - three-byte subframes and 24-bit resolution;
 - 296-byte maximum packet size per endpoint.
 
-The AC AudioStreaming general descriptors link interface 4 to terminal ID 2 and interface 5 to terminal ID 4. Both corresponding input terminal descriptors use terminal type `0x0601` (Digital Audio Interface), two channels and the same FL/FR channel configuration. They do not identify one pair as analogue and the other as S/PDIF. The physical pair mapping is now established by combining the original engine order with the Mbox 2 Getting Started Guide. `RayEngine::CreateStreams()` walks the original `kStreamInterface` array in interface order, the input stream receives interface 4 before interface 5, and `TransferFromInputInterfaces()` appends each service's channels in collection order. The guide's default I/O Setup labels input channels 1–2 as Analog L/R and channels 3–4 as S/PDIF L/R. Therefore the original engine buffer maps interface 4 to analogue inputs 1–2 and interface 5 to S/PDIF inputs 3–4. See the [Mbox 2 Getting Started Guide, I/O Setup](https://warehousesound.com/r/digidesignMbox2manual.pdf#page=34) and [channel layout screenshot](https://warehousesound.com/r/digidesignMbox2manual.pdf#page=24).
+The AC AudioStreaming general descriptors link interface 4 to terminal ID 2 and interface 5 to terminal ID 4. The corresponding physical input terminals (IDs 1 and 3) both use terminal type `0x0601`, which the USB Terminal Types specification defines as **Analog connector**, not Digital Audio Interface. They have two channels and the same FL/FR channel configuration. The descriptors therefore do not identify one pair as analogue and the other as S/PDIF. The physical pair mapping is established by combining the original engine order with the Mbox 2 Getting Started Guide. `RayEngine::CreateStreams()` walks the original `kStreamInterface` array in interface order, the input stream receives interface 4 before interface 5, and `TransferFromInputInterfaces()` appends each service's channels in collection order. The guide's default I/O Setup labels input channels 1–2 as Analog L/R and channels 3–4 as S/PDIF L/R. Therefore the original engine buffer maps interface 4 to analogue inputs 1–2 and interface 5 to S/PDIF inputs 3–4. This reveals a semantic descriptor mismatch: the S/PDIF input terminal (ID 3) is incorrectly labelled as an analog connector (`0x0601`) instead of S/PDIF (`0x0605`). See the [USB Terminal Types specification](https://www.usb.org/sites/default/files/termt10.pdf#page=10), [Mbox 2 Getting Started Guide, I/O Setup](https://warehousesound.com/r/digidesignMbox2manual.pdf#page=34) and [channel layout screenshot](https://warehousesound.com/r/digidesignMbox2manual.pdf#page=24).
 
 ## 2. Packet geometry: 296 is capacity, not the 48 kHz request
 
@@ -153,3 +153,13 @@ It accepts one completed isochronous packet's raw bytes, actual byte count and e
 The existing pair reader then exposes only the common minimum-ready range from interfaces 4 and 5. The C11 capture-pair test now covers full packet ingestion, a short 48-frame packet with three zero-filled trailing frames, paired four-channel readout and rejection of a packet longer than its expected request. It compiled locally with `-Wall -Wextra -Werror` and passed.
 
 This is the host-independent AdaptiveRead ring-ingestion stage. It is not yet connected to IOUSB isochronous completion callbacks, USB timestamps or the original sample-rate-change worker.
+
+
+## 9. Descriptor terminal-type correction — 20 December 2026
+
+The previous wording incorrectly called terminal type `0x0601` “Digital Audio Interface”. The official USB Terminal Types Release 1.0 defines:
+- `0x0601` = Analog connector;
+- `0x0602` = Digital audio interface;
+- `0x0605` = S/PDIF interface.
+
+The physical channel mapping established above means the analogue input terminal is correctly labelled, but the S/PDIF input terminal is not. The corresponding S/PDIF output terminal is also declared as `0x0601` rather than `0x0605`. This is a descriptor semantic mismatch, not proof of the zero-stream cause. See the [UAC1 terminal-type audit](uac1-descriptor-clock-topology-audit-2026-12-20.md).
