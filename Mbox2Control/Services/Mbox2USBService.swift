@@ -315,6 +315,52 @@ final class Mbox2USBService {
         return (result, transferred, response, elapsedMilliseconds)
     }
 
+    // One-shot read of the Linux ALSA boot-status form of the request.
+    // This is deliberately separate from the original Mac driver's one-byte,
+    // wIndex=1 request: Linux uses wIndex=0 and an 18-byte response.
+    func performInterface6LinuxBootStatusProbe() throws
+        -> (
+            status: Int32,
+            transferred: UInt32,
+            response: [UInt8],
+            elapsedMilliseconds: Double
+        ) {
+        guard isInterface6Initialised,
+              let usbInterface else {
+            throw serviceError(
+                "Interface 6 must be initialised and open before this probe."
+            )
+        }
+
+        var response = [UInt8](repeating: 0, count: 18)
+        var transferred: UInt32 = 0
+        let startedAt = ProcessInfo.processInfo.systemUptime
+
+        let result = response.withUnsafeMutableBytes { buffer -> Int32 in
+            guard let baseAddress = buffer.baseAddress else {
+                return kIOReturnBadArgument
+            }
+
+            return Mbox2InterfaceControlRequestTO500(
+                usbInterface,
+                0xC0,       // Vendor-specific IN, device recipient.
+                0x85,       // Mbox 2 boot-status request.
+                0x0001,
+                0x0000,     // Linux boot-status form: device recipient, index zero.
+                18,
+                baseAddress,
+                300,
+                1000,
+                &transferred
+            )
+        }
+
+        let elapsedMilliseconds =
+            (ProcessInfo.processInfo.systemUptime - startedAt) * 1000.0
+
+        return (result, transferred, response, elapsedMilliseconds)
+    }
+
     // MARK: - Audio Interface Initialisation
 
     func initialiseAudioInterfaces() throws -> [Mbox2AudioInterfaceResult] {
