@@ -22,6 +22,21 @@ The most direct source locations are:
 
 There is an important distinction between *opening/configuring* the stream interfaces during initialisation and *starting actual isochronous I/O*. The latter is performed later by `AppleUSBAudioEngine::performAudioEngineStart()`, which calls `AppleUSBAudioStream::startUSBStream()` when the audio engine is started.
 
+## A subtle zero-stream publication path
+
+There is a second important detail in the historical source. `protectedInitHardware()` requires at least one *controlled stream* in the AudioControl graph, but that is not identical to requiring at least one successfully constructed audio engine.
+
+In `AppleUSBAudioDevice::createAudioEngine()`, the driver filters stream interfaces through `interfaceContainsSupportedFormat()`. If the resulting list is empty, the function deliberately returns success without creating an engine (the source comment says this is not treated as an error). The outer `createAudioEngines()` and `activateAudioEngines()` calls can therefore succeed with no engine, after which the device may still reach `registerService()`.
+
+This creates two different failure signatures:
+
+- **No controlled streams / empty AudioControl graph:** initialisation exits before device registration.
+- **Controlled streams exist, but no stream interface survives supported-format filtering:** the device can potentially register with no audio engine and therefore no usable streams/channels.
+
+For the Mbox 2 descriptor, the advertised alternate-setting formats are Type I PCM, not Type II AC-3. The historical filter treats non-AC3 formats as supported, so a correctly parsed Mbox PCM descriptor should survive this particular filter. That makes a parser/descriptor interpretation failure a testable possibility, not the leading explanation. The live observer's zero-stream/channel report alone cannot distinguish these cases.
+
+Also note: if an interface does survive the filter, engine `initHardware()` calls `configureAudioStream()`; that routine opens the stream interface, selects the root alternate setting, and calls `setFormat()`. Failure there propagates out of engine initialisation/activation and prevents the device's final registration in this historical path.
+
 ## What this changes for our investigation
 
 This makes the handshake timing question sharper:
