@@ -1,0 +1,29 @@
+name: Build interface-6 control-request probe
+on:
+  pull_request:
+    paths:
+      - "Mbox2Control/Mbox2USBPluginBridge.m"
+      - "Mbox2Control/Mbox2Control-Bridging-Header.h"
+      - "Mbox2Control/Services/Mbox2USBService.swift"
+      - ".github/workflows/mbox2-interface-control-probe-build.yml"
+  push:
+    branches:
+      - design/mbox2-integrated-replacement
+    paths:
+      - "Mbox2Control/Mbox2USBPluginBridge.m"
+      - "Mbox2Control/Mbox2Control-Bridging-Header.h"
+      - "Mbox2Control/Services/Mbox2USBService.swift"
+      - ".github/workflows/mbox2-interface-control-probe-build.yml"
+jobs:
+  compile:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile IOUSBLib bridge against the macOS SDK
+        run: |
+          clang -fsyntax-only -Wall -Wextra -Werror \
+            -framework IOKit -framework CoreFoundation \
+            Mbox2Control/Mbox2USBPluginBridge.m
+      - name: Parse Swift service source
+        run: |
+          swiftc -frontend -parse Mbox2Control/Services/Mbox2USBService.swift
