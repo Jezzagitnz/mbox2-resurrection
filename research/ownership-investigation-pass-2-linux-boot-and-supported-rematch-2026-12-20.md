@@ -36,15 +36,19 @@ The current Linux source implements the following sequence:
 
 The source comments describe the setup helper as the 48 kHz / 24-bit setup. The exact semantics of each of its four low-level transfers still need careful interpretation; this report records their observed fields rather than assuming every transfer is a sample-rate write.
 
+Linux's own USB-core documentation describes `usb_reset_configuration()` as a lightweight reset: it sends `SET_CONFIGURATION` for the current configuration, resets alternate settings to zero and clears endpoint state, but preserves USB-core driver bindings. It also warns against using this on composite devices because it affects every interface. The Mbox Linux quirk runs during `usb_audio_probe()`, before ALSA has completed registering its card and streams, which is why that timing matters. This Linux operation is not equivalent to Apple's `SetConfiguration`, which destroys and recreates interface objects.
+
 The Mbox 2 Linux quirk table defines 24-bit, 48 kHz playback on interface 2 and capture on interface 4. It ignores interface 5 and treats interface 6 as MIDI. It is therefore useful evidence for the boot sequence and 24-bit audio operation, but it is **not** a complete reference for our desired four-input implementation.
 
 ## What macOS publicly allows
 
 Apple documents a public `IOUSBHostDevice.configureWithValue:matchInterfaces:error:` API in the IOUSBHost framework (available on macOS 10.15 and later). Its `matchInterfaces` argument controls whether the newly configured interfaces register for matching.
 
-Apple's DriverKit documentation for `IOUSBHostDevice.SetConfiguration` states that setting a configuration terminates previously configured child interfaces and sends the USB `SET_CONFIGURATION` request. This is a supported, system-managed configuration transition, not the same operation as capturing/seizing the device.
+Apple's DriverKit documentation for `IOUSBHostDevice.SetConfiguration` states that setting a configuration terminates previously configured child interfaces and sends the USB `SET_CONFIGURATION` request. Apple's older IOUSBLib header is even more explicit: `IOUSBDeviceInterface.SetConfiguration` destroys existing `IOUSBInterface` objects attached to the device and instantiates new interface objects for the selected configuration.
 
-Apple documents `IOUSBHostDevice.reset()` as more disruptive: it terminates the device and all child services, attempts re-enumeration, and creates a new service object if successful.
+This is a supported, system-managed configuration transition, not the same operation as capturing/seizing the device. But it is **not** a non-displacing reset: the existing child interface objects are torn down. The `matchInterfaces` option controls whether the new interface objects are registered for driver matching; it does not preserve the old interface objects.
+
+Apple documents `IOUSBHostDevice.reset()` as more disruptive still: it terminates the device and all child services, attempts re-enumeration, and creates a new service object if successful.
 
 The separate `deviceCapture` option explicitly terminates existing drivers and clients. That remains excluded from our design.
 
@@ -78,9 +82,9 @@ A positive Linux status reply (`0x02`) would establish that the firmware reports
 
 If the status probe confirms readiness but CoreAudio still has no streams, the next candidate is an explicit same-configuration operation through `IOUSBHostDevice.configureWithValue`, with interface matching enabled.
 
-This is not a driver seizure: the system terminates the existing child interface services and then registers the configured interfaces for matching, allowing Apple's driver to attach again. However, it is disruptive: the Mbox's current child interface services will be torn down, and CoreAudio may briefly lose the device before it reappears.
+This is not a driver seizure, but it is still disruptive: Apple's configuration API tears down the existing child interface objects and creates new ones. With interface matching enabled, Apple's driver can attach to the new objects; with matching disabled, the new objects are not immediately matched. CoreAudio may briefly lose the device before it reappears.
 
-This path is therefore a **controlled reconfiguration**, not simultaneous sharing. It must remain a separately confirmed hardware operation. No such operation has been run.
+This path is therefore a **controlled teardown and re-match**, not simultaneous sharing and not equivalent to Linux's binding-preserving reset. It must remain a separately confirmed hardware operation. No such operation has been run.
 
 There is also a sequencing question. Linux sends its endpoint setup requests after resetting the configuration but before ALSA finishes registering the audio card. Apple's `configureWithValue(..., matchInterfaces: true)` immediately asks the system to match the interfaces. We do not yet know whether Apple's driver will initialise the device correctly at that point, or whether the extra Linux endpoint requests are needed before matching. A safe test should first observe what a plain re-match does; do not blindly replay the four Linux transfers.
 
@@ -109,10 +113,10 @@ No USB request has been sent to the physical Mbox as part of this work.
 
 ## Pass-2 viability verdict
 
-**Partially viable.**
+**Partially viable, with an important limit.**
 
 - The interface-6 endpoint-zero path remains viable for non-disruptive status testing, and the app now distinguishes the Mac and Linux status protocols.
-- A supported macOS configuration-and-re-match API exists and is a credible way to let Apple's audio driver attach again without using device capture or seizing interfaces.
-- That re-match is still disruptive to child interfaces, and neither its behaviour on this Mbox nor the post-match audio result has been tested.
+- Apple provides a supported configuration-change path that can tear down and recreate child interface objects so its driver can match again. This avoids device capture/seizure, but it is not a no-displacement solution.
+- Linux's binding-preserving configuration reset cannot simply be copied to macOS: Apple's documented `SetConfiguration` APIs destroy the existing interface objects.
 
-The original no-reset, no-displacement path remains unproven as a complete solution. The controlled re-match path is now a concrete, documented alternative worth testing if the one-shot status probes show the device is ready.
+The original no-reset, no-displacement path remains unproven as a complete solution. A supported controlled re-match is a possible recovery path, but it is disruptive and has not been tested on this Mbox.
