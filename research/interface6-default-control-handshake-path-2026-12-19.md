@@ -109,7 +109,7 @@ The branch now contains a manual-only method, `performInterface6FirmwareHandshak
 - calls the interface-500 `ControlRequestTO` function with `pipeRef = 0`;
 - sends exactly one `0xC0/0x85`, `wValue=1`, `wIndex=1`, `wLength=1` request;
 - uses the existing 300ms no-data and 1000ms completion timeout convention;
-- returns the IOReturn, byte count, and byte received;
+- returns the IOReturn, byte count, byte received, and monotonic elapsed time;
 - does not call the device-level `USBDeviceOpen`, poll, or touch interfaces 2/4/5.
 
-A separate macOS CI workflow now syntax-checks the Objective-C IOUSBLib bridge against the SDK and parses the Swift service file. This is a compile/syntax check only, not a hardware test or a full app build.
+A separate macOS CI workflow now compiles the Objective-C IOUSBLib bridge against the SDK, parses the Swift service file, and type-checks the service with its bridging header. This is a source-level build check only, not a hardware test or a full app build.
