@@ -50,6 +50,8 @@ The separate `deviceCapture` option explicitly terminates existing drivers and c
 
 Apple also documents that a device-level IOUSBHost session can coexist with child interface sessions, although only one device-level session may be open at a time. This makes a controlled configuration change worth investigating while the audio interfaces are currently attached, but it does **not** promise that every device or driver combination will permit it.
 
+The existing app target is sandboxed and already declares `com.apple.security.device.usb`. That is useful baseline access for ordinary USB work, but it does not grant the separate `deviceCapture` privilege and does not prove that a device-level configuration change will succeed while this particular audio service is attached.
+
 ## Consequence for the ownership strategy
 
 There are now three distinct paths:
