@@ -69,3 +69,6 @@ Apple's current TN3190 states that beginning with macOS Tahoe 26, Apple no longe
 The observer intentionally does not require those legacy AppleUSBAudio IORegistry entries. It reads the device list and stream/channel properties through the public CoreAudio AudioObject API, and separately tracks the USB device/interface services. This remains the correct split for newer macOS versions.
 
 Source: Apple's [TN3190: USB audio device design considerations](https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations), section “Other matching considerations”.
+
+
+The interface-6 request probe workflow was also re-run after removing the experimental IOUSBHost stub. [Run 50458529165](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50458529165) passed the remaining IOUSBLib bridge compile, Swift parse, and Swift type-check steps. No hardware test was performed.
