@@ -78,6 +78,21 @@ The Mbox 2 exposes separate two-channel capture streams on interfaces 4 and 5, w
 
 This is a hypothesis about a possible Apple class-driver stream-publication failure, not a proven root cause. The vendor-specific readiness handshake remains a separate possible prerequisite.
 
+
+## 5. Historical Apple driver evidence: terminal type is unlikely to block PCM publication
+
+I inspected the historical AppleUSBAudio 273.4.1 source after identifying the S/PDIF terminal-type mismatch:
+- `AppleUSBAudioDevice::interfaceContainsSupportedFormat()` walks the streaming interface's alternate settings and checks the advertised format type. Its source comment says Type II AC-3 is unsupported; it does not reject an interface because an external terminal is labelled `0x0601` rather than `0x0605`.
+- The source contains an `AppleUSBAudioStream.cpp` block that would inspect the output terminal type to identify digital output, but the relevant switch is commented out in that historical source.
+- Apple TN3190 currently lists Type I PCM and Type III IEC1937 AC3 as supported formats.
+
+This makes the wrong S/PDIF terminal labels a low-priority explanation for the missing PCM streams. The class driver's AudioControl graph still depends on terminal IDs and source links, which are present in the saved descriptor; the format filter is based on streaming-interface format descriptors. This does not prove Tahoe's `usbaudiod` has identical code, but it argues against treating the terminal type alone as a fatal graph or format error.
+
+Sources:
+- Historical AppleUSBAudio source mirror, `AppleUSBAudioDevice.cpp`: https://github.com/nickdowell/AppleUSBAudio-273.4.1/blob/master/AppleUSBAudioDevice.cpp
+- Historical AppleUSBAudio source mirror, `AppleUSBAudioStream.cpp`: https://github.com/nickdowell/AppleUSBAudio-273.4.1/blob/master/AppleUSBAudioStream.cpp
+- Current Apple TN3190: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+
 ## 6. Next static-analysis targets
 
 1. Resolve how the original driver selects the primary interface for external sample-rate changes and whether interface 4 or 5 is authoritative.
