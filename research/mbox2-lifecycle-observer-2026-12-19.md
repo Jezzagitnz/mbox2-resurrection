@@ -4,6 +4,8 @@ This is a deliberately passive diagnostic for the brief Mbox 2 appearance/disapp
 
 ## What it observes
 
+The added property reporting compiled successfully in GitHub Actions: [run 50458436341](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50458436341). This is a macOS 15 source build only; it does not execute the observer against an attached Mbox.
+
 The USB interface lines also include the read-only `IOUserClientClass` property and the `IOCFPlugInTypes` dictionary. These fields help identify whether a modern `IOUSBHostInterface` registry service still exposes the legacy IOUSBLib plug-in route (the route used by the app's existing interface-6 code), and which user-client class the service advertises. Reading these properties does not create a user client or open an interface.
 
 Every 250 ms by default, it takes read-only snapshots of:
