@@ -95,7 +95,21 @@ Sources:
 - Firmware audio implementation: https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/audio.c
 - Firmware descriptors: https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/descriptors.c
 
-## 6. Major constraints and risks
+
+## 6. What the Mini firmware teaches us about 24-bit capture
+
+The Mbox 2 Mini open-firmware project is unusually useful because it includes measured codec-port/DMA experiments, not just a class-compliant descriptor example:
+https://github.com/ItsMeATaco/mbox2-mini-open-firmware/blob/main/firmware/src/audio.c
+
+Its author reports that the TUSB3200A's global codec-port byte-order mode (`BYOR`) works for 24-bit playback but corrupts 3- and 4-byte capture samples. The Mini firmware therefore configures 2-byte capture slots and exposes 16-bit recording, while retaining 24-bit playback. It also measures that one capture DMA channel produces corrupted samples while other DMA channels deliver whole samples, and selects a working channel/slot configuration for the Mini board.
+
+The original full-size Mbox 2 driver, however, demonstrably receives packed 24-bit big-endian samples from both capture endpoints `0x85` and `0x86`, then converts them with `_ConvertSInt24BEToFloat32`. This is strong evidence that the full-size unit's original hardware/firmware configuration supports native 24-bit capture, unlike the Mini replacement's current implementation.
+
+The older TUSB3200 data manual (SLAS240) also documents the same `BYOR` byte-reversal control bit as the later TUSB3200A manual. The existence of that bit alone does not explain the Mini's measured capture corruption, nor does it prove that the full-size controller revision is immune. We must not assume that the Mini's 16-bit limitation applies to the full-size Mbox 2, but equally must not assume a replacement can obtain 24-bit capture merely by copying the Mini's firmware architecture.
+
+A future full-size firmware prototype would need to preserve the known original 24-bit capture mapping and prove, with captured sample patterns, that both DMA paths deliver correct packed samples simultaneously with 24-bit playback. This is a hard acceptance criterion, not a later enhancement.
+
+## 7. Major constraints and risks
 
 - **Very small program space:** only 8 KiB of application code RAM is documented. A complete replacement must fit this limit, including USB class handling, codec control, clocking and all required device behaviour.
 - **No known source code:** the original application firmware appears to be proprietary; the 1.43 image still needs static extraction and analysis.
@@ -106,7 +120,7 @@ Sources:
 
 A public Mbox 2 firmware-update discussion reports that at least one bricked-device recovery required removing the 24LC64 EEPROM and programming it externally. This is anecdotal, but it reinforces that firmware writing must remain a last resort and must not be attempted without a verified recovery method.
 
-## 7. Next small fallback research steps
+## 8. Next small fallback research steps
 
 1. Obtain and statically inspect the official 1.43 `firmware.bin`; look for the TI header signature, payload length, checksum and 8052 code.
 2. Identify whether the firmware image contains the application only or also any descriptor/USB identity blocks.
