@@ -30,11 +30,12 @@ Both agreed ownership paths are included separately in Diagnostics.
 - Sends `SET_CONFIGURATION(1)` using `matchInterfaces=false`.
 - Records direct IOUSBHostInterface child snapshots before and after the transition.
 - Does not open replacement interfaces or start audio transfers.
+- Provides a separate read-only registry refresh so delayed child-interface publication can be checked without repeating SET_CONFIGURATION.
 - This is a state-changing handoff, not simultaneous sharing. It terminates the existing configured child interfaces and may interrupt Apple's audio service.
 
 The app does **not** automatically restore normal matching. A separate, separately confirmed operation requests configuration 1 with `matchInterfaces=true`. That asks macOS to match interfaces again; it does not guarantee CoreAudio stream publication.
 
-The no-match test's post-change registry snapshot is immediate. Apple documents that replacement interfaces are not guaranteed to be available immediately after configuration. An empty snapshot is therefore recorded as an observation, not automatically treated as proof that the handoff failed.
+The no-match test's post-change registry snapshot is immediate. Apple documents that replacement interfaces are not guaranteed to be available immediately after configuration. An empty snapshot is therefore recorded as an observation, not automatically treated as proof that the handoff failed. The Diagnostics screen provides a separate read-only refresh to check for later child publication without sending SET_CONFIGURATION again.
 
 ## Other diagnostics
 
