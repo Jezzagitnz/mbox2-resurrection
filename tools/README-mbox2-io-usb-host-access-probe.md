@@ -6,12 +6,12 @@ This is a deliberately small, non-root diagnostic for the standard Digidesign Mb
 
 The Swift source is [mbox2-io-usb-host-access-probe.swift](https://github.com/Jezzagitnz/mbox2-resurrection/blob/design/mbox2-integrated-replacement/tools/mbox2-io-usb-host-access-probe.swift).
 
-The current build includes a read-only recursive IOService-plane registry-tree listing, followed by an ordinary IOUSBHost parent-device client open/close. GitHub Actions successfully built and ad-hoc signed the Apple Silicon executable on macOS 15.8.3: [download the current probe artifact](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50580419012/artifacts/17347033734). Build run: [50580419012](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50580419012). Artifact retention expires 2027-01-03. CI verifies compilation and signing only; it is not a hardware test.
+The current build includes a read-only direct-child IOService-plane listing, followed by an ordinary IOUSBHost parent-device client open/close. GitHub Actions successfully built and ad-hoc signed the Apple Silicon executable on macOS 15.8.3: [download the current probe artifact](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50580419012/artifacts/17347033734). Build run: [50580419012](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50580419012). Artifact retention expires 2027-01-03. CI verifies compilation and signing only; it is not a hardware test.
 
 ## What it tests
 
 1. Locates the Mbox 2 `IOUSBHostDevice` registry service.
-2. Recursively lists its current IOService-plane descendants, printing each class and any available interface-number / alternate-setting properties.
+2. Lists its direct IOService-plane children, printing each class and any available interface-number / alternate-setting properties.
 3. Attempts to create an ordinary `IOUSBHostDevice` client with options value zero and immediately destroys it.
 
 The registry-tree listing is read-only. The parent-client test opens a short-lived user-space device client and closes it immediately.
@@ -38,7 +38,7 @@ The standalone binary is intentionally built without App Sandbox so that this ex
 
 ## Reading the result
 
-- **REGISTRY TREE**: lists the descendant service entries visible from the Mbox parent service. Look for `IOUSBHostInterface` entries and interface numbers.
+- **REGISTRY CHILDREN**: lists the descendant service entries visible from the Mbox parent service. Look for `IOUSBHostInterface` entries and interface numbers.
 - **SUCCESS**: the ordinary parent-device IOUSBHost client was created and destroyed. This confirms parent-session access only.
 - **FAILED**: inspect the NSError domain and code. Do not infer that `usbaudiod` owns the parent device from this result alone.
 - **NOT FOUND**: the Mbox 2 was not currently represented by an `IOUSBHostDevice` service; no open was attempted.
