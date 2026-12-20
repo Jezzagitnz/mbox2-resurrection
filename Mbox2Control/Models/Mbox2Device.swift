@@ -154,6 +154,8 @@ final class Mbox2Device {
     var noMatchHandoffInProgress = false
     var normalMatchingRestoreMessage = "Normal interface matching has not been restored by this app."
     var normalMatchingRestoreInProgress = false
+    var directInterfaceSnapshotMessage = "Direct interface-child registry snapshot has not been refreshed."
+    var directInterfaceSnapshotInProgress = false
 
     // Manual test only: follows the original driver's bounded retry loop.
     func testFirmwareHandshakePolling() {
@@ -406,6 +408,51 @@ final class Mbox2Device {
         }
     }
 
+
+
+    // Read-only follow-up for the no-match test. This only refreshes the
+    // IORegistry child snapshot; it does not resend SET_CONFIGURATION.
+    func refreshDirectInterfaceSnapshot() {
+        guard !directInterfaceSnapshotInProgress else { return }
+        guard connectionState == .detected else {
+            directInterfaceSnapshotMessage =
+                "Check device presence before refreshing the interface-child registry."
+            return
+        }
+
+        directInterfaceSnapshotInProgress = true
+        directInterfaceSnapshotMessage = "Refreshing direct interface-child registry snapshot..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<Mbox2InterfaceRegistrySnapshot, Error>
+            do {
+                result = .success(try service.inspectDirectInterfaceChildren())
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.directInterfaceSnapshotInProgress = false
+
+                switch result {
+                case .success(let snapshot):
+                    let interfaces = snapshot.interfaceNumbers
+                        .map { String($0) }
+                        .joined(separator: ", ")
+                    self.directInterfaceSnapshotMessage =
+                        "Read-only snapshot: \(interfaces.isEmpty ? "no direct IOUSBHostInterface children visible" : "interfaces " + interfaces) " +
+                        "(\(snapshot.directInterfaceChildCount) direct interface children). " +
+                        "No USB request, configuration change, or interface open was performed."
+                case .failure(let error):
+                    self.directInterfaceSnapshotMessage =
+                        "Registry snapshot failed: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
 
     // State-changing ownership experiment. The UI must obtain explicit
     // confirmation before calling this method.
