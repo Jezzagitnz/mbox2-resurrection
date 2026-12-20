@@ -445,9 +445,9 @@ final class Mbox2Device {
                         "Configuration 1 was selected without interface matching. Re-open interface 6 only after reviewing the result."
                     self.noMatchHandoffMessage =
                         "SUCCESS — SET_CONFIGURATION(1), matchInterfaces=false. " +
-                        "Before: \(value.beforeInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")) " +
+                        "Before: \(value.beforeInterfaceNumbers.map { String($0) }.joined(separator: ", ").ifEmpty("none")) " +
                         "(\(value.beforeChildCount) direct interface children). " +
-                        "After: \(value.afterInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")) " +
+                        "After: \(value.afterInterfaceNumbers.map { String($0) }.joined(separator: ", ").ifEmpty("none")) " +
                         "(\(value.afterChildCount) direct interface children). " +
                         "Elapsed: \(String(format: "%.1f", value.elapsedMilliseconds)) ms. " +
                         "No replacement interface was opened. The snapshot is immediate; child services may not yet be published."
@@ -494,8 +494,8 @@ final class Mbox2Device {
                         "Normal interface matching was requested. Apple audio stream publication still needs independent verification."
                     self.normalMatchingRestoreMessage =
                         "SUCCESS — SET_CONFIGURATION(1), matchInterfaces=true. " +
-                        "Before: \(value.beforeInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")); " +
-                        "after snapshot: \(value.afterInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")). " +
+                        "Before: \(value.beforeInterfaceNumbers.map { String($0) }.joined(separator: ", ").ifEmpty("none")); " +
+                        "after snapshot: \(value.afterInterfaceNumbers.map { String($0) }.joined(separator: ", ").ifEmpty("none")). " +
                         "Elapsed: \(String(format: "%.1f", value.elapsedMilliseconds)) ms. " +
                         "This requests normal matching; it does not prove CoreAudio streams are available."
                 case .failure(let error):
