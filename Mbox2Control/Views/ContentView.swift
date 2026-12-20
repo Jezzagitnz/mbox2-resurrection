@@ -163,16 +163,23 @@ struct ContentView: View {
 
                 HStack {
                     Button {
-                        pendingConfirmation = .inspectInterface6
+                        device.checkDevicePresence()
                     } label: {
-                        Label("Inspect USB interface 6", systemImage: "usb")
+                        Label("Check device presence", systemImage: "magnifyingglass")
                     }
                     .buttonStyle(.borderedProminent)
 
                     Button {
+                        pendingConfirmation = .inspectInterface6
+                    } label: {
+                        Label("Open interface 6", systemImage: "usb")
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button {
                         selectedTab = .diagnostics
                     } label: {
-                        Label("Open diagnostics", systemImage: "stethoscope")
+                        Label("Diagnostics", systemImage: "stethoscope")
                     }
                     .buttonStyle(.bordered)
                 }
@@ -417,6 +424,27 @@ struct ContentView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
+                    Text("Prepare")
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text("Ordinary access only")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text("Path A requires interface 6 to be open. This step is separate from the read-only presence check and is never run automatically.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button {
+                    pendingConfirmation = .inspectInterface6
+                } label: {
+                    Label("Open interface 6 for path A", systemImage: "usb")
+                }
+                .buttonStyle(.bordered)
+                .disabled(device.connectionState != .detected)
+
+                Divider()
+
+                HStack {
                     Text("A")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.white)
@@ -482,7 +510,10 @@ struct ContentView: View {
                 .disabled(
                     device.connectionState != .detected ||
                     device.noMatchHandoffInProgress ||
-                    device.normalMatchingRestoreInProgress
+                    device.normalMatchingRestoreInProgress ||
+                    device.interface6HandshakeInProgress ||
+                    device.linuxBootStatusInProgress ||
+                    device.hostDeviceAccessInProgress
                 )
                 Text(device.noMatchHandoffMessage)
                     .font(.caption)
@@ -506,7 +537,10 @@ struct ContentView: View {
                 .disabled(
                     device.connectionState != .detected ||
                     device.normalMatchingRestoreInProgress ||
-                    device.noMatchHandoffInProgress
+                    device.noMatchHandoffInProgress ||
+                    device.interface6HandshakeInProgress ||
+                    device.linuxBootStatusInProgress ||
+                    device.hostDeviceAccessInProgress
                 )
                 Text(device.normalMatchingRestoreMessage)
                     .font(.caption)
