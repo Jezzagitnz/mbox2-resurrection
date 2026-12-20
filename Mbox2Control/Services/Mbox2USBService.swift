@@ -64,6 +64,14 @@ struct Mbox2AudioInterfaceResult: Identifiable {
     var id: UInt16 { interfaceNumber }
 }
 
+struct Mbox2ConfigurationTransitionResult {
+    let beforeInterfaceNumbers: [UInt8]
+    let afterInterfaceNumbers: [UInt8]
+    let beforeChildCount: UInt32
+    let afterChildCount: UInt32
+    let elapsedMilliseconds: Double
+}
+
 struct Mbox2FirmwareHandshakeResult {
     let attempts: Int
     let status: Int32
@@ -446,6 +454,82 @@ final class Mbox2USBService {
             )
 
             hostDevice.destroy()
+        }
+    }
+
+
+    // State-changing diagnostic only. The caller must obtain explicit user
+    // confirmation before invoking this method. It closes this service's
+    // existing interface clients, selects configuration 1 with interface
+    // matching disabled, and records direct IOUSBHostInterface children.
+    // It does not open any replacement interface or start transfers.
+    func performNoMatchConfigurationHandoff()
+        throws -> Mbox2ConfigurationTransitionResult {
+        try performConfigurationTransition(matchInterfaces: false)
+    }
+
+    // Separate, explicitly approved operation to return configuration 1 to
+    // normal macOS interface matching after a no-match experiment.
+    func restoreNormalInterfaceMatching()
+        throws -> Mbox2ConfigurationTransitionResult {
+        try performConfigurationTransition(matchInterfaces: true)
+    }
+
+    private func performConfigurationTransition(
+        matchInterfaces: Bool
+    ) throws -> Mbox2ConfigurationTransitionResult {
+        close()
+
+        return try withMbox2HostDevice { service in
+            var beforeMask: UInt32 = 0
+            var beforeCount: UInt32 = 0
+            var afterMask: UInt32 = 0
+            var afterCount: UInt32 = 0
+            var stage: UInt32 = 0
+            let startedAt = ProcessInfo.processInfo.systemUptime
+
+            let status = Mbox2ConfigureMbox2Configuration(
+                service,
+                matchInterfaces ? 1 : 0,
+                &beforeMask,
+                &beforeCount,
+                &afterMask,
+                &afterCount,
+                &stage
+            )
+
+            let elapsedMilliseconds =
+                (ProcessInfo.processInfo.systemUptime - startedAt) * 1000.0
+
+            guard status == kIOReturnSuccess else {
+                let stageDescription: String
+                switch stage {
+                case 1: stageDescription = "reading the pre-change interface snapshot"
+                case 2: stageDescription = "opening an ordinary IOUSBHostDevice session"
+                case 3: stageDescription = "selecting configuration 1"
+                case 4: stageDescription = "reading the post-change interface snapshot"
+                default: stageDescription = "an unknown configuration stage"
+                }
+
+                throw systemError(
+                    status,
+                    description: "The configuration transition failed while \(stageDescription). No seize/capture fallback was attempted."
+                )
+            }
+
+            return Mbox2ConfigurationTransitionResult(
+                beforeInterfaceNumbers: interfaceNumbers(from: beforeMask),
+                afterInterfaceNumbers: interfaceNumbers(from: afterMask),
+                beforeChildCount: beforeCount,
+                afterChildCount: afterCount,
+                elapsedMilliseconds: elapsedMilliseconds
+            )
+        }
+    }
+
+    private func interfaceNumbers(from mask: UInt32) -> [UInt8] {
+        (0..<32).compactMap { bit in
+            (mask & (1 << UInt32(bit))) != 0 ? UInt8(bit) : nil
         }
     }
 
