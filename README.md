@@ -83,6 +83,7 @@ A build or local experiment is not automatically safe to install. Signing, notar
 - [Historical DriverKit architecture research](research/driverkit-architecture.md) — retained for protocol and platform reference only; not an implementation route.
 - [Line 6 user-space CoreAudio architecture comparison](research/line6-user-space-coreaudio-architecture-comparison-2026-12-20.md) — a working Apple Silicon daemon/shared-memory/HAL precedent; its libusb Darwin backend uses USBDeviceOpenSeize, so only the HAL/shared-memory architecture is reusable under this project's no-seize rule.
 - [USB ownership investigation passes 1–5](research/ownership-investigation-pass-5-independent-user-space-implementations-2026-12-20.md) — Apple no-match configuration, IORegistry child enumeration, independent implementation comparisons, and the remaining no-seize handoff test.
+- [IOUSBHost asynchronous isochronous reference](research/ownership-investigation-pass-7-sing-usbip-iousbhost-isochronous-reference-2026-12-20.md) — direct-child interface opening and per-packet isochronous transfer patterns from an independent macOS implementation; capture/seize paths remain excluded.
 
 ### Hardware notes
 
