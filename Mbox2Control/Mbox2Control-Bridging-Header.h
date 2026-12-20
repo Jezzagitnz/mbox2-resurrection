@@ -108,3 +108,10 @@ int32_t Mbox2ConfigureMbox2Configuration(
     uint32_t *outAfterChildCount,
     uint32_t *outStage
 );
+
+/* Read-only direct-child IOUSBHostInterface registry snapshot. */
+int32_t Mbox2ReadMbox2DirectInterfaceSnapshot(
+    io_service_t deviceService,
+    uint32_t *outInterfaceMask,
+    uint32_t *outChildCount
+);
