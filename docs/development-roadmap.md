@@ -12,11 +12,54 @@ Use these labels consistently:
 - **Open question** — not yet answered by available evidence.
 - **Not tested** — no test has yet been performed.
 
-## Current status — 23 November 2026
+## Current project direction — 21 December 2026
 
-The project has selected the **Eleven Rack-style user-space architecture** as its sole implementation path. DriverKit and kernel extensions are not fallback options.
+This is the live project status. The dated sections below are historical research records and must not override this current direction.
 
-### 22 November clarification — startup evidence and next milestone
+### Preferred implementation
+
+Build a modern **non-seizing user-space USB service → shared-memory audio transport → CoreAudio AudioServerPlugIn**. The architecture is preferred, but the complete service, transport runtime and HAL are not yet implemented or demonstrated.
+
+The hard gate is Mbox-specific device readiness and streaming-interface ownership. Do not repeat basic USB enumeration or interface-inventory work without a new, testable hypothesis.
+
+### Ownership routes to test
+
+Both routes must be represented as separate, clearly labelled options in the companion app's Diagnostics area:
+
+1. **Interface-6 endpoint-zero readiness request:** the lower-disruption, one-shot Mavericks request through the already-open interface-6 handle. Manual only; no polling or automatic follow-up. A response byte of `0x01` means retry/loading, not ready.
+2. **No-match configuration handoff:** ordinary parent-device access followed by configuration selection with interface matching disabled, direct child-interface enumeration, and ordinary child opens. This changes device configuration/interface publication, is not a sharing mechanism, and remains unproven. Hardware execution requires a separate explicit user confirmation.
+
+Neither route may use seize/capture, terminate Apple's USB services, privileged helpers, root-only takeover, SIP reduction, kernel extensions or automatic fallback escalation.
+
+### Firmware fallback
+
+In parallel, inspect the official stock 1.43 firmware image statically and assess the custom-firmware possibility. Verify provenance, hashes, controller/EEPROM assumptions and recovery feasibility before treating custom firmware as practical. No firmware flashing, EEPROM access or physical modification is authorised by this roadmap.
+
+### DriverKit — last resort only
+
+DriverKit research and existing scaffolding are retained; they are **not deleted and not the current implementation plan**. Revisit DriverKit only after both the preferred user-space/ownership research and the stock/custom firmware options have been properly exhausted. Any reconsideration must first establish a realistic signing, entitlement, installation and distribution route. The project must not assume the user will pay for an Apple Developer membership; no paid membership is planned or required for the current preferred route.
+
+### Implementation priorities after the ownership gate
+
+- Wire existing protocol models into a real asynchronous isochronous USB service.
+- Establish a tested shared-memory boundary and sample-format conversion.
+- Implement the AudioServerPlugIn with lock-safe, bounded callbacks.
+- Prove actual full-duplex operation: four inputs, two outputs, genuine packed 24-bit capture, and supported sample rates.
+- Only then validate in LUNA and complete the everyday companion-app experience.
+
+### Companion app
+
+The normal application should show truthful device/driver/audio status and supported preferences. Engineering-only controls belong in a separate Diagnostics area. Both ownership routes must be present there, with the no-match route explicitly marked as state-changing and confirmation-gated. Preview-only controls must not be presented as operational settings, and no ready state may be shown without verified stream health.
+
+### Repository cleanup policy
+
+Preserve unique research and historical evidence. Move old source snapshots out of live source folders only after confirming they are not referenced by project files or scripts. Keep large progress/session records as historical records, while maintaining one clearly identified current roadmap. Compare historical branches before archiving or deleting them. Preserve the exact 646-byte USB descriptor fixture and its SHA-256 in the active implementation branch.
+
+### Current evidence boundary
+
+USB enumeration, descriptor capture and ordinary interface-6 access are established. They do not prove device initialisation, audio-stream ownership, a working USB transport, CoreAudio streams, or LUNA operation. Builds and source-level API feasibility reviews must be labelled separately from hardware results.
+
+### Historical record — 22 November clarification (superseded by the current project direction above)
 
 The latest static review confirms the Mavericks driver's `FirmwareHandshake(false)` request is a one-byte vendor control read (`0xC0 / 0x85`, `wValue=1`, `wIndex=1`, `wLength=1`). A successful response containing `0x01` causes a 300 ms delay and retry, with up to 30 retries after the initial attempt. In the inspected `initHardware()` path, interface-rematching calls for interfaces 0 and 6 precede this handshake on the relevant branch; the concrete `RayDevice::CreateAudioEngines()` override follows successful setup.
 
@@ -45,7 +88,7 @@ Audio MIDI Setup visibility, descriptor reads and a successful application build
 
 
 
-### 23 November 2026 — legacy audio transport mapped; Eleven Rack references rechecked
+### Historical record — 23 November 2026: legacy audio transport mapped; Eleven Rack references rechecked
 
 - **Confirmed by static disassembly:** The legacy kStreamInterfaceE table contains four 12-byte records and the engine matches USB interface numbers 2, 3, 4 and 5 when creating audio interface services. These are the four Mbox 2 AudioStreaming interfaces already present in the parsed configuration descriptor.
 - **Confirmed by static disassembly:** CreateAudioInterface() maps selector 3 to AdaptiveRead, 4 to AdaptiveWrite, 5 to AsyncRead and 6 to AsyncWrite. The call sites that supply each selector have not yet been fully traced; do not assign a class to a specific endpoint from this mapping alone.
@@ -69,70 +112,45 @@ The project will not use kernel extensions, Reduced Security, Recovery-mode chan
 
 USB experiments must use ordinary, non-forcing access. If the required interface is already owned and normal access is denied, stop and record the result. Do not escalate.
 
-## Selected architecture — Eleven Rack-style user-space implementation
-
-This is the sole active implementation path. Do not develop a DriverKit or kernel-extension fallback.
-
-The implementation is based on ordinary user-space USB communication, a transport-independent Mbox 2 protocol layer, and a Core Audio integration layer. The intended separation is:
-
-- **USB transport/helper:** ordinary app-level USB access for the Mbox 2 protocol and device I/O.
-- **Protocol core:** transport-independent request construction, response parsing and device state.
-- **Core Audio integration:** publish a usable input/output device and bridge audio safely between the USB engine and Core Audio.
-- **Configuration utility:** expose connection, device state and supported settings without taking ownership by force.
-
-The precise helper/plug-in process boundary, Audio Server Plug-in lifecycle, signing and packaging requirements must be validated against the target macOS SDK. Do not claim those details are solved merely because the USB API experiment succeeded.
-
-### Security boundary
-
-- Keep SIP and normal Startup Security unchanged.
-- Use ordinary, non-forcing USB access only.
-- No DriverKit/kernel-extension fallback.
-- No device seize/capture, root-only takeover, or termination of Apple's USB audio services.
-- If normal access to a required interface is denied, stop and record the limitation. Do not escalate.
-
-### Transport-independent protocol core
-
-The protocol core must remain independent of the USB transport. The Mavericks driver contains a one-byte firmware handshake using request `0x85`; the Linux Mbox 2 quirk uses a different 18-byte boot-status request. Their relationship and ordering remain unresolved. Do not merge the two sequences by assumption.
-
 ## Next development stages
 
-### Stage 1 — First bidirectional USB communication and device initialisation (LED milestone)
+### Stage 1 — Resolve the ownership/readiness gate
 
-This is the immediate next milestone. Discovery, Audio MIDI Setup visibility, descriptor reading and ordinary interface-6 attachment are already demonstrated; do not repeat them.
+- Complete source-level verification of the existing interface-6 one-shot request and ensure its UI is explicit, manual and non-polling.
+- Add the no-match configuration handoff as a separate Diagnostics workflow. Keep its configuration-changing step behind a clear warning and explicit confirmation.
+- Compare both routes against read-only before/after ownership and CoreAudio observations. Do not infer readiness from a control-request response alone.
+- Do not run either state-affecting hardware test without a fresh warning and explicit user approval.
+- Keep Apple's native USB Audio path as a separate possibility: determine whether the Mbox-specific startup sequence can make the built-in class driver publish usable streams while Apple retains interfaces.
 
-- Continue only the specific static analysis needed to reconcile the Mavericks and Linux startup paths, including the unresolved five-stage `DigiHandshake::Do` helpers.
-- Reconcile the different handshake/status requests, their parameters, order, expected responses and retry behaviour.
-- Identify the complete initialisation sequence required to bring the Mbox 2 into its operational state.
-- Document each request and the evidence supporting it.
-- Do not send a firmware/vendor-specific or state-changing request until the sequence is reconciled, the exact test is justified, and the user explicitly approves it.
-- Success criterion: the device initialises and all expected Mbox 2 LEDs illuminate, with no forced interface capture or security reduction.
+### Stage 2 — Stock firmware and custom-firmware feasibility (parallel fallback research)
 
-### Stage 2 — Core Audio input/output (after the LED milestone)
+- Obtain and statically inspect the official 1.43 updater and firmware payload; record provenance, hashes and structure.
+- Determine whether the reported controller and EEPROM parts match the exact board revision.
+- Compare firmware boot/readiness, descriptors, codec, DMA and four-channel capture requirements.
+- Do not flash firmware, access EEPROM or modify hardware.
 
-After device initialisation is demonstrated:
+### Stage 3 — Complete the user-space audio vertical slice
 
-- Integrate the proven ordinary USB access into the standalone user-space application architecture.
-- Establish the supported Core Audio device-publication path.
-- Implement playback and capture, initially testing each direction independently.
-- Establish reliable buffering, timing and error handling.
-- Confirm genuine two-way audio I/O through macOS, not merely appearance in Audio MIDI Setup.
-- Do not claim success until real audio has been played and captured.
+Only after an ownership route is demonstrated:
 
-### Stage 3 — Universal Audio LUNA validation
+- Connect the existing protocol core to real asynchronous isochronous USB submissions and completions.
+- Establish the USB service/shared-memory/HAL process boundary and tested format conversion.
+- Implement one capture path and one playback path end to end, then add the second capture pair.
+- Prove four inputs, two outputs and genuine 24-bit capture; test stability, feedback, clocking and recovery.
 
-After Core Audio input and output both work:
+### Stage 4 — CoreAudio and LUNA validation
 
-- Select the Mbox 2 as LUNA's audio device.
-- Verify playback and recording.
-- Then validate supported sample formats, 44.1/48 kHz rates and internal/external clock behaviour as evidence permits.
+- Verify real playback and capture through macOS CoreAudio, independently of a DAW.
+- Verify supported sample rates and clock behaviour from actual device state.
+- Validate recording and playback in Universal Audio LUNA only after CoreAudio operation is stable.
 
-### Stage 4 — Complete the configuration utility
+### Stage 5 — Everyday companion application and release
 
-The native macOS utility should eventually:
-- Show whether the Mbox 2 is detected, initialised and communicating.
-- Show clock source and lock state only when measured reliably.
-- Expose supported sample-rate and format settings.
-- Remain focused on essential device configuration.
+- Separate Overview, Audio, Preferences and Diagnostics.
+- Keep both ownership tests in Diagnostics, with clear risk labels and explicit confirmation for configuration changes.
+- Keep preview-only controls visibly non-operative until implemented.
+- Remove engineering-only controls from release builds after beta; retain only non-invasive support diagnostics.
+- Document signing, permissions, installation and recovery requirements without assuming a paid Apple Developer membership.
 
 ## Later investigations
 
@@ -186,7 +204,7 @@ The exact request, returned bytes, parsing, and safety boundaries are recorded i
 See [Implementation foundation — 21 November 2026](implementation-foundation-2026-11-21.md) for the concise session handover.
 
 
-### 22 November 2026 — user-space architecture reaffirmed and startup evidence updated
+### Historical record — 22 November 2026: user-space architecture reaffirmed and startup evidence updated
 
 - **Decision reaffirmed:** The Eleven Rack-style user-space approach is the sole active architecture: ordinary user-space USB communication, a transport-independent Mbox 2 protocol core, a Core Audio integration component, and shared-memory audio transport where appropriate.
 - **Parked:** DriverKit is not to be developed, investigated further, or treated as a fallback unless the project owner explicitly reopens the decision.
