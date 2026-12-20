@@ -94,3 +94,17 @@ The first question can be answered by the existing read-only probe. The next two
 - The project has an optional capture path; that path is excluded and must not be used as a fallback.
 - The no-seize ownership handoff remains the only critical blocker.
 - No Mbox hardware operation was performed during this pass.
+
+
+## Planned normal hand-back to macOS
+
+Apple's app-framework API also exposes the normal matching path: `configureWithValue(1, matchInterfaces:true)` selects configuration 1 and registers its interfaces for matching. This provides a documented candidate for handing the device back after our daemon has stopped.
+
+The safe teardown order would be:
+1. stop and drain all isochronous requests;
+2. release/destroy all IOUSBHostPipe and IOUSBHostInterface objects;
+3. call the explicit, separately approved restoration operation with configuration 1 and matching enabled;
+4. destroy the parent IOUSBHostDevice object;
+5. verify the new IORegistry/CoreAudio state.
+
+Do not automatically execute this during the initial ownership test. The restoration operation changes USB configuration state and may cause Apple's driver to attach; it is a separate operation to approve and verify. It also does not guarantee that Apple's class audio driver will publish streams, because the Mbox's vendor-specific initialisation may still be required.
