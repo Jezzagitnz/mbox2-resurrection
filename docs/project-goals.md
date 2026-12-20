@@ -13,7 +13,7 @@ These are project goals, not claims that support has already been achieved.
 The research and development work will investigate whether the modern solution can provide:
 
 - Audio input and output through Core Audio.
-- 16-bit and 24-bit audio.
+- **Genuine 24-bit capture is mandatory** for the full-size Mbox 2; a 16-bit-only implementation does not meet the project goal. Playback formats and any other supported modes must be established from evidence.
 - 44.1 kHz and 48 kHz sample rates, with 44.1 kHz prioritised for music work.
 - Internal clock operation.
 - External S/PDIF clock synchronisation, if the hardware and protocol support it.
@@ -33,19 +33,19 @@ The first target is the original full-size USB Digidesign Mbox 2 (USB VID `0x0db
 
 The Mbox 2 Mini, Mbox 2 Pro, Mbox 2 Micro and other Mbox-family products are not assumed to share the same hardware, firmware or driver behaviour. They are outside the initial implementation scope unless evidence and community contributions justify expanding it.
 
-## Selected implementation method
+## Preferred implementation method
 
-The sole active implementation method is the **Eleven Rack-style user-space architecture**, adapted for macOS:
+The preferred route is a **non-seizing user-space USB service**, a shared-memory audio transport, and a CoreAudio AudioServerPlugIn, with a small native macOS configuration utility.
 
-- Ordinary user-space USB communication for device protocol and transport.
-- A transport-independent Mbox 2 protocol core.
-- A dedicated audio engine/transport path connected to Core Audio through the supported macOS audio plug-in architecture.
-- Shared-memory audio transport where appropriate to bridge the USB process and Core Audio component safely.
-- A small native macOS configuration utility for device status and supported settings.
+The preferred route must work within normal macOS security and must not rely on USB seize/capture, terminating Apple's USB audio service, privileged takeover helpers, SIP reduction, kernel extensions, or a paid Apple Developer membership. Its main unresolved gate is obtaining a viable device-readiness and streaming path while respecting existing USB interface ownership.
 
-This is an architectural choice, not a claim that the complete implementation is already working. The exact process boundary, AudioServerPlugIn lifecycle, shared-memory design, permissions, signing and packaging still require implementation and validation.
+Two distinct ownership experiments are retained for the app's Diagnostics area:
+- A one-shot interface-6 endpoint-zero readiness request, which is the lower-disruption path.
+- A no-match configuration handoff, which is state-changing, not simultaneous sharing, and must require explicit confirmation before hardware testing.
 
-**DriverKit is parked and is not part of the current plan.** Do not continue DriverKit development, use it as a fallback, or spend time investigating it unless the project owner explicitly reopens that decision. The existing experimental scaffold is not the basis for future work.
+Stock firmware analysis and custom-firmware feasibility are parallel fallback research tracks. No firmware flashing or EEPROM access is authorised.
+
+**DriverKit is retained as a last resort, not discarded.** Do not continue its implementation now. Reconsider it only if the preferred user-space route and firmware options have both been properly ruled out. Any reconsideration must first establish a realistic signing, entitlement, installation and distribution path. The project must not assume the user will purchase a paid Apple Developer membership; no such purchase is planned for the current approach.
 
 ## Non-negotiable security requirements
 
