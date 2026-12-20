@@ -554,3 +554,16 @@ int32_t Mbox2ConfigureMbox2Configuration(
     *outStage = 0;
     return (int32_t)kIOReturnSuccess;
 }
+
+/* Read-only registry refresh for delayed child-interface publication. */
+int32_t Mbox2ReadMbox2DirectInterfaceSnapshot(
+    io_service_t deviceService,
+    uint32_t *outInterfaceMask,
+    uint32_t *outChildCount
+) {
+    return (int32_t)Mbox2CollectDirectInterfaceSnapshot(
+        deviceService,
+        outInterfaceMask,
+        outChildCount
+    );
+}
