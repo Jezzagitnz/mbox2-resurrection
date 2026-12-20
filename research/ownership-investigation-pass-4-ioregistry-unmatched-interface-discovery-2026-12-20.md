@@ -161,3 +161,43 @@ This is a build result only, not a hardware test.
 - The next decisive hardware experiment remains: create the parent device client with options none; change configuration with matching disabled; enumerate direct child IOUSBHostInterface entries; attempt no interface opens in that first phase. A later separately approved step can test opening one interface.
 - This is still a teardown/handoff, not simultaneous sharing with usbaudiod.
 - No hardware operation has been performed in this pass.
+
+
+## Second independent implementation: sing-usbip
+
+A second macOS USB/IP implementation, SagerNet/sing-usbip, provides a particularly useful comparison because its macOS path distinguishes ordinary access from capture:
+
+Source: https://github.com/SagerNet/sing-usbip/blob/main/usbhost_darwin.m
+
+Its macOS implementation:
+- creates the parent IOUSBHostDevice with IOUSBHostObjectInitOptionsNone when capture is not requested;
+- enumerates direct children with IORegistryEntryGetChildIterator;
+- filters IOUSBHostInterface children;
+- creates IOUSBHostInterface clients from the child service handles with IOUSBHostObjectInitOptionsNone;
+- refreshes the child interface clients after configuration or alternate-setting changes.
+
+The same source has an explicit capture option, but the ordinary macOS branch does not use it when the caller requests no capture. This confirms that the parent-device and child-interface client pattern does not intrinsically require DeviceSeize or DeviceCapture.
+
+There is a significant limitation: this code does not establish that the no-capture path can open interfaces which are still exclusively held by Apple's audio driver. Its macOS SetConfiguration handler uses matchInterfaces=YES, not our intended NO. It therefore does not validate the exact Mbox handoff. It does, however, validate that our proposed parent options-none / child options-none design is a supported, used pattern for devices whose interfaces are available.
+
+## What the two independent projects establish
+
+- Lighter proves direct child enumeration and IOUSBHostInterface creation in a working macOS passthrough implementation, but uses DeviceSeize to ask macOS drivers to release the device.
+- sing-usbip demonstrates parent and child IOUSBHost clients using options NONE in its non-capture macOS path, and uses the same direct child iterator. It does not prove that an actively owned audio interface can be detached and reopened without capture.
+- Together they confirm the user-space object model and transfer path. Neither project proves the critical Mbox-specific transition from active usbaudiod ownership to unmatched interface services with ordinary options NONE.
+
+## Refined no-seize test sequence
+
+The next test should be split so that every failure is attributable:
+
+1. **Baseline:** current read-only probe lists direct interface children and attempts parent IOUSBHostDevice options NONE. No USB requests or state changes.
+2. **Parent configuration handoff:** if baseline parent access succeeds, a separate approved test calls configureWithValue(1, matchInterfaces:false) exactly once. This sends SET_CONFIGURATION and terminates existing child interface services; it is a deliberate handoff, not passive sharing.
+3. **Registry discovery:** use IORegistryEntryGetChildIterator to enumerate the direct IOUSBHostInterface children. Do not open them during this phase.
+4. **Single interface open:** only after successful discovery and separate approval, attempt one IOUSBHostInterface client with options NONE. Do not use DeviceSeize, DeviceCapture, or DeviceReset.
+5. **Restore:** do not automatically restore matching or configuration. Treat restoration as a separately confirmed operation, because it can cause Apple's drivers to attach again and may repeat device initialisation.
+
+If step 2 fails, do not try DeviceSeize as an automatic fallback. Report the exact IOReturn and stop. This respects the user's requirement to avoid forced ownership.
+
+## Probe implementation alignment
+
+The standalone probe now uses IORegistryEntryGetChildIterator for direct children, matching the pattern used by both independent projects. It still performs no USB request, configuration change, reset, interface open, capture, or seize. The source was updated after the previous successful build, so its new direct-child revision requires a fresh CI build before use.
