@@ -23,6 +23,47 @@ private func hexCode(_ code: Int) -> String {
     return "0x" + String(repeating: "0", count: max(0, 8 - value.count)) + value
 }
 
+
+private func printRegistryDescendants(of service: io_service_t) {
+    var iterator: io_iterator_t = 0
+    let result = IORegistryEntryCreateIterator(
+        service,
+        kIOServicePlane,
+        IOOptionBits(kIORegistryIterateRecursively),
+        &iterator
+    )
+
+    guard result == KERN_SUCCESS else {
+        print("REGISTRY TREE: unavailable (\(hexCode(Int(result)))).")
+        return
+    }
+    defer { _ = IOObjectRelease(iterator) }
+
+    print("REGISTRY TREE: recursively listing current service-plane descendants (read-only).")
+    var count = 0
+    while true {
+        let child = IOIteratorNext(iterator)
+        if child == 0 { break }
+        defer { _ = IOObjectRelease(child) }
+
+        var className = [CChar](repeating: 0, count: 128)
+        let classResult = IOObjectGetClass(child, &className)
+        let classLabel = classResult == KERN_SUCCESS
+            ? String(cString: className)
+            : "unknown-class"
+
+        let interfaceNumber = numberProperty("bInterfaceNumber", from: child)
+        let alternateSetting = numberProperty("bAlternateSetting", from: child)
+        if let interfaceNumber {
+            print("REGISTRY CHILD: class=\(classLabel), interface=\(interfaceNumber), alternate=\(alternateSetting.map(String.init) ?? "unknown")")
+        } else {
+            print("REGISTRY CHILD: class=\(classLabel)")
+        }
+        count += 1
+    }
+    print("REGISTRY TREE: \(count) descendant service entries.")
+}
+
 private func runProbe() -> Int32 {
     guard geteuid() != 0 else {
         fputs("REFUSED: run this probe as your normal logged-in user, not as root.\n", stderr)
@@ -69,6 +110,8 @@ private func runProbe() -> Int32 {
         return 13
     }
     defer { _ = IOObjectRelease(targetService) }
+
+    printRegistryDescendants(of: targetService)
 
     print("Attempting an ordinary IOUSBHostDevice client with options=none.")
     print("This test sends no USB request and does not reset, reconfigure, capture, seize, or open an interface.")
