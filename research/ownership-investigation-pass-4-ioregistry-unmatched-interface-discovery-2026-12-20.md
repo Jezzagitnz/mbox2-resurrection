@@ -201,3 +201,13 @@ If step 2 fails, do not try DeviceSeize as an automatic fallback. Report the exa
 ## Probe implementation alignment
 
 The standalone probe now uses IORegistryEntryGetChildIterator for direct children, matching the pattern used by both independent projects. It still performs no USB request, configuration change, reset, interface open, capture, or seize. The source was updated after the previous successful build, so its new direct-child revision requires a fresh CI build before use.
+
+
+## Final CI result for direct-child probe
+
+The updated probe using IORegistryEntryGetChildIterator has now passed its standalone Apple Silicon build in GitHub Actions run 50582823818. Both the compile job and standalone probe build job succeeded; the ARM64 artifact was uploaded successfully.
+
+Artifact:
+https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50582823818/artifacts/17347748465
+
+This build includes direct-child registry enumeration. It remains a read-only diagnostic and has not been run against the physical Mbox in this pass.
