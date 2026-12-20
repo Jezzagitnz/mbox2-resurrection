@@ -175,6 +175,7 @@ struct ContentView: View {
                         Label("Open interface 6", systemImage: "usb")
                     }
                     .buttonStyle(.bordered)
+                    .disabled(device.noMatchHandoffInProgress || device.normalMatchingRestoreInProgress)
 
                     Button {
                         selectedTab = .diagnostics
@@ -333,7 +334,9 @@ struct ContentView: View {
                         detail: device.directInterfaceSnapshotMessage,
                         buttonTitle: "Refresh registry snapshot",
                         disabled: device.connectionState != .detected ||
-                            device.directInterfaceSnapshotInProgress
+                            device.directInterfaceSnapshotInProgress ||
+                            device.noMatchHandoffInProgress ||
+                            device.normalMatchingRestoreInProgress
                     ) {
                         device.refreshDirectInterfaceSnapshot()
                     }
@@ -344,7 +347,9 @@ struct ContentView: View {
                         title: "Ordinary parent-device access",
                         detail: device.hostDeviceAccessMessage,
                         buttonTitle: "Open and close parent session",
-                        disabled: device.hostDeviceAccessInProgress
+                        disabled: device.hostDeviceAccessInProgress ||
+                            device.noMatchHandoffInProgress ||
+                            device.normalMatchingRestoreInProgress
                     ) {
                         pendingConfirmation = .parentDeviceAccess
                     }
@@ -355,8 +360,10 @@ struct ContentView: View {
                         title: "Interface 6 pipe inspection",
                         detail: device.pipeInspectionMessage,
                         buttonTitle: "Inspect interface 6 pipes",
-                        disabled: device.usbState != .interfaceInitialised &&
-                            device.usbState != .communicating
+                        disabled: (device.usbState != .interfaceInitialised &&
+                            device.usbState != .communicating) ||
+                            device.noMatchHandoffInProgress ||
+                            device.normalMatchingRestoreInProgress
                     ) {
                         device.inspectInterface6Pipes()
                     }
@@ -383,8 +390,10 @@ struct ContentView: View {
                         title: "Linux 18-byte boot-status request",
                         detail: device.linuxBootStatusMessage,
                         buttonTitle: "Read one 18-byte response",
-                        disabled: device.usbState != .interfaceInitialised &&
-                            device.usbState != .communicating
+                        disabled: (device.usbState != .interfaceInitialised &&
+                            device.usbState != .communicating) ||
+                            device.noMatchHandoffInProgress ||
+                            device.normalMatchingRestoreInProgress
                     ) {
                         pendingConfirmation = .linuxBootStatus
                     }
@@ -452,7 +461,11 @@ struct ContentView: View {
                     Label("Open interface 6 for path A", systemImage: "usb")
                 }
                 .buttonStyle(.bordered)
-                .disabled(device.connectionState != .detected)
+                .disabled(
+                    device.connectionState != .detected ||
+                    device.noMatchHandoffInProgress ||
+                    device.normalMatchingRestoreInProgress
+                )
 
                 Divider()
 
@@ -479,8 +492,10 @@ struct ContentView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(
-                    device.usbState != .interfaceInitialised &&
-                    device.usbState != .communicating
+                    (device.usbState != .interfaceInitialised &&
+                     device.usbState != .communicating) ||
+                    device.noMatchHandoffInProgress ||
+                    device.normalMatchingRestoreInProgress
                 )
                 Text(device.interface6HandshakeMessage)
                     .font(.caption)
