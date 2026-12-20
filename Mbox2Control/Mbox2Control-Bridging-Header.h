@@ -93,3 +93,18 @@ int32_t Mbox2InterfaceControlRequestTO500(
     uint32_t completionTimeoutMilliseconds,
     uint32_t *outTransferred
 );
+
+/* Explicitly approved configuration handoff diagnostics.
+ * matchInterfaces=0 skips interface matching; matchInterfaces=1 restores
+ * normal macOS matching. Both operations send SET_CONFIGURATION and can
+ * terminate/recreate child interface services.
+ */
+int32_t Mbox2ConfigureMbox2Configuration(
+    io_service_t deviceService,
+    uint8_t matchInterfaces,
+    uint32_t *outBeforeInterfaceMask,
+    uint32_t *outBeforeChildCount,
+    uint32_t *outAfterInterfaceMask,
+    uint32_t *outAfterChildCount,
+    uint32_t *outStage
+);
