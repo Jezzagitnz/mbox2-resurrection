@@ -55,7 +55,7 @@ private func printRegistryDescendants(of service: io_service_t) {
         let interfaceNumber = numberProperty("bInterfaceNumber", from: child)
         let alternateSetting = numberProperty("bAlternateSetting", from: child)
         if let interfaceNumber {
-            print("REGISTRY CHILD: class=\(classLabel), interface=\(interfaceNumber), alternate=\(alternateSetting.map { $0.stringValue } ?? "unknown")")
+            print("REGISTRY CHILD: class=\(classLabel), interface=\(interfaceNumber), alternate=\(alternateSetting.map { String($0) } ?? "unknown")")
         } else {
             print("REGISTRY CHILD: class=\(classLabel)")
         }
