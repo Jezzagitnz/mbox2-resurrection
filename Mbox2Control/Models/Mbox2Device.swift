@@ -123,6 +123,11 @@ final class Mbox2Device {
     var hostDeviceAccessMessage = "IOUSBHostDevice access check has not been run."
     var hostDeviceAccessInProgress = false
 
+    var noMatchHandoffMessage = "No-match configuration handoff has not been run."
+    var noMatchHandoffInProgress = false
+    var normalMatchingRestoreMessage = "Normal interface matching has not been restored by this app."
+    var normalMatchingRestoreInProgress = false
+
     // Manual test only: follows the original driver's bounded retry loop.
     func testFirmwareHandshakePolling() {
         guard !firmwareProbeInProgress else { return }
@@ -375,6 +380,106 @@ final class Mbox2Device {
         }
     }
 
+
+    // State-changing ownership experiment. The UI must obtain explicit
+    // confirmation before calling this method.
+    func testNoMatchConfigurationHandoff() {
+        guard !noMatchHandoffInProgress,
+              !normalMatchingRestoreInProgress else { return }
+
+        noMatchHandoffInProgress = true
+        noMatchHandoffMessage =
+            "Closing this app's existing USB handles and requesting configuration 1 with interface matching disabled..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<Mbox2ConfigurationTransitionResult, Error>
+            do {
+                result = .success(try service.performNoMatchConfigurationHandoff())
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.noMatchHandoffInProgress = false
+                self.usbState = .unknown
+                self.interface6Pipes = []
+                self.pipeInspectionMessage =
+                    "Interface 6 was closed before the configuration handoff."
+                self.audioInterfaceResults = []
+                self.audioInterfaceMessage =
+                    "No audio interfaces were opened by the handoff test."
+
+                switch result {
+                case .success(let value):
+                    self.connectionState = .detected
+                    self.usbCheckMessage =
+                        "Configuration 1 was selected without interface matching. Re-open interface 6 only after reviewing the result."
+                    self.noMatchHandoffMessage =
+                        "SUCCESS — SET_CONFIGURATION(1), matchInterfaces=false. " +
+                        "Before: \(value.beforeInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")) " +
+                        "(\(value.beforeChildCount) direct interface children). " +
+                        "After: \(value.afterInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")) " +
+                        "(\(value.afterChildCount) direct interface children). " +
+                        "Elapsed: \(String(format: "%.1f", value.elapsedMilliseconds)) ms. " +
+                        "No replacement interface was opened. The snapshot is immediate; child services may not yet be published."
+                case .failure(let error):
+                    self.noMatchHandoffMessage =
+                        "Configuration handoff failed: \(error.localizedDescription). " +
+                        "This app's interface handles have been closed; no seize/capture fallback or automatic restoration was attempted."
+                }
+            }
+        }
+    }
+
+    // Separate, state-changing operation. The UI must obtain explicit
+    // confirmation; this is never called automatically after the no-match test.
+    func restoreNormalInterfaceMatching() {
+        guard !normalMatchingRestoreInProgress,
+              !noMatchHandoffInProgress else { return }
+
+        normalMatchingRestoreInProgress = true
+        normalMatchingRestoreMessage =
+            "Requesting configuration 1 with normal macOS interface matching..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<Mbox2ConfigurationTransitionResult, Error>
+            do {
+                result = .success(try service.restoreNormalInterfaceMatching())
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.normalMatchingRestoreInProgress = false
+                self.usbState = .unknown
+                self.interface6Pipes = []
+                self.audioInterfaceResults = []
+
+                switch result {
+                case .success(let value):
+                    self.connectionState = .detected
+                    self.usbCheckMessage =
+                        "Normal interface matching was requested. Apple audio stream publication still needs independent verification."
+                    self.normalMatchingRestoreMessage =
+                        "SUCCESS — SET_CONFIGURATION(1), matchInterfaces=true. " +
+                        "Before: \(value.beforeInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")); " +
+                        "after snapshot: \(value.afterInterfaceNumbers.map(String.init).joined(separator: ", ").ifEmpty("none")). " +
+                        "Elapsed: \(String(format: "%.1f", value.elapsedMilliseconds)) ms. " +
+                        "This requests normal matching; it does not prove CoreAudio streams are available."
+                case .failure(let error):
+                    self.normalMatchingRestoreMessage =
+                        "Normal matching request failed: \(error.localizedDescription). No seize/capture fallback was attempted."
+                }
+            }
+        }
+    }
+
     // Manual test only: ordinary device open followed immediately by close.
     func testDeviceInterfaceOpen() {
         deviceInterfaceMessage = "Testing ordinary USB device open..."
@@ -477,3 +582,10 @@ final class Mbox2Device {
         }
     }
 }
+
+private extension String {
+    func ifEmpty(_ fallback: String) -> String {
+        isEmpty ? fallback : self
+    }
+}
+
