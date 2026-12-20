@@ -106,3 +106,24 @@ The standalone parent-device access probe remains a non-root, no-request diagnos
 - Simultaneous sharing with `usbaudiod` is still not demonstrated. The no-match configuration route is a teardown/handoff, not coexistence.
 
 The ownership problem is **not solved**. The most useful next step is to resolve whether the legacy iterator sees the child interfaces after a no-match configuration transition. Until that test is approved and run, do not add automatic reconfiguration to the app.
+
+
+## Important correction: DriverKit is not a fallback for this audio device
+
+A further check of Apple's current DriverKit documentation changes the fallback assessment. Apple's article *Creating a Driver Using the DriverKit SDK* explicitly says DriverKit does not support USB devices that manipulate audio, and directs developers to a kernel extension for those devices. The Mbox 2 is precisely a USB audio interface. Consequently, although the DriverKit API documents the interface iterator we were looking for, a USBDriverKit function driver is **not a supported implementation route for the Mbox 2 audio function**. It should not be treated as a viable way around the ownership problem. This also conflicts with the user's requirement to avoid a kernel extension and SIP changes, so Route B above is closed for this project.
+
+Apple's entitlement guidance also requires requesting DriverKit and transport-specific entitlements from Apple and using a System Extension-enabled host app; it is not simply a freely self-signed command-line helper. But the explicit USB-audio limitation is already decisive, independent of signing.
+
+## Additional ordinary-app avenue to investigate: direct IOKit child traversal
+
+One ordinary-app possibility remains before rejecting the no-match route. The IOUSBHost framework's Objective-C device class does not list the DriverKit iterator methods, but the app can obtain the underlying device `io_service_t` and use generic IOKit registry traversal APIs. The next question is whether the newly instantiated, deliberately unmatched `IOUSBHostInterface` child objects remain reachable as direct children in the IOService registry plane even though matching has been suppressed.
+
+This is distinct from asking the legacy IOUSBLib `CreateInterfaceIterator` to return them. A no-hardware-change baseline can first verify that the current parent device's child tree is enumerable from the ordinary app. The decisive post-configuration check would then inspect the same parent service's direct children after `configureWithValue(1, matchInterfaces:false)`, without opening any child or sending any further USB request. If the interface entries remain addressable, the app may be able to initialise an `IOUSBHostInterface` client directly from the child service. If they disappear from the registry or cannot be opened, this route fails.
+
+This remains a hypothesis: Apple documents the configuration flag and DriverKit iterator, but does not explicitly guarantee the visibility or user-client accessibility of unregistered interface children through generic registry traversal. It is a better next research/test target than assuming the legacy iterator will work.
+
+## Revised pass-3 verdict
+
+**Partially viable, with one ordinary-app experiment left; DriverKit is not a valid audio fallback.**
+
+The only candidate for the user's no-kext/no-SIP requirements is now the ordinary macOS IOUSBHost app route, contingent on discovering and opening the unmatched interface children after a controlled configuration change. The first safe step is a read-only direct-child enumeration in the standalone probe; the later post-change test requires explicit hardware approval because it sends `SET_CONFIGURATION` and tears down current child services. The interface-6 control path remains the non-disruptive route and should be tested first.
