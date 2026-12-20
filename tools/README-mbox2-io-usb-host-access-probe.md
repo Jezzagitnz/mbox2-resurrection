@@ -6,7 +6,7 @@ This is a deliberately small, non-root diagnostic for the standard Digidesign Mb
 
 The Swift source is [mbox2-io-usb-host-access-probe.swift](https://github.com/Jezzagitnz/mbox2-resurrection/blob/design/mbox2-integrated-replacement/tools/mbox2-io-usb-host-access-probe.swift).
 
-The current build includes a read-only direct-child IOService-plane listing, followed by an ordinary IOUSBHost parent-device client open/close. GitHub Actions successfully built and ad-hoc signed the Apple Silicon executable on macOS 15.8.3: [download the current probe artifact](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50580419012/artifacts/17347033734). Build run: [50580419012](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50580419012). Artifact retention expires 2027-01-03. CI verifies compilation and signing only; it is not a hardware test.
+The current build includes a read-only direct-child IOService-plane listing, followed by an ordinary IOUSBHost parent-device client open/close. GitHub Actions successfully built and ad-hoc signed the latest direct-child Apple Silicon executable on macOS 15.8.3: [download the current probe artifact](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50582823818/artifacts/17347748465). Build run: [50582823818](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50582823818). Artifact retention expires 2027-01-03. CI verifies compilation and signing only; it is not a hardware test.
 
 ## What it tests
 
