@@ -72,6 +72,11 @@ struct Mbox2ConfigurationTransitionResult {
     let elapsedMilliseconds: Double
 }
 
+struct Mbox2InterfaceRegistrySnapshot {
+    let interfaceNumbers: [UInt8]
+    let directInterfaceChildCount: UInt32
+}
+
 struct Mbox2FirmwareHandshakeResult {
     let attempts: Int
     let status: Int32
@@ -464,6 +469,34 @@ final class Mbox2USBService {
         }
     }
 
+
+
+    // Read-only registry refresh. This does not create a USB client, send a
+    // USB request, or change configuration. It can be used after the
+    // no-match handoff to check whether child interface services appeared
+    // after the immediate post-configuration snapshot.
+    func inspectDirectInterfaceChildren()
+        throws -> Mbox2InterfaceRegistrySnapshot {
+        try withMbox2HostDevice { service in
+            var interfaceMask: UInt32 = 0
+            var childCount: UInt32 = 0
+            let status = Mbox2ReadMbox2DirectInterfaceSnapshot(
+                service,
+                &interfaceMask,
+                &childCount
+            )
+            guard status == kIOReturnSuccess else {
+                throw systemError(
+                    status,
+                    description: "Could not read the direct Mbox 2 interface-child registry snapshot."
+                )
+            }
+            return Mbox2InterfaceRegistrySnapshot(
+                interfaceNumbers: interfaceNumbers(from: interfaceMask),
+                directInterfaceChildCount: childCount
+            )
+        }
+    }
 
     // State-changing diagnostic only. The caller must obtain explicit user
     // confirmation before invoking this method. It closes this service's
