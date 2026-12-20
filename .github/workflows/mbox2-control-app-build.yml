@@ -1,0 +1,52 @@
+name: Build mBox 2 Control app
+
+on:
+  push:
+    branches:
+      - app/rebuild-viable-paths-2026-12-21
+    paths:
+      - "Mbox2Control/**"
+      - "Mbox2Control.xcodeproj/**"
+      - ".github/workflows/mbox2-control-app-build.yml"
+  pull_request:
+    paths:
+      - "Mbox2Control/**"
+      - "Mbox2Control.xcodeproj/**"
+      - ".github/workflows/mbox2-control-app-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-macos-app:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode project targets
+        run: xcodebuild -list -project Mbox2Control.xcodeproj
+      - name: Build ad-hoc signed, unsandboxed local app
+        run: |
+          xcodebuild \
+            -project Mbox2Control.xcodeproj \
+            -scheme Mbox2Control \
+            -configuration Debug \
+            -sdk macosx \
+            -derivedDataPath "$RUNNER_TEMP/Mbox2ControlDerivedData" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=YES \
+            CODE_SIGNING_ALLOWED=YES \
+            ENABLE_APP_SANDBOX=NO \
+            build
+      - name: Verify app signature and bundle
+        run: |
+          APP="$RUNNER_TEMP/Mbox2ControlDerivedData/Build/Products/Debug/mBox 2 Control.app"
+          test -d "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist"
+          mkdir -p dist
+          ditto "$APP" "dist/mBox 2 Control.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mbox2-control-local-app-macos
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
