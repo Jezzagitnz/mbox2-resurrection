@@ -1,5 +1,9 @@
 name: Build mBox 2 Control app
 
+concurrency:
+  group: mbox2-control-app-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
