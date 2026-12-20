@@ -53,7 +53,7 @@ The normal application should show truthful device/driver/audio status and suppo
 
 ### Repository cleanup policy
 
-Preserve unique research and historical evidence. Move old source snapshots out of live source folders only after confirming they are not referenced by project files or scripts. Keep large progress/session records as historical records, while maintaining one clearly identified current roadmap. Compare historical branches before archiving or deleting them. Preserve the exact 646-byte USB descriptor fixture and its SHA-256 in the active implementation branch.
+Preserve unique research and historical evidence. The old `.before-*` source snapshots have been moved verbatim to [the source-snapshot archive](archive/source-snapshots/README.md) after checking for filename references. The older rolling progress RTF is retained in [the historical archive](archive/README.md). Treat dated session records as historical evidence, not competing current status; maintain one clearly identified current roadmap. Compare historical branches before archiving or deleting them. Preserve the exact 646-byte USB descriptor fixture and its SHA-256 in the active implementation branch.
 
 ### Current evidence boundary
 
