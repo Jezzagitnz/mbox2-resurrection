@@ -441,6 +441,13 @@ final class Mbox2USBService {
         )
     }
 
+    // Read-only presence check. Enumerates the registered IOUSBHostDevice
+    // services and matches the target VID/PID without opening a client or
+    // sending any USB request.
+    func checkDevicePresence() throws {
+        try withMbox2HostDevice { _ in () }
+    }
+
     // Read-only ownership check: create an ordinary IOUSBHostDevice client
     // with options=none, then immediately destroy it. This does not capture
     // the device, send a USB request, or change its configuration.
