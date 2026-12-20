@@ -1,5 +1,6 @@
 #import "Mbox2Control-Bridging-Header.h"
 #import <IOKit/IOCFPlugIn.h>
+#import <IOUSBHost/IOUSBHost.h>
 
 int32_t Mbox2CreateUSBInterface(
     io_service_t service,
@@ -403,4 +404,153 @@ int32_t Mbox2InterfaceControlRequestTO500(
 
     *outTransferred = request.wLenDone;
     return (int32_t)result;
+}
+
+/*
+ * Performs one explicit configuration transition on the Mbox 2 and records
+ * the direct IOService-plane IOUSBHostInterface children before and after.
+ *
+ * matchInterfaces=0 is the no-match handoff experiment.
+ * matchInterfaces=1 is the separately approved normal-matching restoration.
+ *
+ * This function never captures/seizes, resets, opens an interface, or starts
+ * endpoint transfers. The SET_CONFIGURATION operation itself is state-changing
+ * and terminates previously configured child interfaces.
+ */
+static IOReturn Mbox2CollectDirectInterfaceSnapshot(
+    io_service_t deviceService,
+    uint32_t *outInterfaceMask,
+    uint32_t *outChildCount
+) {
+    if (deviceService == IO_OBJECT_NULL ||
+        outInterfaceMask == NULL ||
+        outChildCount == NULL) {
+        return kIOReturnBadArgument;
+    }
+
+    *outInterfaceMask = 0;
+    *outChildCount = 0;
+
+    io_iterator_t iterator = IO_OBJECT_NULL;
+    IOReturn result = IORegistryEntryGetChildIterator(
+        deviceService,
+        kIOServicePlane,
+        &iterator
+    );
+    if (result != kIOReturnSuccess) {
+        return result;
+    }
+
+    io_service_t child = IO_OBJECT_NULL;
+    while ((child = IOIteratorNext(iterator)) != IO_OBJECT_NULL) {
+        if (IOObjectConformsTo(child, "IOUSBHostInterface")) {
+            (*outChildCount)++;
+
+            CFTypeRef property = IORegistryEntryCreateCFProperty(
+                child,
+                CFSTR("bInterfaceNumber"),
+                kCFAllocatorDefault,
+                0
+            );
+            if (property != NULL) {
+                if (CFGetTypeID(property) == CFNumberGetTypeID()) {
+                    int interfaceNumber = -1;
+                    if (CFNumberGetValue(
+                        (CFNumberRef)property,
+                        kCFNumberIntType,
+                        &interfaceNumber
+                    ) && interfaceNumber >= 0 && interfaceNumber < 32) {
+                        *outInterfaceMask |= (1u << (uint32_t)interfaceNumber);
+                    }
+                }
+                CFRelease(property);
+            }
+        }
+        IOObjectRelease(child);
+    }
+
+    IOObjectRelease(iterator);
+    return kIOReturnSuccess;
+}
+
+int32_t Mbox2ConfigureMbox2Configuration(
+    io_service_t deviceService,
+    uint8_t matchInterfaces,
+    uint32_t *outBeforeInterfaceMask,
+    uint32_t *outBeforeChildCount,
+    uint32_t *outAfterInterfaceMask,
+    uint32_t *outAfterChildCount,
+    uint32_t *outStage
+) {
+    if (deviceService == IO_OBJECT_NULL ||
+        outBeforeInterfaceMask == NULL ||
+        outBeforeChildCount == NULL ||
+        outAfterInterfaceMask == NULL ||
+        outAfterChildCount == NULL ||
+        outStage == NULL) {
+        return (int32_t)kIOReturnBadArgument;
+    }
+
+    *outBeforeInterfaceMask = 0;
+    *outBeforeChildCount = 0;
+    *outAfterInterfaceMask = 0;
+    *outAfterChildCount = 0;
+    *outStage = 1;
+
+    IOReturn result = Mbox2CollectDirectInterfaceSnapshot(
+        deviceService,
+        outBeforeInterfaceMask,
+        outBeforeChildCount
+    );
+    if (result != kIOReturnSuccess) {
+        return (int32_t)result;
+    }
+
+    NSError *openError = nil;
+    *outStage = 2;
+    IOUSBHostDevice *hostDevice = [[IOUSBHostDevice alloc]
+        initWithIOService:deviceService
+        options:(IOUSBHostObjectInitOptions)0
+        queue:nil
+        error:&openError
+        interestHandler:nil
+    ];
+
+    if (hostDevice == nil) {
+        return (int32_t)(openError != nil ? openError.code : kIOReturnError);
+    }
+
+    NSError *configurationError = nil;
+    *outStage = 3;
+    BOOL configured = [hostDevice
+        configureWithValue:1
+        matchInterfaces:(matchInterfaces != 0)
+        error:&configurationError
+    ];
+
+    if (!configured) {
+        int32_t code = (int32_t)(
+            configurationError != nil
+                ? configurationError.code
+                : kIOReturnError
+        );
+        [hostDevice destroy];
+        return code;
+    }
+
+    *outStage = 4;
+    result = Mbox2CollectDirectInterfaceSnapshot(
+        deviceService,
+        outAfterInterfaceMask,
+        outAfterChildCount
+    );
+
+    [hostDevice destroy];
+
+    if (result != kIOReturnSuccess) {
+        return (int32_t)result;
+    }
+
+    *outStage = 0;
+    return (int32_t)kIOReturnSuccess;
 }
