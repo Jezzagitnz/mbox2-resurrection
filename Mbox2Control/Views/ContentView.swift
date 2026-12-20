@@ -308,6 +308,16 @@ struct ContentView: View {
                 Text("Preferences will be added when the USB service and CoreAudio layer can report and apply the corresponding hardware state.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionHeading("Local build security", subtitle: "Development build information.")
+                    Text("This app is not sandboxed and is ad-hoc signed for local use. It does not require root, a paid Apple Developer membership, a kernel extension or a DriverKit extension. Because it is unsandboxed, only run a build you trust.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(18)
+                .background(panelBackground, in: RoundedRectangle(cornerRadius: 12))
             }
             .padding(24)
             .frame(maxWidth: 900, alignment: .leading)
