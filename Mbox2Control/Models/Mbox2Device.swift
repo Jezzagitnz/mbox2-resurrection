@@ -86,17 +86,35 @@ final class Mbox2Device {
 
     init() {}
 
-    func checkUSBConnection() {
+    // Registry-only presence check. It does not open an interface or send
+    // any USB request, so the no-match ownership experiment can be selected
+    // even when interface 6 is unavailable.
+    func checkDevicePresence() {
         connectionState = .unavailable
+        usbCheckMessage = "Checking the IOUSBHost registry for the Mbox 2..."
+
+        do {
+            try usbService.checkDevicePresence()
+            connectionState = .detected
+            usbCheckMessage =
+                "Mbox 2 found in the IOUSBHost registry. This is a read-only presence result; no interface was opened and no USB request was sent."
+        } catch {
+            connectionState = .notDetected
+            usbCheckMessage =
+                "Mbox 2 was not found as a registered IOUSBHostDevice service: \(error.localizedDescription)"
+        }
+    }
+
+    func checkUSBConnection() {
         usbState = .unknown
 
         interface6Pipes = []
         pipeInspectionMessage = "Run pipe inspection after initialising interface 6."
 
         audioInterfaceResults = []
-        audioInterfaceMessage = "Initialise interface 6 before opening audio interfaces."
+        audioInterfaceMessage = "Audio interface inspection has not been run."
 
-        usbCheckMessage = "Checking for Mbox 2 interface 6..."
+        usbCheckMessage = "Opening interface 6 through ordinary non-seizing access..."
 
         do {
             let interfaceInfo = try usbService.initialiseInterface6()
@@ -108,9 +126,18 @@ final class Mbox2Device {
                 interfaceInfo.discoveryPath + "."
 
         } catch {
-            connectionState = .unavailable
             usbState = .notCommunicating
-            usbCheckMessage = error.localizedDescription
+            let openError = error.localizedDescription
+            do {
+                try usbService.checkDevicePresence()
+                connectionState = .detected
+                usbCheckMessage =
+                    "The Mbox 2 is present, but interface 6 could not be opened: \(openError). The parent device remains available for the separate no-match ownership investigation."
+            } catch {
+                connectionState = .unavailable
+                usbCheckMessage =
+                    "Interface 6 could not be opened (\(openError)); the Mbox 2 parent service could not be confirmed either (\(error.localizedDescription))."
+            }
         }
     }
 
@@ -341,10 +368,9 @@ final class Mbox2Device {
 
     func testIOUSBHostDeviceAccess() {
         guard !hostDeviceAccessInProgress else { return }
-        guard usbState == .interfaceInitialised ||
-              usbState == .communicating else {
+        guard connectionState == .detected else {
             hostDeviceAccessMessage =
-                "Run Check USB Connection first to identify the Mbox 2."
+                "Run the read-only Check Device Presence step first."
             return
         }
 
