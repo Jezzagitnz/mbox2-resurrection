@@ -106,3 +106,58 @@ The only remaining blocker is runtime behaviour on the actual Mbox/macOS combina
 ## CI note
 
 The first build of the extended read-only registry probe caught one Swift formatting type error (the interface properties are imported as `UInt16`, not `NSNumber`). The source was corrected to format the value with `String(UInt16)`. The original compile job's separate app-source checks passed; the standalone binary job failed only on that type error. The corrected source has been committed, and a successful build of that exact corrected revision is still required before anyone runs the probe.
+
+
+## Independent implementation evidence: Lighter
+
+A separate macOS USB passthrough project, Lighter, implements the exact registry-to-interface object path in ordinary Objective-C:
+
+- It calls IORegistryEntryGetChildIterator(device.ioService, kIOServicePlane, ...).
+- It tests each child with IOObjectConformsTo(child, "IOUSBHostInterface").
+- It initialises IOUSBHostInterface directly from that child io_service_t.
+- It reads the interface number from interfaceDescriptor->bInterfaceNumber.
+- It obtains endpoint pipes with copyPipeWithAddress.
+
+Source: https://github.com/fieldwork-ai/lighter/blob/main/crates/lighter-vmm/src/usb/iousb.m
+
+This independently validates that direct child enumeration and direct IOUSBHostInterface initialisation are a real, working macOS implementation pattern, not merely a theoretical interpretation of Apple's APIs. It also suggests our probe should treat the interface descriptor on the constructed IOUSBHostInterface object as the authoritative interface number, rather than relying solely on a registry property.
+
+### Important limitation: Lighter seizes the device
+
+Lighter deliberately initialises its parent IOUSBHostDevice with IOUSBHostObjectInitOptionsDeviceSeize. Its comments explain that it asks macOS drivers to let go so the device can be passed to a guest. It then configures the device with matchInterfaces:NO and later opens the interface children. On close it restores the normal configuration and matching.
+
+We must not copy its DeviceSeize behaviour. The useful reusable part is its direct-child enumeration and interface-client construction. The unresolved question for Mbox is whether the same path works after a no-match configuration change when the parent device client is created with IOUSBHostObjectInitOptionsNone, without seizing or capturing the device.
+
+Lighter therefore strengthens the interface discovery and transfer part of our plan, but it does not prove the non-seizing handoff requirement. It is not evidence that usbaudiod can be left running while its interfaces are taken; its implementation explicitly asks macOS to release the device.
+
+## Clarified property and enumeration approach
+
+Apple documents IOUSBHostInterface.createMatchingDictionary... using the registry properties bInterfaceNumber, bInterfaceClass, and related USB descriptor keys. The IOUSBHost interface's own property-key structure separately documents the current alternate setting as bAlternateSetting.
+
+For robust discovery, the final app should:
+1. Use IORegistryEntryGetChildIterator for direct children of the device service (the same pattern as Lighter).
+2. Filter children with IOObjectConformsTo(..., "IOUSBHostInterface").
+3. Construct an IOUSBHostInterface from each matching child service.
+4. Read interfaceDescriptor->bInterfaceNumber and bAlternateSetting from the resulting object, rather than assuming every registry property is present.
+5. Keep the interface client alive for the duration of transfers and call destroy() before changing configuration.
+
+The existing read-only probe's recursive registry walk remains useful as a baseline diagnostic. The production path should use the direct-child pattern above.
+
+## Updated CI status
+
+The corrected standalone probe compiled successfully in GitHub Actions run 50580419012 on an Apple Silicon macOS 15.8.3 runner. The executable was verified as a Mach-O arm64 binary and passed ad-hoc code-signature verification. Artifact:
+https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/50580419012/artifacts/17347033734
+
+This is a build result only, not a hardware test.
+
+## Updated pass-4 verdict
+
+**Still viable as a controlled no-seize user-space handoff, but the no-seize condition remains the critical untested point.**
+
+- Direct child enumeration and IOUSBHostInterface creation are independently demonstrated by Lighter.
+- Apple explicitly documents registry iterators for services not yet registered for matching.
+- Apple documents the app-framework no-match configuration method and the IOUSBHost interface initializer.
+- Lighter's implementation uses DeviceSeize, which is expressly excluded from our design. It does not prove ordinary options-none parent access is sufficient.
+- The next decisive hardware experiment remains: create the parent device client with options none; change configuration with matching disabled; enumerate direct child IOUSBHostInterface entries; attempt no interface opens in that first phase. A later separately approved step can test opening one interface.
+- This is still a teardown/handoff, not simultaneous sharing with usbaudiod.
+- No hardware operation has been performed in this pass.
