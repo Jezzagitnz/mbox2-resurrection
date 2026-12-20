@@ -135,3 +135,33 @@ Only the architecture and reusable HAL/daemon/shared-memory integration pattern 
 - Mbox ownership remains the primary technical gate. The no-match configuration / direct-child IOUSBHost handoff is still the most promising no-seize path to test.
 - The interface-6 vendor-control route remains the least disruptive first experiment.
 - No Mbox hardware operation was performed in this pass.
+
+
+## Critical correction: libusb uses device-level USBDeviceOpenSeize on macOS
+
+A direct source inspection of libusb's current Darwin backend found an important detail that the Line 6 project's README does not call out:
+
+- `darwin_open` calls `USBDeviceOpenSeize` on the parent device.
+- `darwin_claim_interface` calls ordinary `USBInterfaceOpen` on the interface.
+
+Source: https://github.com/libusb/libusb/blob/master/libusb/os/darwin_usb.c
+
+Apple's IOUSBLib header documents USBDeviceOpenSeize as an exclusive open which attempts to get an existing device client to close before returning. If that client refuses, the call fails with exclusive-access status. It is a cooperative request, not a kill operation, but it is still a seize API and is expressly excluded by this project's policy.
+
+Therefore the Line 6 project is **not reusable verbatim for Mbox USB access** under the no-seize requirement. Its daemon's libusb device-open path violates the project's explicit no-seize constraint even though its interface claim is ordinary USBInterfaceOpen.
+
+The transferable parts remain:
+- the daemon / HAL plugin process separation;
+- the POSIX shared-memory audio ring;
+- the small, nonblocking AudioServerPlugIn design;
+- user LaunchAgent lifecycle;
+- local ad-hoc signing and no paid Developer ID requirement;
+- the plugin test harness and install/uninstall workflow.
+
+For Mbox USB access, replace libusb's Darwin open path with the already-researched ordinary IOUSBLib USBDeviceOpen path or IOUSBHostDevice options NONE. Do not call USBDeviceOpenSeize, USBInterfaceOpenSeize, DeviceSeize or DeviceCapture. The Mbox interface-ownership gate remains unchanged.
+
+## Revised pass-6 verdict
+
+**Still viable as an audio/HAL architecture blueprint; not a compliant USB transport implementation to copy.**
+
+The Line 6 project proves the daemon/shared-memory/HAL architecture and local distribution approach. Its current libusb backend uses parent-device USBDeviceOpenSeize, so it cannot be adopted unchanged. The Mbox transport must continue using a strictly ordinary no-seize parent open and a no-match configuration handoff only if that operation succeeds without seizure/capture. The no-seize handoff remains untested on Mbox hardware.
