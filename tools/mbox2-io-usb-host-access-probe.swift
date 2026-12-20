@@ -60,7 +60,7 @@ private func printDirectRegistryChildren(of service: io_service_t) {
         }
         count += 1
     }
-    print("REGISTRY TREE: \(count) descendant service entries.")
+    print("REGISTRY CHILDREN: \(count) direct service entries.")
 }
 
 private func runProbe() -> Int32 {
