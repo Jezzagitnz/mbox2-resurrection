@@ -88,3 +88,21 @@ If the new interface entries are present, the next separate test is an ordinary 
 - The read-only probe has been extended to collect the baseline registry tree. Its CI build is pending/required before use.
 - The decisive unknown is whether the unmatched interface entries remain discoverable and can be opened by the IOUSBHost app framework after the no-match transition.
 - The interface-6 endpoint-zero path remains the least disruptive first test. No hardware operation was performed during this pass.
+
+
+## Confirmed Objective-C bridge from registry entry to USB interface client
+
+Apple's IOUSBHost framework documentation supplies the remaining object-construction link: `IOUSBHostObject.ioService` is the underlying `io_service_t`, and `initWithIOService:options:queue:error:interestHandler:` explicitly accepts a service representing either an `IOUSBHostDevice` or an `IOUSBHostInterface`. Therefore, if direct registry traversal returns an interface service handle after the no-match transition, the app can pass that exact handle to the public `IOUSBHostInterface` initializer. The initializer's exclusivity rule is useful here: it rejects a service already open for exclusive access, which should distinguish an interface still held by another client from an available unmatched child.
+
+This makes the candidate route complete at the API-surface level:
+
+- enumerate the device's registry descendants with public IOKit APIs;
+- identify interface children and read their interface-number properties;
+- initialise an IOUSBHostInterface from the returned `io_service_t`;
+- obtain endpoint pipes and perform isochronous transfers through the IOUSBHost framework.
+
+The only remaining blocker is runtime behaviour on the actual Mbox/macOS combination: whether the interface child entries remain in the service plane after `matchInterfaces:false`, and whether IOUSBHostObject can open one.
+
+## CI note
+
+The first build of the extended read-only registry probe caught one Swift formatting type error (the interface properties are imported as `UInt16`, not `NSNumber`). The source was corrected to format the value with `String(UInt16)`. The original compile job's separate app-source checks passed; the standalone binary job failed only on that type error. The corrected source has been committed, and a successful build of that exact corrected revision is still required before anyone runs the probe.
