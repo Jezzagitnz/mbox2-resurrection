@@ -329,6 +329,18 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     sectionHeading("USB observations", subtitle: "Manual, non-seizing access checks.")
                     diagnosticAction(
+                        title: "Direct interface-child registry snapshot",
+                        detail: device.directInterfaceSnapshotMessage,
+                        buttonTitle: "Refresh registry snapshot",
+                        disabled: device.connectionState != .detected ||
+                            device.directInterfaceSnapshotInProgress
+                    ) {
+                        device.refreshDirectInterfaceSnapshot()
+                    }
+
+                    Divider()
+
+                    diagnosticAction(
                         title: "Ordinary parent-device access",
                         detail: device.hostDeviceAccessMessage,
                         buttonTitle: "Open and close parent session",
@@ -602,6 +614,7 @@ struct ContentView: View {
             "",
             "OWNERSHIP PATH B — NO-MATCH CONFIGURATION",
             device.noMatchHandoffMessage,
+            "Delayed direct interface snapshot: \(device.directInterfaceSnapshotMessage)",
             "",
             "NORMAL MATCHING RESTORE",
             device.normalMatchingRestoreMessage,
