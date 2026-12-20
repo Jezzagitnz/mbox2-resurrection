@@ -24,22 +24,21 @@ private func hexCode(_ code: Int) -> String {
 }
 
 
-private func printRegistryDescendants(of service: io_service_t) {
+private func printDirectRegistryChildren(of service: io_service_t) {
     var iterator: io_iterator_t = 0
-    let result = IORegistryEntryCreateIterator(
+    let result = IORegistryEntryGetChildIterator(
         service,
         kIOServicePlane,
-        IOOptionBits(kIORegistryIterateRecursively),
         &iterator
     )
 
     guard result == KERN_SUCCESS else {
-        print("REGISTRY TREE: unavailable (\(hexCode(Int(result)))).")
+        print("REGISTRY CHILDREN: unavailable (\(hexCode(Int(result)))).")
         return
     }
     defer { _ = IOObjectRelease(iterator) }
 
-    print("REGISTRY TREE: recursively listing current service-plane descendants (read-only).")
+    print("REGISTRY CHILDREN: listing direct IOService-plane children (read-only).")
     var count = 0
     while true {
         let child = IOIteratorNext(iterator)
@@ -111,7 +110,7 @@ private func runProbe() -> Int32 {
     }
     defer { _ = IOObjectRelease(targetService) }
 
-    printRegistryDescendants(of: targetService)
+    printDirectRegistryChildren(of: targetService)
 
     print("Attempting an ordinary IOUSBHostDevice client with options=none.")
     print("This test sends no USB request and does not reset, reconfigure, capture, seize, or open an interface.")
