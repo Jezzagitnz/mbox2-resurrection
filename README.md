@@ -81,6 +81,8 @@ A build or local experiment is not automatically safe to install. Signing, notar
 - [Original installer inventory and startup linkage](research/original-installer-package-inventory-and-startup-linkage-2026-12-17.md) — maps the archived 10.3.9 package contents to Mbox2CS, the companion boot kext and the main driver's reconstructed startup path.
 - [Sample-rate, clock and USB stream control](research/sample-rate-clock-control.md) — 44.1/48 kHz selection, USB endpoint requests, external-rate tracking, alternate settings and AC-3 topology.
 - [Historical DriverKit architecture research](research/driverkit-architecture.md) — retained for protocol and platform reference only; not an implementation route.
+- [Line 6 user-space CoreAudio architecture comparison](research/line6-user-space-coreaudio-architecture-comparison-2026-12-20.md) — a working Apple Silicon USB-daemon/shared-memory/HAL precedent, with the important caveat that it does not bypass exclusive interface ownership.
+- [USB ownership investigation passes 1–5](research/ownership-investigation-pass-5-independent-user-space-implementations-2026-12-20.md) — Apple no-match configuration, IORegistry child enumeration, independent implementation comparisons, and the remaining no-seize handoff test.
 
 ### Hardware notes
 
