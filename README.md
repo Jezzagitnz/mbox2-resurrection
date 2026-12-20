@@ -16,32 +16,40 @@ The initial target is the **original full-size USB Digidesign Mbox 2** (USB VID 
 
 The Mbox 2 Mini, Mbox 2 Pro, Mbox 2 Micro and other family products are not assumed to share the same hardware or protocol. They are outside the initial implementation scope.
 
-## Current status
+## Current status — 21 December 2026
 
-The project has selected the **Eleven Rack-style user-space architecture** as its sole implementation path. DriverKit and kernel extensions are not fallback options.
+The project is developing a **non-seizing, user-space USB service with a shared-memory audio transport and a CoreAudio AudioServerPlugIn**. This is the preferred implementation direction, not yet a working driver. The central unresolved gate is how to initialise the Mbox 2 and obtain a viable streaming path while respecting Apple's existing USB ownership.
 
-### Confirmed progress
+### What is established
 
-- The original full-size Mbox 2 is identified as USB VID `0x0dba`, PID `0x3000`.
-- The device already appears in macOS Audio MIDI Setup. This confirms system enumeration, not working audio I/O.
-- Ordinary user-space USB discovery and descriptor reading have been demonstrated.
-- The complete 646-byte configuration descriptor has been read and analysed.
-- **Confirmed on hardware, 25 November:** the app successfully obtains the IOUSBLib device interface, enumerates USB interfaces, matches interface number 6, and opens interface 6 using ordinary non-seizing access.
-- The working interface-6 path uses an Objective-C bridge for native IOUSBLib function-pointer calls and Swift for discovery and interface matching. This avoids the Swift function-pointer crash encountered during interface-iterator creation.
-- The app built successfully with Xcode 27.2, launched, and reported: “Mbox 2 interface 6 was successfully initialised.”
-- The source/project implementation for this latest milestone is committed locally as `8f809b3` on `userspace-foundation`. That local implementation commit was not present on the GitHub remote when the 25 November session record was prepared; see that record for the exact files and publication boundary.
-- The transport-independent C++ protocol work and legacy driver reverse-engineering remain available as supporting research.
+- The target is the original full-size Mbox 2 (VID `0x0dba`, PID `0x3000`), not the Mini, Pro or Micro.
+- macOS enumerates the device and exposes it in Audio MIDI Setup, but valid audio streams and channels have not been established.
+- The 646-byte USB configuration descriptor has been captured and analysed.
+- Ordinary, non-seizing access to interface 6 and a standard device-descriptor request have been demonstrated.
+- The original Mavericks startup sequence, handshake, audio-engine structure and transport have been reverse-engineered in substantial detail.
+- The protocol foundation includes packed 24-bit capture, feedback/packet scheduling models, capture-pair alignment and time-addressed playback concepts.
+- The companion app contains manual diagnostics, including an interface-6 handshake probe. The separate no-match configuration handoff path remains to be completed and must be confirmation-gated.
+- Community Line 6 source provides useful daemon/shared-memory/HAL architecture lessons, but its seize-based USB opening is explicitly excluded.
 
-### Immediate next milestone: initialise the Mbox 2
+### What is not yet working
 
-Establish the correct two-way USB communication and device-initialisation sequence until all Mbox 2 LEDs illuminate. Reconcile the Mavericks driver handshake with the different Linux boot-status sequence before proposing any hardware request. No experimental vendor request or state-changing transfer is authorised by this status note.
+- No completed long-running USB audio service is connected to the Mbox's isochronous endpoints.
+- No operational shared-memory audio runtime or AudioServerPlugIn has been demonstrated.
+- No verified four-input/two-output CoreAudio streams, genuine 24-bit capture, playback, or LUNA operation.
+- Neither ownership route has been proven on the target hardware:
+  1. the lower-disruption interface-6 endpoint-zero readiness request while Apple retains streaming interfaces;
+  2. the ordinary no-match configuration handoff, which changes configuration/interface publication and requires separate explicit approval before hardware testing.
+- Stock firmware 1.43 and custom-firmware feasibility remain static-analysis work only.
 
-### Following milestones
+### Priorities
 
-1. **Core Audio:** working playback and capture through macOS, independently of a DAW.
-2. **LUNA:** validate real input and output in Universal Audio LUNA after Core Audio operation is stable.
+1. Resolve the ownership/readiness gate using ordinary, non-forcing access. Both ownership experiments belong in the app's separate Diagnostics area: interface-6 one-shot request and no-match configuration handoff. The latter must clearly warn that it is state-changing and require explicit confirmation.
+2. In parallel, statically inspect stock firmware 1.43 and assess custom firmware as a fallback. No firmware flashing or EEPROM access is authorised.
+3. Once an ownership route is proven, wire the existing protocol models into a complete USB-service → shared-memory → CoreAudio vertical slice, then expand to four inputs and two outputs.
+4. Make the companion app a normal device utility, with engineering tests separated into Diagnostics.
+5. Preserve DriverKit research as a **last resort only**. Do not develop it or make it the current plan. Reconsider it only after the user-space route and firmware options have been properly ruled out, and only after its signing, entitlement and distribution requirements can be met without assuming the user will purchase a paid Apple Developer membership.
 
-**Not yet demonstrated:** firmware/device initialisation, the all-LEDs-on state, USB audio streaming, Core Audio playback/capture, or LUNA operation.
+**Not demonstrated:** device initialisation, operational USB audio streaming, valid CoreAudio input/output, or LUNA operation.
 
 ## Security and system-integrity requirements
 
@@ -62,11 +70,11 @@ A build or local experiment is not automatically safe to install. Signing, notar
 ### Project planning
 
 - [Project goals](docs/project-goals.md) — intended hardware, functional aims and non-negotiable development principles.
-- [Development roadmap](docs/development-roadmap.md) — confirmed progress and the selected user-space implementation sequence.
+- [Development roadmap](docs/development-roadmap.md) — current priorities, ownership gates, firmware fallback and staged implementation plan.
 - [Implementation foundation — 21 November 2026](docs/implementation-foundation-2026-11-21.md) — session handover, established USB results, architecture decision and next device-initialisation milestone.
 - [25 November session record](docs/session-record-2026-11-25.md) — successful IOUSBLib interface-6 opening, implementation structure, build/test result, local commit boundary and next protocol-reconciliation task.
 - [30 November session record](docs/session-record-2026-11-30.md) — first successful firmware handshake response and next steps.
-- [Historical DriverKit scaffold status](docs/driverkit-scaffold-status.md) — retained as project history; DriverKit is not an active implementation or fallback path.
+- [Historical DriverKit scaffold status](docs/driverkit-scaffold-status.md) — retained as a last-resort research option only; not the preferred implementation path.
 
 ### Research notes
 
