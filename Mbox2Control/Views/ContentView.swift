@@ -681,7 +681,8 @@ struct ContentView: View {
                 Text(count)
                     .font(.title.weight(.semibold).monospacedDigit())
             }
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(rows.indices, id: \.self) { index in
+                let row = rows[index]
                 HStack(alignment: .top) {
                     if !row.0.isEmpty {
                         Text(row.0)
