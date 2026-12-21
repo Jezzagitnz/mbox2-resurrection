@@ -6,7 +6,9 @@ on:
       - "Mbox2Control/Mbox2Control-Bridging-Header.h"
       - "Mbox2Control/Services/Mbox2USBService.swift"
       - "Mbox2Control/Models/Mbox2Device.swift"
+      - "Mbox2Control/Models/Mbox2AudioStreamTopology.swift"
       - "Mbox2Control/Views/ContentView.swift"
+      - "tests/swift/Mbox2AudioStreamTopologyTests.swift"
       - "tools/mbox2-io-usb-host-access-probe.swift"
       - "tools/README-mbox2-io-usb-host-access-probe.md"
       - ".github/workflows/mbox2-interface-control-probe-build.yml"
@@ -18,7 +20,9 @@ on:
       - "Mbox2Control/Mbox2Control-Bridging-Header.h"
       - "Mbox2Control/Services/Mbox2USBService.swift"
       - "Mbox2Control/Models/Mbox2Device.swift"
+      - "Mbox2Control/Models/Mbox2AudioStreamTopology.swift"
       - "Mbox2Control/Views/ContentView.swift"
+      - "tests/swift/Mbox2AudioStreamTopologyTests.swift"
       - "tools/mbox2-io-usb-host-access-probe.swift"
       - "tools/README-mbox2-io-usb-host-access-probe.md"
       - ".github/workflows/mbox2-interface-control-probe-build.yml"
@@ -35,13 +39,22 @@ jobs:
         run: |
           swiftc -frontend -parse Mbox2Control/Services/Mbox2USBService.swift
           swiftc -frontend -parse Mbox2Control/Models/Mbox2Device.swift
+          swiftc -frontend -parse Mbox2Control/Models/Mbox2AudioStreamTopology.swift
           swiftc -frontend -parse Mbox2Control/Views/ContentView.swift
       - name: Type-check Swift USB service and device model with bridging header
         run: |
           swiftc -swift-version 5 -typecheck \
             -import-objc-header Mbox2Control/Mbox2Control-Bridging-Header.h \
+            Mbox2Control/Models/Mbox2AudioStreamTopology.swift \
             Mbox2Control/Services/Mbox2USBService.swift \
             Mbox2Control/Models/Mbox2Device.swift
+      - name: Run corrected default-topology regression tests
+        run: |
+          swiftc -swift-version 5 \
+            Mbox2Control/Models/Mbox2AudioStreamTopology.swift \
+            tests/swift/Mbox2AudioStreamTopologyTests.swift \
+            -o "${RUNNER_TEMP}/mbox2-topology-tests"
+          "${RUNNER_TEMP}/mbox2-topology-tests"
 
   build-standalone-host-access-probe:
     runs-on: macos-15
