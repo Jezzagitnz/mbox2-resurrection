@@ -9,6 +9,7 @@ enum Mbox2LogicalStream: Int, CaseIterable {
 }
 
 enum Mbox2AudioStreamDirection: Equatable {
+    case unresolved
     case playback
     case capture
 }
