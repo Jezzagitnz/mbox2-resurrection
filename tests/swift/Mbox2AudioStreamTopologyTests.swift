@@ -4,43 +4,53 @@ import Foundation
 struct Mbox2AudioStreamTopologyTests {
 
     static func main() {
-        let assignments = Mbox2AudioStreamTopology.assignments
+        let allAssignments = Mbox2AudioStreamTopology.assignments
+        let defaultAssignments = Mbox2AudioStreamTopology.defaultAssignments
 
         precondition(
-            assignments.count == 4,
-            "Expected exactly four streaming interface assignments."
+            allAssignments.map(\.interfaceNumber) == [2, 3, 4, 5],
+            "The original stream table must retain interfaces 2, 3, 4 and 5."
         )
-
         precondition(
-            assignments.map(\.interfaceNumber) == [2, 3, 4, 5],
-            "Expected streaming interfaces 2, 3, 4 and 5."
+            defaultAssignments.map(\.interfaceNumber) == [2, 4, 5],
+            "The default Internal-clock profile must enable only interfaces 2, 4 and 5."
         )
-
         precondition(
-            Mbox2AudioStreamTopology.interfaces(for: .stream0) == [2, 3],
-            "Logical stream 0 must contain interfaces 2 and 3."
+            Mbox2AudioStreamTopology.defaultConfigurationInterfaceMask == 0x34,
+            "The default interface mask must match the original driver."
         )
-
         precondition(
-            Mbox2AudioStreamTopology.interfaces(for: .stream1) == [4, 5],
-            "Logical stream 1 must contain interfaces 4 and 5."
+            Mbox2AudioStreamTopology.interfaces(for: .playback) == [2],
+            "Default playback must use interface 2 only."
+        )
+        precondition(
+            Mbox2AudioStreamTopology.interfaces(for: .capture) == [4, 5],
+            "Default capture must use interfaces 4 and 5."
         )
 
-        for number: UInt8 in [2, 3] {
-            precondition(
-                Mbox2AudioStreamTopology
-                    .assignment(forInterfaceNumber: number)?
-                    .direction == .playback,
-                "Interface \(number) must be playback/output."
-            )
-        }
+        let playback = Mbox2AudioStreamTopology.assignment(forInterfaceNumber: 2)
+        precondition(
+            playback?.direction == .playback &&
+            playback?.defaultAlternateSetting == 3 &&
+            playback?.transferImplementation == .asynchronousWrite,
+            "Interface 2 must be default alt-3 asynchronous playback."
+        )
+
+        let alternateOutput = Mbox2AudioStreamTopology.assignment(forInterfaceNumber: 3)
+        precondition(
+            alternateOutput?.direction == .playback &&
+            alternateOutput?.defaultAlternateSetting == nil &&
+            alternateOutput?.transferImplementation == nil,
+            "Interface 3 must remain known but disabled in the default profile."
+        )
 
         for number: UInt8 in [4, 5] {
+            let assignment = Mbox2AudioStreamTopology.assignment(forInterfaceNumber: number)
             precondition(
-                Mbox2AudioStreamTopology
-                    .assignment(forInterfaceNumber: number)?
-                    .direction == .capture,
-                "Interface \(number) must be capture/input."
+                assignment?.direction == .capture &&
+                assignment?.defaultAlternateSetting == 3 &&
+                assignment?.transferImplementation == .adaptiveRead,
+                "Interfaces 4 and 5 must be default alt-3 adaptive capture."
             )
         }
 
@@ -70,14 +80,53 @@ struct Mbox2AudioStreamTopologyTests {
             "Interface 5 must map to S/PDIF inputs 3-4."
         )
 
-        print("PASS: Four streaming interfaces are represented.")
-        print("PASS: Interfaces 2 and 3 map to logical stream 0.")
-        print("PASS: Interfaces 4 and 5 map to logical stream 1.")
-        print("PASS: Interfaces 2 and 3 are playback/output.")
-        print("PASS: Interfaces 4 and 5 are capture/input.")
+        let endpoints = Mbox2AudioStreamTopology.defaultAlt3Endpoints
+        precondition(
+            endpoints.map(\.address) == [0x03, 0x83, 0x85, 0x86],
+            "Default alt-3 endpoint addresses must match the descriptor audit."
+        )
+        precondition(
+            Mbox2AudioStreamTopology.defaultDataEndpointAddresses == [0x03, 0x85, 0x86],
+            "The feedback endpoint must not be treated as an audio data endpoint."
+        )
+        precondition(
+            Mbox2AudioStreamTopology.endpoint(forAddress: 0x83)?.isFeedbackEndpoint == true,
+            "Endpoint 0x83 must be classified as explicit feedback."
+        )
+        precondition(
+            Mbox2AudioStreamTopology.endpoint(forAddress: 0x03)?.direction == .output,
+            "Playback endpoint 0x03 must be OUT."
+        )
+        precondition(
+            Mbox2AudioStreamTopology.endpoint(forAddress: 0x85)?.direction == .input &&
+            Mbox2AudioStreamTopology.endpoint(forAddress: 0x86)?.direction == .input,
+            "Capture endpoints 0x85 and 0x86 must be IN."
+        )
+
+        let format = Mbox2AudioStreamTopology.defaultWireFormat
+        precondition(
+            format.bitDepth == 24 &&
+            format.bytesPerSample == 3 &&
+            format.isSigned &&
+            format.isBigEndian,
+            "Default wire PCM must be packed signed 24-bit big-endian."
+        )
+        precondition(
+            Mbox2AudioStreamTopology.defaultSampleRate == 48_000 &&
+            Mbox2AudioStreamTopology.evidencedSampleRates == [44_100, 48_000],
+            "Only the two rates evidenced in the original driver may be represented."
+        )
+
+        print("PASS: Original stream table retains interfaces 2, 3, 4 and 5.")
+        print("PASS: Default profile enables interfaces 2, 4 and 5 only.")
+        print("PASS: Default playback uses interface 2 at alternate 3.")
+        print("PASS: Interface 3 remains disabled in the default profile.")
+        print("PASS: Interfaces 4 and 5 provide the two capture pairs.")
         print("PASS: Interface 6 is excluded from the audio topology.")
-        print("PASS: Interface 4 maps to analogue inputs 1-2.")
-        print("PASS: Interface 5 maps to S/PDIF inputs 3-4.")
+        print("PASS: Endpoints 0x03, 0x85 and 0x86 carry audio data.")
+        print("PASS: Endpoint 0x83 is separate explicit feedback.")
+        print("PASS: Default wire format is packed signed 24-bit big-endian.")
+        print("PASS: 48 kHz is the default; 44.1 kHz remains evidenced.")
         print("ALL STREAM TOPOLOGY TESTS PASSED")
     }
 }
