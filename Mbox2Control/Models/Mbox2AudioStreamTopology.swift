@@ -1,8 +1,11 @@
 import Foundation
 
-enum Mbox2LogicalStream: String, CaseIterable {
-    case playback
-    case capture
+enum Mbox2LogicalStream: Int, CaseIterable {
+    case stream0 = 0
+    case stream1 = 1
+
+    static let playback = stream0
+    static let capture = stream1
 }
 
 enum Mbox2AudioStreamDirection: Equatable {
