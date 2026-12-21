@@ -259,10 +259,21 @@ struct ContentView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
+                    sectionHeading("Default USB stream profile", subtitle: "Decoded from the original driver's Internal-clock configuration; not yet running on this Mac.")
+                    capabilityRow("Playback", "Interface 2 · alt 3 · endpoint 0x03 OUT")
+                    capabilityRow("Playback feedback", "Endpoint 0x83 IN · separate from audio data")
+                    capabilityRow("Analogue capture 1–2", "Interface 4 · alt 3 · endpoint 0x85 IN")
+                    capabilityRow("S/PDIF capture 3–4", "Interface 5 · alt 3 · endpoint 0x86 IN")
+                    capabilityRow("Interface 3", "Disabled in the default profile (alternate output/AC3 path)")
+                }
+                .padding(18)
+                .background(panelBackground, in: RoundedRectangle(cornerRadius: 12))
+
+                VStack(alignment: .leading, spacing: 12) {
                     sectionHeading("Format requirements", subtitle: "Protocol targets; not yet exposed as working CoreAudio streams.")
-                    capabilityRow("Capture format", "Packed signed 24-bit")
+                    capabilityRow("Capture format", "Packed signed 24-bit big-endian")
                     capabilityRow("Sample rates", "44.1 kHz and 48 kHz")
-                    capabilityRow("Default clock", "Internal")
+                    capabilityRow("Default clock", "Internal · 48 kHz")
                     capabilityRow("External clock", "S/PDIF — later validation")
                 }
                 .padding(18)
