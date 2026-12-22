@@ -94,6 +94,23 @@ int main(void) {
     assert(Mbox2AdaptiveReadRequestPoolRelease(
         &pool, slots, index, requestId) == MBOX2_ADAPTIVE_READ_POOL_OK);
 
+    // A malformed over-length completion retires the completed request
+    // instead of leaking one unit of in-flight capacity.
+    assert(Mbox2AdaptiveReadRequestPoolAcquire(
+        &pool, slots, &index, &requestId) == MBOX2_ADAPTIVE_READ_POOL_OK);
+    assert(Mbox2AdaptiveReadRequestPoolPublish(
+        &pool, slots, index, requestId, at48k) == MBOX2_ADAPTIVE_READ_POOL_OK);
+    assert(Mbox2AdaptiveReadRequestPoolMarkSubmitted(
+        &pool, slots, index, requestId) == MBOX2_ADAPTIVE_READ_POOL_OK);
+    const uint16_t overLength[2] = {289, 288};
+    assert(Mbox2AdaptiveReadRequestPoolComplete(
+        &pool, slots, index, requestId, 41, 0, overLength, frameStatus) ==
+        MBOX2_ADAPTIVE_READ_POOL_INVALID);
+    assert(pool.inFlight == 0);
+    assert(slots[index].state == MBOX2_ADAPTIVE_READ_REQUEST_FAILED);
+    assert(Mbox2AdaptiveReadRequestPoolRelease(
+        &pool, slots, index, requestId) == MBOX2_ADAPTIVE_READ_POOL_OK);
+
     // An old completion cannot mutate a request after a generation change.
     assert(Mbox2AdaptiveReadRequestPoolAcquire(
         &pool, slots, &index, &requestId) == MBOX2_ADAPTIVE_READ_POOL_OK);
