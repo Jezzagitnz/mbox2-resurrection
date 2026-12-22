@@ -241,8 +241,17 @@ Mbox2AdaptiveReadRequestPoolComplete(
 
     for (unsigned int i = 0; i < MBOX2_ADAPTIVE_READ_FRAMES_PER_LIST; ++i) {
         if (actualBytes[i] > slot->requestBytes[i]) {
+            // The callback has completed, so this request is no longer in
+            // flight even though its result is malformed. Retire it rather
+            // than permanently consuming an in-flight slot.
+            --pool->inFlight;
+            ++pool->failedRequests;
+            slot->state = MBOX2_ADAPTIVE_READ_REQUEST_FAILED;
             return MBOX2_ADAPTIVE_READ_POOL_INVALID;
         }
+    }
+
+    for (unsigned int i = 0; i < MBOX2_ADAPTIVE_READ_FRAMES_PER_LIST; ++i) {
         slot->actualBytes[i] = actualBytes[i];
         slot->frameStatus[i] = frameStatus[i];
         if (actualBytes[i] != slot->requestBytes[i]) {
