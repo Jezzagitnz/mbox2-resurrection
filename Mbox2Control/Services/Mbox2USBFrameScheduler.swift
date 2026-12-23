@@ -14,6 +14,19 @@ nonisolated enum Mbox2USBFrameScheduler {
         case invalidPackedStereoS24TransactionGeometry
     }
 
+    /// Converts Apple's controller microframe counter to the frame index
+    /// accepted by IOUSBHostPipe.firstFrameNumber. The controller counter
+    /// advances in 125-us units; the frame index omits its three low
+    /// microframe bits (eight ticks per 1-ms frame).
+    static func controllerFrameNumber(fromMicroframe microframe: UInt64) -> UInt64 {
+        microframe / 8
+    }
+
+    /// Returns the 125-us microframe offset within the containing 1-ms frame.
+    static func controllerMicroframeOffset(fromMicroframe microframe: UInt64) -> UInt64 {
+        microframe % 8
+    }
+
     static func coordinatedStart(
         currentFrame: UInt64,
         alignToFourFrameBoundary: Bool
