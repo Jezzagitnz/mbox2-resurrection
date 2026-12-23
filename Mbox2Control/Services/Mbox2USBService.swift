@@ -620,8 +620,16 @@ final class Mbox2USBService {
                         interestHandler: nil
                     )
                     initialOpenSucceeded = true
+                    observedAttemptingOpen =
+                        observer.waitForAttemptingOpen(timeout: 0.1)
+                    if observedAttemptingOpen {
+                        observedOwnerClose =
+                            observer.waitForWasClosed(timeout: 0.1)
+                    }
                     hostInterface.destroy()
-                    message = "Ordinary IOUSBHostInterface open/destroy succeeded immediately."
+                    message = observedOwnerClose
+                        ? "Ordinary open succeeded after an owner-close notification."
+                        : "Ordinary IOUSBHostInterface open/destroy succeeded immediately."
                 } catch {
                     observedAttemptingOpen =
                         observer.waitForAttemptingOpen(timeout: 0.5)
