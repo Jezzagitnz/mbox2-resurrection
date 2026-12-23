@@ -155,6 +155,9 @@ final class Mbox2Device {
     var audioInterfaceOpenProbeResults: [Mbox2AudioInterfaceProbeResult] = []
     var audioInterfaceOpenProbeMessage = "Post-handoff ordinary audio-interface open test has not been run."
     var audioInterfaceOpenProbeInProgress = false
+    var cooperativeInterfaceOpenResults: [Mbox2CooperativeInterfaceOpenResult] = []
+    var cooperativeInterfaceOpenMessage = "Cooperative ordinary-open test has not been run."
+    var cooperativeInterfaceOpenInProgress = false
     var noMatchHandoffInProgress = false
     var normalMatchingRestoreMessage = "Normal interface matching has not been restored by this app."
     var normalMatchingRestoreInProgress = false
@@ -512,6 +515,64 @@ final class Mbox2Device {
                     self.noMatchHandoffMessage =
                         "Configuration handoff failed: \(error.localizedDescription). " +
                         "This app's interface handles have been closed; no seize/capture fallback or automatic restoration was attempted."
+                }
+            }
+        }
+    }
+
+    // Ordinary, non-seizing ownership experiment. The initial open attempt
+    // may notify an existing owner; retry once only if that owner closes.
+    func testCooperativeAudioInterfaceOpen() {
+        guard !cooperativeInterfaceOpenInProgress,
+              !audioInterfaceOpenProbeInProgress,
+              !noMatchHandoffInProgress,
+              !normalMatchingRestoreInProgress,
+              !interface6HandshakeInProgress,
+              !linuxBootStatusInProgress,
+              !hostDeviceAccessInProgress else {
+            cooperativeInterfaceOpenMessage =
+                "Another USB diagnostic is active. Wait for it to finish before running this test."
+            return
+        }
+
+        guard !noMatchHandoffSucceeded else {
+            cooperativeInterfaceOpenMessage =
+                "Restore normal interface matching before testing cooperative ownership."
+            return
+        }
+
+        cooperativeInterfaceOpenInProgress = true
+        cooperativeInterfaceOpenResults = []
+        cooperativeInterfaceOpenMessage =
+            "Making one ordinary open attempt on interfaces 2, 4 and 5. Waiting briefly for a voluntary owner close before at most one retry..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<[Mbox2CooperativeInterfaceOpenResult], Error>
+            do {
+                result = .success(try service.probeCooperativeAudioInterfaceOpen())
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.cooperativeInterfaceOpenInProgress = false
+
+                switch result {
+                case .success(let values):
+                    self.cooperativeInterfaceOpenResults = values
+                    self.cooperativeInterfaceOpenMessage = values.map { value in
+                        "Interface \(value.interfaceNumber): " +
+                        (value.initialOpenSucceeded ? "OPENED IMMEDIATELY" :
+                            (value.retryOpenSucceeded ? "COOPERATIVE RELEASE + RETRY SUCCEEDED" :
+                                "NO ACCESS")) +
+                        " — \(value.message)"
+                    }.joined(separator: "  ")
+                case .failure(let error):
+                    self.cooperativeInterfaceOpenMessage =
+                        "Cooperative ordinary-open diagnostic failed: \(error.localizedDescription)"
                 }
             }
         }
