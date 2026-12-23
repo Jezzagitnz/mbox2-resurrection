@@ -29,7 +29,7 @@ The PCM boundary between the USB engine and this float32 HAL transport is now ex
 - Playback: stereo float32 `Mbox2PlaybackFrame` becomes packed S24_3BE while preserving its absolute sample time.
 - Quantization is deterministic: NaN becomes silence, infinities/out-of-range values saturate, and finite values round to nearest with half values away from zero.
 
-The conversion functions and ring bridge pass the 26-test protocol suite. `pcm_ring_bridge.h` drains the aligned analogue/S/PDIF packed capture pair into the shared float32 capture FIFO after preflighting FIFO capacity, and converts absolute-time float32 playback frames into the packed S24 USB ring. Missing playback frames are written as silence. These helpers run on the USB/bridge worker, not in the real-time HAL callback. They are now a tested ring-to-ring integration layer, but are not yet called by the live USB process or AudioServerPlugIn lifecycle.
+The conversion functions and ring bridge pass the 27-test protocol suite. `pcm_ring_bridge.h` drains the aligned analogue/S/PDIF packed capture pair into the shared float32 capture FIFO after preflighting FIFO capacity, and converts absolute-time float32 playback frames into the packed S24 USB ring. Missing playback frames are written as silence. These helpers run on the USB/bridge worker, not in the real-time HAL callback. They are now a tested ring-to-ring integration layer, but are not yet called by the live USB process or AudioServerPlugIn lifecycle.
 
 The playback ring has a single serialized writer contract. The regression tests prove sequential overlapping WriteMix calls overwrite the same absolute sample-time positions, and older writes cannot replace newer samples. They do not prove concurrent writers are serialized by every Core Audio host configuration. Confirm the callback concurrency model before enabling multiple simultaneous writers; if necessary, add a nonblocking multi-writer arbitration design rather than a mutex or spin-wait.
 
@@ -154,3 +154,6 @@ The non-DriverKit path remains conditional on proving one of these runtime appro
 2. The already-approved no-match configuration handoff can unmatch the built-in interface services for the active session, after which the engine can open and retain the interfaces. This is more disruptive and remains a fallback experiment, not the preferred path.
 
 If neither runtime approach works reliably, then a pure AudioServerPlugIn plus user-space USB engine may be blocked under the present constraints. We must report that honestly rather than silently introducing a codeless dext or another excluded mechanism.
+
+
+The 27-test suite now also covers `usb_packet_ring_adapter.h`: it validates the per-frame AdaptiveRead completion-to-capture-ring path, partial sample-frame zero-fill, errored-frame timeline preservation, whole-request capacity preflight, and packed playback packet assembly. The remaining live integration is to translate the Swift IOUSBHost completion result into this small C completion descriptor and call the adapter from the serialized USB worker.
