@@ -107,6 +107,5 @@ struct Mbox2USBFrameSchedulerTests {
     }
 
     print("Mbox 2 USB frame scheduler tests passed")
-}
     }
 }
