@@ -2,6 +2,7 @@
 #include "mbox2/transport_clock.h"
 #include "mbox2/pcm_conversion.h"
 #include "mbox2/pcm_ring_bridge.h"
+#include "mbox2/usb_packet_ring_adapter.h"
 
 #include <cassert>
 #include <cstdint>
@@ -37,6 +38,9 @@ int main() {
     Mbox2PackedS24QuadFrame packed_capture{};
     Mbox2CaptureFrame float_capture{};
     Mbox2PackedS24QuadToCaptureFrame(&packed_capture, &float_capture);
+
+    Mbox2AdaptiveReadCaptureCompletion completion{};
+    assert(completion.transfer_status == 0);
 
     Mbox2PlaybackFrame float_playback{};
     float_playback.sample_time = 96000;
