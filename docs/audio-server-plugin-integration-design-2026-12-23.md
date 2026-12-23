@@ -33,7 +33,7 @@ The conversion functions and ring bridge pass the 27-test protocol suite. `pcm_r
 
 ### Line 6 community driver: user-space daemon plus AudioServerPlugIn
 
-The public community project [pbannykh/line6-coreaudio](https://github.com/pbannykh/line6-coreaudio) is a particularly close architecture reference. It is not an official Line 6 product and is not affiliated with Line 6. It targets the vendor-specific POD X3/POD X3 Live interfaces, which use USB device class `0xFF` rather than USB Audio Class. Its macOS implementation demonstrates:
+The public community project [pbannykh/line6-coreaudio](https://github.com/pbannykh/line6-coreaudio) is a particularly close architecture reference. It is not an official Line 6 product and is not affiliated with Line 6. It targets the POD X3/POD X3 Live, whose protocol note identifies the USB device as vendor-specific class `0xFF` rather than USB Audio Class. The repository demonstrates that the macOS class audio driver is not used, although its protocol note is not a complete per-interface descriptor dump; confirm exact interface class/subclass values before treating it as a direct matching comparison. Its macOS implementation demonstrates:
 
 - A user-space daemon using libusb isochronous transfers to read the hardware.
 - A separate CoreAudio `AudioServerPlugIn` bundle loaded by `coreaudiod`.
