@@ -6,6 +6,8 @@ on:
       - "Mbox2Control/Mbox2Control-Bridging-Header.h"
       - "Mbox2Control/Services/Mbox2USBService.swift"
       - "Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift"
+      - "Mbox2Control/Services/Mbox2USBFrameScheduler.swift"
+      - "tests/swift/Mbox2USBFrameSchedulerTests.swift"
       - "Mbox2Control/Models/Mbox2Device.swift"
       - "Mbox2Control/Models/Mbox2AudioStreamTopology.swift"
       - "Mbox2Control/Views/ContentView.swift"
@@ -41,6 +43,7 @@ jobs:
         run: |
           swiftc -frontend -parse Mbox2Control/Services/Mbox2USBService.swift
           swiftc -frontend -parse Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift
+          swiftc -frontend -parse Mbox2Control/Services/Mbox2USBFrameScheduler.swift
           swiftc -frontend -parse Mbox2Control/Models/Mbox2Device.swift
           swiftc -frontend -parse Mbox2Control/Models/Mbox2AudioStreamTopology.swift
           swiftc -frontend -parse Mbox2Control/Views/ContentView.swift
@@ -56,7 +59,15 @@ jobs:
           swiftc -swift-version 5 -typecheck \\
             -framework Foundation \\
             -framework IOUSBHost \\
-            Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift
+            Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift \\
+            Mbox2Control/Services/Mbox2USBFrameScheduler.swift
+      - name: Run original USB frame-scheduler regression tests
+        run: |
+          swiftc -swift-version 5 \\
+            Mbox2Control/Services/Mbox2USBFrameScheduler.swift \\
+            tests/swift/Mbox2USBFrameSchedulerTests.swift \\
+            -o "${RUNNER_TEMP}/mbox2-frame-scheduler-tests"
+          "${RUNNER_TEMP}/mbox2-frame-scheduler-tests"
       - name: Run corrected default-topology regression tests
         run: |
           swiftc -swift-version 5 \
