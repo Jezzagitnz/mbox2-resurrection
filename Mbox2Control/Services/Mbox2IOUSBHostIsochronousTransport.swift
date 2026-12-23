@@ -1,11 +1,13 @@
 import Foundation
 import IOUSBHost
 
-/// A single completed frame from an asynchronous isochronous request.
+/// A single completed transaction from an asynchronous isochronous request.
 struct Mbox2IsochronousFrameResult {
+    let offset: UInt32
     let requestedBytes: UInt32
     let transferredBytes: UInt32
     let status: IOReturn
+    let timeStamp: IOUSBHostTime
 }
 
 /// The copied result of one IOUSBHostPipe isochronous request.
@@ -18,19 +20,25 @@ struct Mbox2IsochronousTransferResult {
 
 /// Thin asynchronous transport wrapper around an already-created IOUSBHostPipe.
 ///
+/// This uses Apple's current transaction-list API. The older
+/// IOUSBHostIsochronousFrame API is intentionally not used because Apple
+/// documents that frame structure as discouraged in favour of
+/// IOUSBHostIsochronousTransaction.
+///
 /// This type deliberately does not discover, open, claim, seize, or reconfigure
 /// USB interfaces. The caller must supply a pipe obtained through an interface
 /// session it already owns by ordinary access. In particular, this class must
 /// not be used to bypass macOS ownership of Mbox 2 interfaces 2, 4, or 5.
 ///
-/// The frame list and NSMutableData are retained until IOUSBHost invokes the
-/// completion handler. Frame metadata is copied in that callback; payload
-/// copying and the client callback are dispatched to a non-real-time queue.
+/// The transaction list and NSMutableData are retained until IOUSBHost invokes
+/// the completion handler. Transaction metadata is copied in that callback;
+/// payload copying and the client callback are dispatched to a non-real-time
+/// queue.
 final class Mbox2IOUSBHostIsochronousTransport {
     private struct PendingRequest {
         let data: NSMutableData
-        let frameList: UnsafeMutablePointer<IOUSBHostIsochronousFrame>
-        let frameCount: Int
+        let transactionList: UnsafeMutablePointer<IOUSBHostIsochronousTransaction>
+        let transactionCount: Int
         let requestID: UInt64
         let completion: (Mbox2IsochronousTransferResult) -> Void
     }
@@ -39,7 +47,7 @@ final class Mbox2IOUSBHostIsochronousTransport {
     private let completionQueue: DispatchQueue
     private let lock = NSLock()
     private var nextRequestID: UInt64 = 1
-    private let maximumFramesPerRequest = 4
+    private let maximumTransactionsPerRequest = 4
     private let maximumBytesPerUSBFrame: UInt32 = 296
     private let packedStereoS24FrameBytes: UInt32 = 6
     private var pending: [UInt64: PendingRequest] = [:]
@@ -75,37 +83,40 @@ final class Mbox2IOUSBHostIsochronousTransport {
 
     /// Enqueues an isochronous transfer on the supplied pipe.
     ///
-    /// `frameByteCounts` describes the contiguous USB frame payload layout.
-    /// For the original AdaptiveRead capture request, callers supply exactly
-    /// two entries, one for each USB frame in the decoded frame list.
+    /// `transactionByteCounts` describes each contiguous USB transaction in
+    /// the shared data buffer. For the original AdaptiveRead capture request,
+    /// callers supply exactly two entries, one for each USB frame.
     ///
     /// `firstFrameNumber` must be supplied by a separate USB frame scheduler;
     /// this layer never guesses a frame number or silently requests "next".
     ///
     /// For IN transfers, pass nil for `outboundPayload`; a zeroed receive
     /// buffer of the required size is allocated. For OUT transfers, provide
-    /// a payload whose length exactly equals the sum of frameByteCounts.
+    /// a payload whose length exactly equals the sum of transactionByteCounts.
     @discardableResult
     func enqueue(
-        frameByteCounts: [UInt32],
+        transactionByteCounts: [UInt32],
         firstFrameNumber: UInt64,
         outboundPayload: Data? = nil,
         completion: @escaping (Mbox2IsochronousTransferResult) -> Void
     ) throws -> UInt64 {
-        guard !frameByteCounts.isEmpty,
-              frameByteCounts.count <= maximumFramesPerRequest,
-              frameByteCounts.allSatisfy({
+        guard !transactionByteCounts.isEmpty,
+              transactionByteCounts.count <= maximumTransactionsPerRequest,
+              transactionByteCounts.allSatisfy({
                   $0 > 0 &&
                   $0 <= maximumBytesPerUSBFrame &&
                   $0 % packedStereoS24FrameBytes == 0
               }) else {
-            throw TransportError.invalidFramePlan
+            throw TransportError.invalidTransactionPlan
         }
         guard firstFrameNumber != 0 else {
             throw TransportError.frameNumberRequired
         }
 
-        let totalBytes64 = frameByteCounts.reduce(UInt64(0)) {
+        let offsets = try Mbox2USBFrameScheduler.transactionOffsets(
+            for: transactionByteCounts
+        )
+        let totalBytes64 = transactionByteCounts.reduce(UInt64(0)) {
             $0 + UInt64($1)
         }
         guard totalBytes64 <= UInt64(Int.max) else {
@@ -126,30 +137,32 @@ final class Mbox2IOUSBHostIsochronousTransport {
             data = receiveBuffer
         }
 
-        let frames = UnsafeMutablePointer<IOUSBHostIsochronousFrame>
-            .allocate(capacity: frameByteCounts.count)
-        frames.initialize(
-            repeating: IOUSBHostIsochronousFrame(),
-            count: frameByteCounts.count
+        let transactions = UnsafeMutablePointer<IOUSBHostIsochronousTransaction>
+            .allocate(capacity: transactionByteCounts.count)
+        transactions.initialize(
+            repeating: IOUSBHostIsochronousTransaction(),
+            count: transactionByteCounts.count
         )
-        for index in frameByteCounts.indices {
-            frames[index].requestCount = frameByteCounts[index]
+        for index in transactionByteCounts.indices {
+            transactions[index].requestCount = transactionByteCounts[index]
+            transactions[index].offset = offsets[index]
+            transactions[index].options = []
         }
 
         let requestID: UInt64
         lock.lock()
         guard nextRequestID != UInt64.max else {
             lock.unlock()
-            frames.deinitialize(count: frameByteCounts.count)
-            frames.deallocate()
+            transactions.deinitialize(count: transactionByteCounts.count)
+            transactions.deallocate()
             throw TransportError.requestIDExhausted
         }
         requestID = nextRequestID
         nextRequestID += 1
         pending[requestID] = PendingRequest(
             data: data,
-            frameList: frames,
-            frameCount: frameByteCounts.count,
+            transactionList: transactions,
+            transactionCount: transactionByteCounts.count,
             requestID: requestID,
             completion: completion
         )
@@ -158,20 +171,23 @@ final class Mbox2IOUSBHostIsochronousTransport {
         do {
             try pipe.enqueueIORequest(
                 with: data,
-                frameList: frames,
-                frameListCount: frameByteCounts.count,
-                firstFrameNumber: firstFrameNumber
-            ) { [self] transferStatus, completedFrames in
+                transactionList: transactions,
+                transactionListCount: transactionByteCounts.count,
+                firstFrameNumber: firstFrameNumber,
+                options: []
+            ) { [self] transferStatus, completedTransactions in
                 complete(
                     requestID: requestID,
                     transferStatus: transferStatus,
-                    completedFrames: completedFrames
+                    completedTransactions: completedTransactions
                 )
             }
         } catch {
             if let abandoned = takePending(requestID) {
-                abandoned.frameList.deinitialize(count: abandoned.frameCount)
-                abandoned.frameList.deallocate()
+                abandoned.transactionList.deinitialize(
+                    count: abandoned.transactionCount
+                )
+                abandoned.transactionList.deallocate()
             }
             throw error
         }
@@ -188,24 +204,26 @@ final class Mbox2IOUSBHostIsochronousTransport {
     private func complete(
         requestID: UInt64,
         transferStatus: IOReturn,
-        completedFrames: UnsafeMutablePointer<IOUSBHostIsochronousFrame>
+        completedTransactions: UnsafeMutablePointer<IOUSBHostIsochronousTransaction>
     ) {
         guard let request = takePending(requestID) else {
             return
         }
 
-        // The frame-list pointer supplied by IOUSBHost is valid for this
-        // completion callback. Copy only scalar metadata before returning.
-        let frameResults = (0..<request.frameCount).map { index in
+        // The transaction-list pointer supplied by IOUSBHost is valid for this
+        // completion callback. Copy scalar metadata before returning.
+        let transactionResults = (0..<request.transactionCount).map { index in
             Mbox2IsochronousFrameResult(
-                requestedBytes: completedFrames[index].requestCount,
-                transferredBytes: completedFrames[index].completeCount,
-                status: completedFrames[index].status
+                offset: completedTransactions[index].offset,
+                requestedBytes: completedTransactions[index].requestCount,
+                transferredBytes: completedTransactions[index].completeCount,
+                status: completedTransactions[index].status,
+                timeStamp: completedTransactions[index].timeStamp
             )
         }
 
-        request.frameList.deinitialize(count: request.frameCount)
-        request.frameList.deallocate()
+        request.transactionList.deinitialize(count: request.transactionCount)
+        request.transactionList.deallocate()
 
         completionQueue.async {
             let payload = Data(
@@ -216,7 +234,7 @@ final class Mbox2IOUSBHostIsochronousTransport {
                 Mbox2IsochronousTransferResult(
                     requestID: request.requestID,
                     transferStatus: transferStatus,
-                    frames: frameResults,
+                    frames: transactionResults,
                     payload: payload
                 )
             )
@@ -224,7 +242,7 @@ final class Mbox2IOUSBHostIsochronousTransport {
     }
 
     private enum TransportError: LocalizedError {
-        case invalidFramePlan
+        case invalidTransactionPlan
         case frameNumberRequired
         case bufferTooLarge
         case payloadLengthMismatch
@@ -233,14 +251,14 @@ final class Mbox2IOUSBHostIsochronousTransport {
 
         var errorDescription: String? {
             switch self {
-            case .invalidFramePlan:
-                return "The isochronous frame plan is empty or invalid."
+            case .invalidTransactionPlan:
+                return "The isochronous transaction plan is empty or invalid."
             case .frameNumberRequired:
                 return "A scheduled first USB frame number is required."
             case .bufferTooLarge:
                 return "The requested isochronous buffer is too large."
             case .payloadLengthMismatch:
-                return "The playback payload length does not match the frame plan."
+                return "The playback payload length does not match the transaction plan."
             case .bufferAllocationFailed:
                 return "Could not allocate the isochronous receive buffer."
             case .requestIDExhausted:
