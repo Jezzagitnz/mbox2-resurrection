@@ -143,3 +143,11 @@ target_include_directories(mbox2_pcm_ring_bridge_tests PRIVATE include)
 set_target_properties(mbox2_pcm_ring_bridge_tests
     PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_pcm_ring_bridge_tests COMMAND mbox2_pcm_ring_bridge_tests)
+
+add_executable(mbox2_usb_packet_ring_adapter_tests
+    tests/usb_packet_ring_adapter_tests.c)
+target_include_directories(mbox2_usb_packet_ring_adapter_tests PRIVATE include)
+set_target_properties(mbox2_usb_packet_ring_adapter_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_usb_packet_ring_adapter_tests
+    COMMAND mbox2_usb_packet_ring_adapter_tests)
