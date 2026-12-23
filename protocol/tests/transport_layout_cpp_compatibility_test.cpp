@@ -1,4 +1,5 @@
 #include "mbox2/transport_layout.h"
+#include "mbox2/transport_clock.h"
 
 #include <cassert>
 #include <cstdint>
@@ -20,5 +21,15 @@ int main() {
 
     assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_OK);
+
+    Mbox2AtomicStoreRelease(&region.generation, 3);
+    assert(Mbox2TransportClockPublish(&region, 3, 96000, 1234567) ==
+           MBOX2_TRANSPORT_CLOCK_OK);
+    Mbox2TransportClockSnapshot snapshot{};
+    assert(Mbox2TransportClockRead(&region, &snapshot) ==
+           MBOX2_TRANSPORT_CLOCK_OK);
+    assert(snapshot.generation == 3);
+    assert(snapshot.sample_time == 96000);
+    assert(snapshot.host_time == 1234567);
     return 0;
 }
