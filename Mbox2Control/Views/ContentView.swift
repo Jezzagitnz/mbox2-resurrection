@@ -548,6 +548,60 @@ struct ContentView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 24, height: 24)
+                        .background(Color.green, in: Circle())
+                    Text("Cooperative ordinary-open request")
+                        .font(.headline)
+                    Spacer()
+                    Text("No seize / no reconfiguration")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.green)
+                }
+                Text("Makes one normal IOUSBHostInterface open attempt on interfaces 2, 4 and 5. IOKit may notify the existing owner that another client is attempting to open the interface. If the owner voluntarily closes, the app observes WasClosed and retries once. This is the least disruptive ownership experiment currently identified; it may briefly interrupt Apple's USB audio service if that service chooses to release an idle interface.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button {
+                    pendingConfirmation = .cooperativeAudioOpen
+                } label: {
+                    Label("Test cooperative ordinary open", systemImage: "hand.raised")
+                }
+                .buttonStyle(.bordered)
+                .disabled(
+                    device.connectionState != .detected ||
+                    device.cooperativeInterfaceOpenInProgress ||
+                    device.audioInterfaceOpenProbeInProgress ||
+                    device.noMatchHandoffInProgress ||
+                    device.normalMatchingRestoreInProgress ||
+                    device.interface6HandshakeInProgress ||
+                    device.linuxBootStatusInProgress ||
+                    device.hostDeviceAccessInProgress ||
+                    device.noMatchHandoffSucceeded
+                )
+                Text(device.cooperativeInterfaceOpenMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(device.cooperativeInterfaceOpenResults) { result in
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: result.succeeded ? "checkmark.circle" : "exclamationmark.triangle")
+                            .foregroundStyle(result.succeeded ? .green : .orange)
+                        Text("Interface \(result.interfaceNumber): \(result.message)")
+                            .font(.caption)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+            .padding(14)
+            .background(Color.green.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("C")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
                         .background(Color.orange, in: Circle())
                     Text("No-match configuration handoff")
                         .font(.headline)
