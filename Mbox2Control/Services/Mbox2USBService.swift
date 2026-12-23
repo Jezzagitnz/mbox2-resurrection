@@ -627,6 +627,7 @@ final class Mbox2USBService {
             var retryOpenSucceeded = false
             var retentionObservationPerformed = false
             var observedAdditionalOpenAttempt = false
+            var observedSeizeAttempt = false
             var message = ""
 
             try withMbox2HostInterface(interfaceNumber: interfaceNumber) { service in
@@ -701,7 +702,8 @@ final class Mbox2USBService {
                     }
                 }
 
-                if observer.didObserveSeizeAttempt {
+                observedSeizeAttempt = observer.didObserveSeizeAttempt
+                if observedSeizeAttempt {
                     message += " A separate client also attempted an open carrying kIOServiceSeize (0x1); this diagnostic used options=0 and did not seize."
                 }
             }
@@ -715,7 +717,7 @@ final class Mbox2USBService {
                 retryOpenSucceeded: retryOpenSucceeded,
                 retentionObservationPerformed: retentionObservationPerformed,
                 observedAdditionalOpenAttempt: observedAdditionalOpenAttempt,
-                observedSeizeAttempt: observer.didObserveSeizeAttempt,
+                observedSeizeAttempt: observedSeizeAttempt,
                 message: message
             )
             results.append(result)
