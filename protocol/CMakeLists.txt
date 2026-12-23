@@ -103,3 +103,10 @@ target_include_directories(mbox2_transport_layout_tests PRIVATE include)
 set_target_properties(mbox2_transport_layout_tests
     PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_transport_layout_tests COMMAND mbox2_transport_layout_tests)
+
+add_executable(mbox2_transport_layout_cpp_compatibility_test
+    tests/transport_layout_cpp_compatibility_test.cpp)
+target_link_libraries(mbox2_transport_layout_cpp_compatibility_test
+    PRIVATE mbox2_protocol)
+add_test(NAME mbox2_transport_layout_cpp_compatibility_test
+    COMMAND mbox2_transport_layout_cpp_compatibility_test)
