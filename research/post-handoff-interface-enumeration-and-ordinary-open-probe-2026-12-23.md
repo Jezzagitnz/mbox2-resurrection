@@ -13,11 +13,11 @@ There are two similarly named API families:
 1. **The user-space IOUSBHost framework used by this app.** Its `IOUSBHostDevice.configureWithValue(_:matchInterfaces:error:)` selects a configuration and controls whether the new interfaces are registered for matching. The user-space `IOUSBHostInterface` object is created from an existing interface service via `initWithIOService`; the user-space `IOUSBHostDevice` class reference does not provide the DriverKit interface-iterator methods.
 2. **USBDriverKit.** Its separate `IOUSBHostDevice` class documents `CreateInterfaceIterator` and `CopyInterface`. Those are DriverKit APIs and must not be mistaken for methods available to this ordinary app process. DriverKit remains excluded from the current implementation plan.
 
-The app already has a separate legacy IOUSBLib route: `IOUSBDeviceInterface`'s `CreateInterfaceIterator` wrapper enumerates interface services, then `USBInterfaceOpen` performs ordinary, non-seizing interface access. This is the route the post-handoff test uses.
+The app has two separate ordinary interface routes: modern `IOUSBHostInterface.initWithIOService` from `IOUSBHostInterface` services, and legacy `IOUSBDeviceInterface`'s `CreateInterfaceIterator` followed by `USBInterfaceOpen`. The post-handoff diagnostic tests both, modern IOUSBHost first because that is the API used by the new asynchronous pipe transport.
 
 ## New diagnostic implementation
 
-After, and only after, this app successfully completes the explicit no-match configuration handoff, Diagnostics now offers **Probe audio interface open/close**.
+After, and only after, this app successfully completes the explicit no-match configuration handoff, Diagnostics now offers **Probe host + legacy interface access**.
 
 The probe:
 
@@ -29,7 +29,7 @@ The probe:
 - Reports interface enumeration, open, and close outcomes separately.
 - Is a separate confirmation-gated operation. It is never run automatically after the no-match handoff.
 
-This makes the no-match experiment more informative: a successful `SET_CONFIGURATION(1, matchInterfaces=false)` followed by an ordinary open of interfaces 2, 4, and 5 would establish a viable route to the next driver layer. If an ordinary open reports exclusive access, the test stops and the project does not escalate to seizure or terminate `usbaudiod`.
+This makes the no-match experiment more informative: a successful `SET_CONFIGURATION(1, matchInterfaces=false)` followed by an ordinary open of interfaces 2, 4, and 5 would establish a viable route to the next driver layer. If either ordinary interface path reports exclusive access or no service, the test stops and the project does not escalate to seizure or terminate `usbaudiod`.
 
 ## What remains unknown
 
