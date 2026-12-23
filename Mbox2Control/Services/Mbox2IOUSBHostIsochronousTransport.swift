@@ -2,7 +2,7 @@ import Foundation
 import IOUSBHost
 
 /// A single completed transaction from an asynchronous isochronous request.
-struct Mbox2IsochronousFrameResult {
+nonisolated struct Mbox2IsochronousFrameResult: Sendable {
     let offset: UInt32
     let requestedBytes: UInt32
     let transferredBytes: UInt32
@@ -11,7 +11,7 @@ struct Mbox2IsochronousFrameResult {
 }
 
 /// The copied result of one IOUSBHostPipe isochronous request.
-struct Mbox2IsochronousTransferResult {
+nonisolated struct Mbox2IsochronousTransferResult: Sendable {
     let requestID: UInt64
     let transferStatus: IOReturn
     let frames: [Mbox2IsochronousFrameResult]
@@ -34,7 +34,7 @@ struct Mbox2IsochronousTransferResult {
 /// the completion handler. Transaction metadata is copied in that callback;
 /// payload copying and the client callback are dispatched to a non-real-time
 /// queue.
-final class Mbox2IOUSBHostIsochronousTransport {
+nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable {
     private struct PendingRequest {
         let data: NSMutableData
         let transactionList: UnsafeMutablePointer<IOUSBHostIsochronousTransaction>
