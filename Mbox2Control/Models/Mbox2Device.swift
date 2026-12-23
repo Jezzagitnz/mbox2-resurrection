@@ -106,6 +106,10 @@ final class Mbox2Device {
     }
 
     func checkUSBConnection() {
+        guard !cooperativeInterfaceOpenInProgress else {
+            usbCheckMessage = "Wait for the cooperative ordinary-open diagnostic to finish."
+            return
+        }
         usbState = .unknown
 
         interface6Pipes = []
@@ -166,7 +170,8 @@ final class Mbox2Device {
 
     // Manual test only: follows the original driver's bounded retry loop.
     func testFirmwareHandshakePolling() {
-        guard !firmwareProbeInProgress else { return }
+        guard !firmwareProbeInProgress,
+              !cooperativeInterfaceOpenInProgress else { return }
 
         firmwareProbeInProgress = true
         firmwareProbeMessage = "Polling the original firmware handshake sequence..."
@@ -226,7 +231,8 @@ final class Mbox2Device {
     // interface-6 handle. It does not open the device object, poll, reset,
     // change configuration, or open audio interfaces 2, 4 or 5.
     func testInterface6FirmwareHandshake() {
-        guard !interface6HandshakeInProgress else { return }
+        guard !interface6HandshakeInProgress,
+              !cooperativeInterfaceOpenInProgress else { return }
         guard usbState == .interfaceInitialised ||
               usbState == .communicating else {
             interface6HandshakeMessage =
@@ -298,7 +304,8 @@ final class Mbox2Device {
     }
 
     func testInterface6LinuxBootStatus() {
-        guard !linuxBootStatusInProgress else { return }
+        guard !linuxBootStatusInProgress,
+              !cooperativeInterfaceOpenInProgress else { return }
         guard usbState == .interfaceInitialised ||
               usbState == .communicating else {
             linuxBootStatusMessage =
