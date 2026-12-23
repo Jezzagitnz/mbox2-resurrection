@@ -1,0 +1,84 @@
+# AudioServerPlugIn integration design notes
+
+Date: 2026-12-23
+
+## Target topology
+
+The intended HAL device is one standard Digidesign Mbox 2 with one four-channel input stream and one two-channel output stream. The USB engine remains an ordinary user-space process. The AudioServerPlugIn is a separate, sandboxed Core Audio process hosted by coreaudiod. The shared transport boundary remains float32; the USB side remains packed signed 24-bit big-endian PCM.
+
+Apple's current sample, **Creating an Audio Server Driver Plug-in**, is a standard-C AudioServerPlugIn sample that publishes a working 2-in/2-out float32 device at 44.1 and 48 kHz. It is a better starting reference for the HAL object model than the DriverKit sample. The Mbox 2 stream topology and transport are project-specific.
+
+References:
+- Apple sample: https://developer.apple.com/documentation/coreaudio/creating-an-audio-server-driver-plug-in
+- Apple driver interface: https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface
+- Apple IO operation callback: https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/doiooperation
+
+## Real-time callback contract
+
+Apple defines `DoIOOperation` as a nonblocking callback. The host supplies the stream object, client ID, operation ID, frame count, and `AudioServerPlugInIOCycleInfo`. The cycle info includes distinct input and output sample-time positions.
+
+The project adapter in `protocol/include/mbox2/hal_audio_bridge.h` is designed for this boundary:
+
+- `ReadInput`: drain the four-channel capture FIFO into the HAL input buffer. Explicitly zero-fill underruns.
+- `WriteMix`: publish the stereo buffer at `mOutputTime.mSampleTime`; do not append in callback arrival order.
+- The bridge does no allocation, locking, mapping, USB I/O, logging, or client-HAL calls.
+
+The playback ring has a single serialized writer contract. The regression tests prove sequential overlapping WriteMix calls overwrite the same absolute sample-time positions, and older writes cannot replace newer samples. They do not prove concurrent writers are serialized by every Core Audio host configuration. Confirm the callback concurrency model before enabling multiple simultaneous writers; if necessary, add a nonblocking multi-writer arbitration design rather than a mutex or spin-wait.
+
+Apple references:
+- `DoIOOperation` is marked nonblocking and receives `AudioServerPlugInIOCycleInfo`: https://developer.apple.com/documentation/coreaudio/audioserverplugindriverinterface/doiooperation
+- `WriteMix` is the required output operation and `ReadInput` is the required input operation: https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.11.sdk/System/Library/Frameworks/CoreAudio.framework/Versions/A/Headers/AudioServerPlugIn.h
+
+## Lifecycle and device timeline
+
+The plug-in should publish one device object, one four-channel input stream, and one two-channel output stream. The initial supported nominal rates are 44.1 and 48 kHz.
+
+- `Initialize`: establish plug-in state and publish known objects; do not open Mbox USB interfaces.
+- `StartIO` / `StopIO`: maintain a client-aware running count and publish a lightweight streaming-request flag. Do not perform lengthy USB startup or wait for the engine from a real-time callback.
+- `WillDoIOOperation`: advertise only the input and output operations actually implemented.
+- `DoIOOperation`: call the prevalidated bridge helpers only.
+- `GetZeroTimeStamp`: provide a coherent sample-time/host-time mapping. The current transport contains a hardware sample counter, but a trustworthy host-time anchor and a coherent snapshot protocol still need to be designed before the HAL clock is implemented.
+- Configuration changes affecting stream structure or IO must go through the host's request/perform configuration-change lifecycle.
+
+The USB engine's hardware clock must ultimately be the authority for the device timeline. A free-running host clock that is not disciplined against Mbox USB sample progress can drift. The current ABI's `hardware_sample_time` is groundwork, not yet a complete zero-timestamp implementation.
+
+## Sandbox and shared-memory ownership
+
+Apple's AudioServerPlugIn documentation is explicit: the plug-in runs in a sandboxed host, must not call the client HAL API, and must declare any Mach services it needs in `AudioServerPlugIn_MachServices` in its bundle Info.plist.
+
+The engine and plug-in therefore have different responsibilities:
+
+1. The ordinary user-space engine owns shared-memory creation, sizing, initialization, and final unlink.
+2. The plug-in only attaches to an already-created, validated region during a non-real-time lifecycle/property call.
+3. The mapping and ring pointers are retained for the duration of IO.
+4. The real-time callback never calls `shm_open`, `ftruncate`, `mmap`, `munmap`, or `shm_unlink`.
+
+Matt Housley's Eleven Rack implementation is direct evidence for this split: `ERAudioRing.h` has the engine create/initialize the POSIX shared-memory object and the plug-in attach to it. It uses mode 0666 because the engine and `_coreaudiod` run under different user IDs. That permission choice must not be copied without review: it grants local users broader access than a private same-user mapping.
+
+A further sandbox research note reports that `shm_open(O_CREAT)` may be denied from the plug-in process, reinforcing engine-owned creation and plug-in-only attachment. This must be verified against the target macOS version and actual host sandbox; it is not yet treated as a universal guarantee.
+
+Potential handoff to investigate before production implementation:
+- Engine creates a per-session, unpredictable shared-memory name and initializes the validated ABI.
+- The app obtains the name from the engine and supplies it to a custom device property through the ordinary client HAL API.
+- The plug-in opens/maps only that existing name outside the real-time callback, validates ABI/version/size/offsets, and acknowledges attachment.
+- Engine starts publishing only after the plug-in attachment is confirmed; on teardown the plug-in detaches before the engine unlinks.
+
+This is a design candidate, not yet implemented. The cross-process tests currently prove same-user POSIX shared-memory attachment; they do not prove access from the sandboxed `_coreaudiod` account or validate the custom-property handoff.
+
+References:
+- Apple QA1811, sandbox and Mach-service declaration: https://developer.apple.com/library/archive/qa/qa1811/_index.html
+- Matt Housley engine/plug-in shared ring: https://github.com/Matt-Housley/eleven-rack-driver/blob/719fe18ea88857a1ef06f63190d6d9d762ae6f62/ElevenRackBridge/ERAudioRing.h
+- Matt Housley HAL plugin: https://github.com/Matt-Housley/eleven-rack-driver/blob/719fe18ea88857a1ef06f63190d6d9d762ae6f62/ElevenRackAudioPlugin/ElevenRackAudioPlugin.cpp
+- Sandbox observation to validate: https://opencode.terrychan.org/mauriciomorkun/AudioRouterNow/blob/main/DOKUMENTATION.md
+
+## What remains before a real device can be called orange
+
+- Implement the actual CFPlugIn factory and `AudioServerPlugInDriverInterface` vtable.
+- Publish the device and stream objects with correct channel counts, formats, rates, UIDs, and properties.
+- Implement client-aware StartIO/StopIO and safe host notifications.
+- Implement a stable hardware-disciplined zero timestamp and seed/discontinuity behavior.
+- Implement the custom shared-memory name/attachment handshake and cross-UID access validation.
+- Wire the tested bridge to the real IO callbacks.
+- Add a macOS SDK compile target and callback-level tests before any installation attempt.
+
+Until these pieces exist, the AudioServerPlugIn itself remains unimplemented. The HAL bridge and shared-memory transport foundation are now separately tested building blocks.
