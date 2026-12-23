@@ -376,7 +376,11 @@ final class Mbox2Device {
     }
 
     func testIOUSBHostDeviceAccess() {
-        guard !hostDeviceAccessInProgress else { return }
+        guard !hostDeviceAccessInProgress,
+              !cooperativeInterfaceOpenInProgress,
+              !noMatchHandoffInProgress,
+              !normalMatchingRestoreInProgress,
+              !audioInterfaceOpenProbeInProgress else { return }
         guard connectionState == .detected else {
             hostDeviceAccessMessage =
                 "Run the read-only Check Device Presence step first."
@@ -466,7 +470,8 @@ final class Mbox2Device {
     func testNoMatchConfigurationHandoff() {
         guard !noMatchHandoffInProgress,
               !normalMatchingRestoreInProgress,
-              !audioInterfaceOpenProbeInProgress else { return }
+              !audioInterfaceOpenProbeInProgress,
+              !cooperativeInterfaceOpenInProgress else { return }
 
         noMatchHandoffInProgress = true
         noMatchHandoffSucceeded = false
@@ -584,6 +589,7 @@ final class Mbox2Device {
     func testPostHandoffAudioInterfaceOpenClose() {
         guard noMatchHandoffSucceeded,
               !audioInterfaceOpenProbeInProgress,
+              !cooperativeInterfaceOpenInProgress,
               !noMatchHandoffInProgress,
               !normalMatchingRestoreInProgress else {
             audioInterfaceOpenProbeMessage =
@@ -632,7 +638,8 @@ final class Mbox2Device {
     func restoreNormalInterfaceMatching() {
         guard !normalMatchingRestoreInProgress,
               !noMatchHandoffInProgress,
-              !audioInterfaceOpenProbeInProgress else { return }
+              !audioInterfaceOpenProbeInProgress,
+              !cooperativeInterfaceOpenInProgress else { return }
 
         normalMatchingRestoreInProgress = true
         normalMatchingRestoreMessage =
