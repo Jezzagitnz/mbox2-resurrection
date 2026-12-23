@@ -8,6 +8,7 @@
 typedef struct ClockStressContext {
     Mbox2TransportRegion region;
     atomic_bool start;
+    atomic_bool reader_ready;
     atomic_bool done;
     atomic_bool failed;
     atomic_uint valid_reads;
@@ -33,6 +34,19 @@ static void* publish_clock(void* opaque) {
 
 static void* read_clock(void* opaque) {
     ClockStressContext* context = (ClockStressContext*)opaque;
+
+    Mbox2TransportClockSnapshot initial_snapshot = {0};
+    if (Mbox2TransportClockRead(&context->region, &initial_snapshot) !=
+            MBOX2_TRANSPORT_CLOCK_OK ||
+        initial_snapshot.generation != 3 ||
+        initial_snapshot.sample_time != 0 ||
+        initial_snapshot.host_time != ~UINT64_C(0)) {
+        atomic_store_explicit(&context->failed, true, memory_order_release);
+    } else {
+        atomic_fetch_add_explicit(&context->valid_reads, 1, memory_order_relaxed);
+    }
+    atomic_store_explicit(&context->reader_ready, true, memory_order_release);
+
     while (!atomic_load_explicit(&context->start, memory_order_acquire)) {
     }
 
@@ -61,6 +75,7 @@ int main(void) {
     ClockStressContext context = {0};
     Mbox2AtomicStoreRelease(&context.region.generation, 3);
     atomic_init(&context.start, false);
+    atomic_init(&context.reader_ready, false);
     atomic_init(&context.done, false);
     atomic_init(&context.failed, false);
     atomic_init(&context.valid_reads, 0);
@@ -73,6 +88,8 @@ int main(void) {
     assert(pthread_create(&reader, NULL, read_clock, &context) == 0);
     assert(pthread_create(&writer, NULL, publish_clock, &context) == 0);
 
+    while (!atomic_load_explicit(&context.reader_ready, memory_order_acquire)) {
+    }
     atomic_store_explicit(&context.start, true, memory_order_release);
 
     assert(pthread_join(writer, NULL) == 0);
