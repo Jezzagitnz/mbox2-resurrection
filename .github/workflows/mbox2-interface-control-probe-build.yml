@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile IOUSBLib bridge against the macOS SDK
         run: |
-          clang -fsyntax-only -Wall -Wextra -Werror \
+          clang -fsyntax-only -fobjc-arc -Wall -Wextra -Werror \
             Mbox2Control/Mbox2USBPluginBridge.m
       - name: Parse Swift service and device model sources
         run: |
