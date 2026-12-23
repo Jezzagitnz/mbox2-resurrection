@@ -122,3 +122,12 @@ target_include_directories(mbox2_transport_clock_tests PRIVATE include)
 set_target_properties(mbox2_transport_clock_tests
     PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_transport_clock_tests COMMAND mbox2_transport_clock_tests)
+
+add_executable(mbox2_transport_clock_concurrency_tests
+    tests/transport_clock_concurrency_tests.c)
+target_include_directories(mbox2_transport_clock_concurrency_tests PRIVATE include)
+target_link_libraries(mbox2_transport_clock_concurrency_tests PRIVATE Threads::Threads)
+set_target_properties(mbox2_transport_clock_concurrency_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_clock_concurrency_tests
+    COMMAND mbox2_transport_clock_concurrency_tests)
