@@ -1,0 +1,74 @@
+import Foundation
+
+private func expect(_ condition: Bool, _ message: String) {
+    if !condition {
+        fatalError(message)
+    }
+}
+
+do {
+    expect(
+        try Mbox2USBFrameScheduler.coordinatedStart(
+            currentFrame: 100,
+            alignToFourFrameBoundary: false
+        ) == 102,
+        "Unaligned start must be current frame + 2"
+    )
+    expect(
+        try Mbox2USBFrameScheduler.coordinatedStart(
+            currentFrame: 100,
+            alignToFourFrameBoundary: true
+        ) == 104,
+        "Asynchronous start must round 102 up to the next four-frame boundary"
+    )
+    expect(
+        try Mbox2USBFrameScheduler.coordinatedStart(
+            currentFrame: 102,
+            alignToFourFrameBoundary: true
+        ) == 104,
+        "Already aligned target must remain unchanged"
+    )
+    expect(
+        try Mbox2USBFrameScheduler.coordinatedStart(
+            currentFrame: 103,
+            alignToFourFrameBoundary: true
+        ) == 108,
+        "Target 105 must round up to 108"
+    )
+    expect(
+        try Mbox2USBFrameScheduler.nextListStart(
+            previousStart: 104,
+            frameCount: 2
+        ) == 106,
+        "AdaptiveRead two-frame lists must advance by two"
+    )
+    expect(
+        try Mbox2USBFrameScheduler.nextListStart(
+            previousStart: 104,
+            frameCount: 4
+        ) == 108,
+        "AsyncWrite four-frame lists must advance by four"
+    )
+
+    do {
+        _ = try Mbox2USBFrameScheduler.coordinatedStart(
+            currentFrame: UInt64.max - 1,
+            alignToFourFrameBoundary: false
+        )
+        fatalError("Expected start-frame overflow to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.frameNumberOverflow {
+        // Expected.
+    }
+
+    do {
+        _ = try Mbox2USBFrameScheduler.nextListStart(
+            previousStart: 100,
+            frameCount: 0
+        )
+        fatalError("Expected an empty frame list to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidFrameListLength {
+        // Expected.
+    }
+
+    print("Mbox 2 USB frame scheduler tests passed")
+}
