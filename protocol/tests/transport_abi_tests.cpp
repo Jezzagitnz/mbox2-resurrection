@@ -26,8 +26,8 @@ int main() {
         region.capture_capacity_frames * sizeof(Mbox2CaptureFrame);
 
     assert(region.magic == UINT32_C(0x3242584D));
-    assert(region.abi_version == 1);
-    assert(region.header_bytes == 104);
+    assert(region.abi_version == 2);
+    assert(region.header_bytes == 128);
     assert(region.active_capture_channels <= MBOX2_TRANSPORT_MAX_CAPTURE_CHANNELS);
     assert(region.active_playback_channels <= MBOX2_TRANSPORT_MAX_PLAYBACK_CHANNELS);
     assert(region.capture_ring_offset >= region.header_bytes);
