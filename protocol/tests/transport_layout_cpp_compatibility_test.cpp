@@ -1,5 +1,7 @@
 #include "mbox2/transport_layout.h"
 #include "mbox2/transport_clock.h"
+#include "mbox2/pcm_conversion.h"
+#include "mbox2/pcm_ring_bridge.h"
 
 #include <cassert>
 #include <cstdint>
@@ -31,5 +33,16 @@ int main() {
     assert(snapshot.generation == 3);
     assert(snapshot.sample_time == 96000);
     assert(snapshot.host_time == 1234567);
+
+    Mbox2PackedS24QuadFrame packed_capture{};
+    Mbox2CaptureFrame float_capture{};
+    Mbox2PackedS24QuadToCaptureFrame(&packed_capture, &float_capture);
+
+    Mbox2PlaybackFrame float_playback{};
+    float_playback.sample_time = 96000;
+    Mbox2PackedPlaybackFrame packed_playback{};
+    assert(Mbox2PlaybackFrameToPackedS24Stereo(
+        &float_playback, &packed_playback));
+    assert(packed_playback.sample_time == 96000);
     return 0;
 }
