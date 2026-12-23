@@ -75,6 +75,12 @@ final class Mbox2IOUSBHostInterfaceSession {
     }
 }
 
+nonisolated struct Mbox2USBControllerClockSample: Sendable {
+    let microframeNumber: UInt64
+    let frameNumber: UInt64
+    let hostTime: IOUSBHostTime
+}
+
 /// A single completed transaction from an asynchronous isochronous request.
 nonisolated struct Mbox2IsochronousFrameResult: Sendable {
     let offset: UInt32
@@ -138,11 +144,27 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         self.completionQueue = completionQueue
     }
 
-    /// Reads the USB controller frame counter from the associated IOUSBHostObject
-    /// (normally the already-open interface or device object). IOUSBHostPipe does
-    /// not expose this host timing query itself.
-    func currentControllerFrameNumber() -> UInt64 {
-        frameClock.frameNumber(withTime: nil)
+    /// Reads the controller's microframe counter and converts it to the
+    /// USB frame number expected by IOUSBHostPipe's firstFrameNumber parameter.
+    /// USB has eight 125-us microframes per 1-ms frame. Apple documents
+    /// currentMicroframeWithTime:error: as the current controller microframe;
+    /// frameNumberWithTime: (where available) is the same count with the
+    /// microframe portion omitted.
+    func currentControllerClockSample() throws -> Mbox2USBControllerClockSample {
+        var hostTime: IOUSBHostTime = 0
+        let microframe = try frameClock.currentMicroframe(withTime: &hostTime)
+        guard microframe != 0 else {
+            throw TransportError.frameClockUnavailable
+        }
+        return Mbox2USBControllerClockSample(
+            microframeNumber: microframe,
+            frameNumber: microframe / 8,
+            hostTime: hostTime
+        )
+    }
+
+    func currentControllerFrameNumber() throws -> UInt64 {
+        try currentControllerClockSample().frameNumber
     }
 
     /// Calculates the original driver's coordinated stream start target.
@@ -151,8 +173,9 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     func coordinatedStartFrameNumber(
         alignToFourFrameBoundary: Bool
     ) throws -> UInt64 {
-        try Mbox2USBFrameScheduler.coordinatedStart(
-            currentFrame: currentControllerFrameNumber(),
+        let currentFrame = try currentControllerFrameNumber()
+        return try Mbox2USBFrameScheduler.coordinatedStart(
+            currentFrame: currentFrame,
             alignToFourFrameBoundary: alignToFourFrameBoundary
         )
     }
@@ -315,6 +338,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     private enum TransportError: LocalizedError {
         case invalidTransactionPlan
         case frameNumberRequired
+        case frameClockUnavailable
         case bufferTooLarge
         case payloadLengthMismatch
         case bufferAllocationFailed
