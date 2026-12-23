@@ -66,11 +66,20 @@ struct Mbox2AudioInterfaceResult: Identifiable {
 
 struct Mbox2AudioInterfaceProbeResult: Identifiable {
     let interfaceNumber: UInt16
-    let openSucceeded: Bool
-    let closeSucceeded: Bool
+    let hostInterfaceOpenSucceeded: Bool
+    let hostInterfaceDestroySucceeded: Bool
+    let legacyInterfaceOpenSucceeded: Bool
+    let legacyInterfaceCloseSucceeded: Bool
     let message: String
 
     var id: UInt16 { interfaceNumber }
+
+    var succeeded: Bool {
+        hostInterfaceOpenSucceeded &&
+        hostInterfaceDestroySucceeded &&
+        legacyInterfaceOpenSucceeded &&
+        legacyInterfaceCloseSucceeded
+    }
 }
 
 struct Mbox2ConfigurationTransitionResult {
@@ -395,71 +404,98 @@ final class Mbox2USBService {
 
         var results: [Mbox2AudioInterfaceProbeResult] = []
 
-        try withMbox2Device { deviceService in
-            // Test in the known interface order. Stop at the first missing,
-            // busy, or failed interface rather than probing around a failure.
-            for interfaceNumber in audioInterfaceNumbers {
-                var result: Mbox2AudioInterfaceProbeResult?
+        // Test each interface in order. The modern IOUSBHostInterface object
+        // is the required foundation for the new pipe transport, so test it
+        // first. Then independently test the legacy IOUSBLib open/close path.
+        for interfaceNumber in audioInterfaceNumbers {
+            var hostOpenSucceeded = false
+            var hostDestroySucceeded = false
+            var legacyOpenSucceeded = false
+            var legacyCloseSucceeded = false
+            var messages: [String] = []
 
-                try withInterfaceIterator(on: deviceService) { interfaceService in
-                    guard numberProperty(
-                        "bInterfaceNumber",
-                        from: interfaceService
-                    ) == interfaceNumber else {
-                        return false
-                    }
+            do {
+                try withMbox2HostInterface(interfaceNumber: interfaceNumber) { service in
+                    let hostInterface = try IOUSBHostInterface(
+                        __ioService: service,
+                        options: IOUSBHostObjectInitOptions(rawValue: 0),
+                        queue: nil,
+                        interestHandler: nil
+                    )
+                    hostOpenSucceeded = true
+                    hostInterface.destroy()
+                    hostDestroySucceeded = true
+                }
+                messages.append("Modern IOUSBHostInterface open/destroy succeeded.")
+            } catch {
+                messages.append("Modern IOUSBHostInterface access failed: \(error.localizedDescription)")
+            }
 
-                    do {
+            guard hostOpenSucceeded && hostDestroySucceeded else {
+                results.append(
+                    Mbox2AudioInterfaceProbeResult(
+                        interfaceNumber: interfaceNumber,
+                        hostInterfaceOpenSucceeded: hostOpenSucceeded,
+                        hostInterfaceDestroySucceeded: hostDestroySucceeded,
+                        legacyInterfaceOpenSucceeded: false,
+                        legacyInterfaceCloseSucceeded: false,
+                        message: messages.joined(separator: " ")
+                    )
+                )
+                break
+            }
+
+            do {
+                try withMbox2Device { deviceService in
+                    try withInterfaceIterator(on: deviceService) { interfaceService in
+                        guard numberProperty(
+                            "bInterfaceNumber",
+                            from: interfaceService
+                        ) == interfaceNumber else {
+                            return false
+                        }
+
                         let rawInterface = try createAndOpenInterface(
                             interfaceService,
                             interfaceNumber: interfaceNumber
                         )
+                        legacyOpenSucceeded = true
                         let closeStatus = Mbox2CloseUSBInterface(rawInterface)
                         _ = Mbox2ReleaseUSBInterface(rawInterface)
 
                         if closeStatus == kIOReturnSuccess {
-                            result = Mbox2AudioInterfaceProbeResult(
-                                interfaceNumber: interfaceNumber,
-                                openSucceeded: true,
-                                closeSucceeded: true,
-                                message: "Ordinary open succeeded and the interface was immediately closed. No endpoint transfer was submitted."
-                            )
+                            legacyCloseSucceeded = true
                         } else {
-                            result = Mbox2AudioInterfaceProbeResult(
-                                interfaceNumber: interfaceNumber,
-                                openSucceeded: true,
-                                closeSucceeded: false,
-                                message: "Ordinary open succeeded, but immediate close failed: \(systemError(closeStatus, description: "USBInterfaceClose failed.").localizedDescription)"
+                            throw systemError(
+                                closeStatus,
+                                description: "Ordinary IOUSBLib close failed for interface \(interfaceNumber)."
                             )
                         }
-                    } catch {
-                        result = Mbox2AudioInterfaceProbeResult(
-                            interfaceNumber: interfaceNumber,
-                            openSucceeded: false,
-                            closeSucceeded: false,
-                            message: error.localizedDescription
-                        )
+                        return true
                     }
-
-                    return true
                 }
-
-                guard let result else {
-                    results.append(
-                        Mbox2AudioInterfaceProbeResult(
-                            interfaceNumber: interfaceNumber,
-                            openSucceeded: false,
-                            closeSucceeded: false,
-                            message: "No interface service was available to open."
-                        )
-                    )
-                    break
+                if !legacyOpenSucceeded {
+                    messages.append("No legacy IOUSBLib interface service was available.")
+                } else {
+                    messages.append("Legacy IOUSBLib ordinary open/close succeeded.")
                 }
+            } catch {
+                messages.append("Legacy IOUSBLib access failed: \(error.localizedDescription)")
+            }
 
-                results.append(result)
-                guard result.openSucceeded && result.closeSucceeded else {
-                    break
-                }
+            results.append(
+                Mbox2AudioInterfaceProbeResult(
+                    interfaceNumber: interfaceNumber,
+                    hostInterfaceOpenSucceeded: hostOpenSucceeded,
+                    hostInterfaceDestroySucceeded: hostDestroySucceeded,
+                    legacyInterfaceOpenSucceeded: legacyOpenSucceeded,
+                    legacyInterfaceCloseSucceeded: legacyCloseSucceeded,
+                    message: messages.joined(separator: " ")
+                )
+            )
+
+            guard legacyOpenSucceeded && legacyCloseSucceeded else {
+                break
             }
         }
 
