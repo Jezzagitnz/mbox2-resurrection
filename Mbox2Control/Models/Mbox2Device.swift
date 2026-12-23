@@ -554,7 +554,7 @@ final class Mbox2Device {
                     self.audioInterfaceOpenProbeResults = values
                     let summary = values.map { value in
                         "Interface \(value.interfaceNumber): " +
-                        (value.openSucceeded && value.closeSucceeded ? "OPEN/CLOSE OK" : value.openSucceeded ? "CLOSE FAILED" : "NOT OPENED") +
+                        (value.succeeded ? "HOST + LEGACY ACCESS OK" : "ACCESS INCOMPLETE") +
                         " — \(value.message)"
                     }.joined(separator: "  ")
                     self.audioInterfaceOpenProbeMessage = summary
