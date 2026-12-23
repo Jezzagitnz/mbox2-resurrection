@@ -620,10 +620,8 @@ final class Mbox2USBService {
                     initialOpenSucceeded = true
                     observedAttemptingOpen =
                         observer.waitForAttemptingOpen(timeout: 0.1)
-                    if observedAttemptingOpen {
-                        observedWasClosed =
-                            observer.waitForWasClosed(timeout: 0.1)
-                    }
+                    observedWasClosed =
+                        observer.waitForWasClosed(timeout: 0.1)
                     hostInterface.destroy()
                     message = observedWasClosed
                         ? "Ordinary open succeeded after a WasClosed notification."
@@ -632,10 +630,8 @@ final class Mbox2USBService {
                     observedAttemptingOpen =
                         observer.waitForAttemptingOpen(timeout: 0.5)
 
-                    if observedAttemptingOpen {
-                        observedWasClosed =
-                            observer.waitForWasClosed(timeout: 1.0)
-                    }
+                    observedWasClosed =
+                        observer.waitForWasClosed(timeout: 1.0)
 
                     if observedWasClosed {
                         retryAttempted = true
