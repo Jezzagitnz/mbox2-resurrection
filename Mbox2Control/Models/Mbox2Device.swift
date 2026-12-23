@@ -570,7 +570,8 @@ final class Mbox2Device {
     // confirmation; this is never called automatically after the no-match test.
     func restoreNormalInterfaceMatching() {
         guard !normalMatchingRestoreInProgress,
-              !noMatchHandoffInProgress else { return }
+              !noMatchHandoffInProgress,
+              !audioInterfaceOpenProbeInProgress else { return }
 
         normalMatchingRestoreInProgress = true
         normalMatchingRestoreMessage =
