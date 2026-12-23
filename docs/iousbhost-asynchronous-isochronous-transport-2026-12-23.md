@@ -6,13 +6,13 @@
 
 The wrapper:
 
-- Accepts an already-created `IOUSBHostPipe`; it does not discover, create, open, or seize an interface.
+- Accepts an already-created `IOUSBHostPipe` plus its associated `IOUSBHostObject` frame-clock source (normally the already-open interface or device object); it does not discover, create, open, or seize an interface.
 - Accepts an explicit per-frame byte-count list and a caller-supplied first USB frame number.
-- Reads the USB controller frame counter from the already-open pipe using the IOUSBHost object frame-clock API.
+- Reads the USB controller frame counter from the associated `IOUSBHostObject` using `frameNumberWithTime:`. The pipe itself does not expose this method; the first implementation incorrectly tried to call it on `IOUSBHostPipe` and was corrected after the macOS CI compiler caught it.
 - Reproduces the original driver's coordinated start target: current frame + 2, rounded upward to a four-frame boundary for the asynchronous path.
 - Advances subsequent AdaptiveRead lists by two frames and AsyncWrite lists by four frames. These scheduling calculations are separately unit-tested.
 - Requires an explicit non-zero frame number rather than relying on the XHCI-only "next available frame" behavior.
-- Retains the mutable transfer buffer and frame-list allocation until the asynchronous completion callback arrives.
+- Retains the mutable transfer buffer and transaction-list allocation until the asynchronous completion callback arrives.
 - Copies per-frame requested length, completed length, and status before returning from the IOUSBHost callback.
 - Dispatches payload copying and the client completion callback to a non-real-time serial queue.
 - Rejects malformed plans, mismatched playback payload sizes, oversized buffers, and exhausted request identifiers.
