@@ -20,6 +20,6 @@ These fences are important on weakly ordered CPUs such as Apple Silicon. A relea
 
 A concurrent pthread stress test now checks that 500,000 publications preserve a deliberately correlated sample-time/host-time pair. It supplements the deterministic generation, BUSY, and sequence-exhaustion tests.
 
-The protocol-core workflow passed all 23 tests, including the C clock tests, C++ compatibility test, cross-process shared-memory test, and HAL bridge tests.
+The latest protocol-core workflow passed all 24 CTest cases, including the new concurrent clock stress test: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51274084904. This validates the C clock tests, C++ compatibility test, cross-process shared-memory test, HAL bridge tests, and 500,000-update concurrent clock snapshot test.
 
 The USB engine still needs to populate the tuple from a trustworthy controller-frame/host-time anchor. This is clock-snapshot groundwork, not a working HAL zero timestamp.
