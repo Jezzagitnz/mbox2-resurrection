@@ -27,11 +27,11 @@ static void test_capture_completion(void) {
              .expected_sample_frames = 2, .status = 0}
         }
     };
-    uint32_t silenced = 0;
+    uint32_t zeroFilled = 0;
     assert(Mbox2AdaptiveReadCompletionPushCaptureRing(
         &pair, &ring4, slots4, &completion, payload, sizeof(payload),
-        7, &silenced) == MBOX2_USB_RING_ADAPTER_PARTIAL);
-    assert(silenced == 1);
+        7, &zeroFilled) == MBOX2_USB_RING_ADAPTER_PARTIAL);
+    assert(zeroFilled == 1);
     assert(ring4.write_frame == 4);
 
     Mbox2PackedS24StereoFrame popped[4] = {0};
@@ -65,19 +65,21 @@ static void test_capture_completion(void) {
     Mbox2AdaptiveReadCaptureCompletion errored = {
         .generation = 7,
         .transfer_status = 0,
-        .payload_bytes = 12,
+        .payload_bytes = 18,
         .frames = {
-            {.offset = 0, .requested_bytes = 6, .transferred_bytes = 6,
-             .expected_sample_frames = 1, .status = 0},
-            {.offset = 6, .requested_bytes = 6, .transferred_bytes = 6,
+            {.offset = 0, .requested_bytes = 12, .transferred_bytes = 7,
+             .expected_sample_frames = 2, .status = 0},
+            {.offset = 12, .requested_bytes = 6, .transferred_bytes = 6,
              .expected_sample_frames = 1, .status = 0xE00002BC}
         }
     };
     assert(Mbox2AdaptiveReadCompletionPushCaptureRing(
-        &pair, &ring4, slots4, &errored, payload, 12, 7, &silenced) ==
+        &pair, &ring4, slots4, &errored, payload, 18, 7, &zeroFilled) ==
         MBOX2_USB_RING_ADAPTER_PARTIAL);
-    assert(silenced == 1);
-    assert(slots4[5].bytes[0] == 0 && slots4[5].bytes[5] == 0);
+    assert(zeroFilled == 2);
+    assert(slots4[5].bytes[0] == 0x20 && slots4[5].bytes[1] == 0 &&
+           slots4[5].bytes[5] == 0);
+    assert(slots4[6].bytes[0] == 0 && slots4[6].bytes[5] == 0);
 
     // Capacity preflight rejects the entire request, not half of it.
     Mbox2PackedCapturePairState full_pair;
@@ -88,7 +90,7 @@ static void test_capture_completion(void) {
     full.generation = 9;
     assert(Mbox2AdaptiveReadCompletionPushCaptureRing(
         &full_pair, &full4, full_slots4, &full, payload, sizeof(payload),
-        9, &silenced) == MBOX2_USB_RING_ADAPTER_CAPTURE_FULL);
+        9, &zeroFilled) == MBOX2_USB_RING_ADAPTER_CAPTURE_FULL);
     assert(full4.write_frame == 0);
 }
 
