@@ -97,3 +97,9 @@ set_target_properties(mbox2_transport_shared_memory_process_test
     PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_transport_shared_memory_process_test
     COMMAND mbox2_transport_shared_memory_process_test)
+
+add_executable(mbox2_transport_layout_tests tests/transport_layout_tests.c)
+target_include_directories(mbox2_transport_layout_tests PRIVATE include)
+set_target_properties(mbox2_transport_layout_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_layout_tests COMMAND mbox2_transport_layout_tests)
