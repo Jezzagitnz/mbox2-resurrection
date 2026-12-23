@@ -156,3 +156,25 @@ No such hardware procedure is recommended or authorised. Before any future firmw
 5. Map the codec and transceiver control connections only after the main macOS driver investigation has exhausted its lower-risk options.
 
 No firmware write, EEPROM access, hardware reset or device state change is authorised or proposed by this note.
+
+
+## 9. Additional fallback: vendor-specific audio interface descriptors
+
+A new community reference changes the fallback options. The independent [Line 6 user-space CoreAudio driver](https://github.com/pbannykh/line6-coreaudio) demonstrates a Rust/libusb daemon feeding a C AudioServerPlugIn through POSIX shared memory, with no kernel extension or DriverKit extension. Its POD X3 devices identify as vendor-specific USB class `0xFF`, rather than USB Audio Class. The macOS libusb backend claims interfaces through ordinary `USBInterfaceOpen()`, not `USBInterfaceOpenSeize()` (source: https://github.com/libusb/libusb/blob/c7be61aac7ffab55b036bc93e2c27ea52a224d9e/libusb/os/darwin_usb.c).
+
+The Mbox 2 currently presents Audio Control interface 1 and Audio Streaming interfaces 2–5 as class `0x01`; modern macOS attaches `usbaudiod` to those interfaces. Interface 6 is already vendor-specific. This raises a potentially simpler custom-firmware option than rewriting the entire audio function as UAC1:
+
+- Preserve the existing Mbox 2 VID/PID, interface numbers, endpoints, alternate settings, vendor controls and packed S24BE audio protocol.
+- Reclassify interfaces 1–5 as vendor-specific (`0xFF`) at the interface-descriptor level, with a coherent descriptor tree.
+- Let a user-space daemon own the audio interfaces through ordinary USB opens and implement the already-reconstructed Mbox 2 transport.
+- Use a separate AudioServerPlugIn plus the existing shared-memory/float32 architecture to publish four input channels and two output channels.
+
+If macOS matches the class driver by interface class as expected, this could stop `usbaudiod` from binding and avoid the codeless dext needed only to inhibit Apple's built-in USB audio class driver. It would also let our engine consume the original big-endian S24 data directly, rather than requiring Apple's historical generic little-endian PCM path to accept it.
+
+This is a **hypothesis** only. We must still determine whether modern `usbaudiod` has VID/PID or other matching rules that would bind despite a vendor-specific interface class, whether the class-specific descriptor records can remain or must be replaced, and whether the TUSB3200C firmware generates descriptors from modifiable EEPROM/application data. The full-size board's verified EEPROM backup, restore and boot-ROM recovery path are still prerequisites; no firmware write is proposed.
+
+The Line 6 project is input-only and sends silence on OUT because its POD X3 hardware specifically requires that to clock capture. Neither detail should be copied: the Mbox 2 requires 4-in/2-out and has its own AsyncWrite playback/feedback design. The Line 6 plug-in's free-running host clock also drifts; our ABI v2 hardware sample-time/host-time mapping remains preferable.
+
+This alternative remains a small fallback feasibility investigation. The primary plan remains ordinary ownership diagnostics on the current firmware, followed by the separately approved no-match handoff if needed. No firmware or EEPROM operation is authorised by this note.
+
+Reference note: `research/line6-coreaudio-reference-2026-12-24.md`.
