@@ -2,7 +2,7 @@
 
 ## Implemented
 
-`Mbox2IOUSBHostIsochronousTransport.swift` adds a narrow wrapper around Apple's documented `IOUSBHostPipe.enqueueIORequest(with:frameList:frameListCount:firstFrameNumber:completionHandler:)` API.
+`Mbox2IOUSBHostIsochronousTransport.swift` adds a narrow wrapper around Apple's current `IOUSBHostPipe.enqueueIORequest(with:transactionList:transactionListCount:firstFrameNumber:options:completionHandler:)` API.
 
 The wrapper:
 
@@ -34,7 +34,7 @@ Those operations belong to separate lifecycle and scheduling layers. The next in
 
 ## Apple API basis
 
-Apple documents IOUSBHost as a user-space framework for custom and non-class-compliant USB devices. `IOUSBHostPipe` supports asynchronous isochronous requests with a retained mutable data buffer, a frame-list pointer, a frame count, a first frame number, and a completion handler. Each completed frame reports its own status and actual byte count.
+Apple documents IOUSBHost as a user-space framework for custom and non-class-compliant USB devices. `IOUSBHostPipe` supports asynchronous isochronous requests with a retained mutable data buffer, a transaction-list pointer, a transaction count, a first frame number, transfer options, and a completion handler. Each completed frame reports its own status and actual byte count.
 
 References:
 
