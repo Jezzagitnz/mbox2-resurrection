@@ -1,8 +1,15 @@
 import Foundation
 
-private func expect(_ condition: Bool, _ message: String) {
-    if !condition() {
-        fatalError(message)
+private func expect(
+    _ condition: @autoclosure () throws -> Bool,
+    _ message: String
+) {
+    do {
+        if try !condition() {
+            fatalError(message)
+        }
+    } catch {
+        fatalError("\(message): \(error)")
     }
 }
 
@@ -67,6 +74,32 @@ do {
         )
         fatalError("Expected an empty frame list to be rejected")
     } catch Mbox2USBFrameScheduler.ScheduleError.invalidFrameListLength {
+        // Expected.
+    }
+
+    expect(
+        try Mbox2USBFrameScheduler.transactionOffsets(for: [12, 18, 24]) == [0, 12, 30],
+        "Transaction offsets must describe contiguous payload regions"
+    )
+
+    do {
+        _ = try Mbox2USBFrameScheduler.transactionOffsets(for: [])
+        fatalError("Expected an empty transaction layout to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidTransactionLayout {
+        // Expected.
+    }
+
+    do {
+        _ = try Mbox2USBFrameScheduler.transactionOffsets(for: [12, 0])
+        fatalError("Expected a zero-length audio transaction to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidTransactionLayout {
+        // Expected.
+    }
+
+    do {
+        _ = try Mbox2USBFrameScheduler.transactionOffsets(for: [UInt32.max, 1])
+        fatalError("Expected transaction offset overflow to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidTransactionLayout {
         // Expected.
     }
 
