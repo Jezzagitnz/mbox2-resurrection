@@ -42,6 +42,16 @@ The plug-in should publish one device object, one four-channel input stream, and
 
 The USB engine's hardware clock must ultimately be the authority for the device timeline. A free-running host clock that is not disciplined against Mbox USB sample progress can drift. The version-2 ABI's sample/host-time tuple is groundwork, not yet a complete zero-timestamp implementation.
 
+### Potential TUSB3200 hardware sample-time anchor
+
+The TI TUSB3200 manual documents a 16-bit free-running capture counter driven by the capture clock. On each USB Start-of-Frame (SOF), the current counter value is latched into a capture register and remains valid until the next SOF; the MCU can read the latched value. The capture clock source can be selected from the controller's generated codec clock or its alternate clock input.
+
+If the standard Mbox 2 firmware exposes this counter through an existing vendor status/control response, it would provide a strong hardware sample-time anchor at the same 1-ms USB frame boundary used by the IOUSBHost controller clock. The engine could extend the 16-bit value to an absolute sample position using modular deltas, then publish it alongside the matching frame-boundary host time in ABI v2. At 48 kHz the counter advances about 48 samples per USB frame and wraps about every 1.37 seconds; the transport generation must be advanced/reset when sample rate or clock source changes.
+
+This is a hardware capability documented by TI, **not yet a host-accessible Mbox 2 feature**. The original firmware's exposure of the register is unknown. Do not invent a vendor request or poll it repeatedly. If the firmware does not expose it, the fallback remains deriving sample position from completed isochronous payloads and associating that position with the controller frame clock.
+
+Reference: TI TUSB3200 USB Streaming Controller manual, section 2.2.8.2, "Capture Counter and Register": https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/TUSB3200_Man.pdf
+
 ## Sandbox and shared-memory ownership
 
 Apple's AudioServerPlugIn documentation is explicit: the plug-in runs in a sandboxed host, must not call the client HAL API, and must declare any Mach services it needs in `AudioServerPlugIn_MachServices` in its bundle Info.plist.
