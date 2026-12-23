@@ -97,13 +97,15 @@ Mbox2TransportClockRead(const Mbox2TransportRegion* region,
             continue;
         }
 
+        const uint64_t generation_before =
+            __atomic_load_n(&region->generation, __ATOMIC_ACQUIRE);
         const uint64_t clock_generation =
             __atomic_load_n(&region->hardware_clock_generation, __ATOMIC_RELAXED);
         const uint64_t sample_time =
             __atomic_load_n(&region->hardware_sample_time, __ATOMIC_RELAXED);
         const uint64_t host_time =
             __atomic_load_n(&region->hardware_host_time, __ATOMIC_RELAXED);
-        const uint64_t current_generation =
+        const uint64_t generation_after =
             __atomic_load_n(&region->generation, __ATOMIC_ACQUIRE);
 
         const uint64_t after =
@@ -112,7 +114,8 @@ Mbox2TransportClockRead(const Mbox2TransportRegion* region,
         if (before != after || (after & UINT64_C(1))) {
             continue;
         }
-        if (clock_generation != current_generation) {
+        if (generation_before != generation_after ||
+            clock_generation != generation_after) {
             return MBOX2_TRANSPORT_CLOCK_STALE_GENERATION;
         }
 
