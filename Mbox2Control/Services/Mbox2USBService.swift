@@ -626,7 +626,7 @@ final class Mbox2USBService {
                     }
                     hostInterface.destroy()
                     message = observedWasClosed
-                        ? "Ordinary open succeeded after an WasClosed notification."
+                        ? "Ordinary open succeeded after a WasClosed notification."
                         : "Ordinary IOUSBHostInterface open/destroy succeeded immediately."
                 } catch {
                     observedAttemptingOpen =
@@ -650,10 +650,10 @@ final class Mbox2USBService {
                             hostInterface.destroy()
                             message = "Initial ordinary open failed; service sent WasClosed; one ordinary retry succeeded."
                         } catch {
-                            message = "Owner sent WasClosed after the ordinary open attempt, but the single retry failed: \(error.localizedDescription)"
+                            message = "IOKit reported WasClosed after the ordinary open attempt, but the single retry failed: \(error.localizedDescription)"
                         }
                     } else if observedAttemptingOpen {
-                        message = "Ordinary open attempt was observed, but no owner-close notification arrived within the bounded wait. No retry or escalation was attempted."
+                        message = "Ordinary open attempt was observed, but no WasClosed notification arrived within the bounded wait. No retry or escalation was attempted."
                     } else {
                         message = "Ordinary open failed and no attempting-open notification was observed. No retry or escalation was attempted: \(error.localizedDescription)"
                     }
