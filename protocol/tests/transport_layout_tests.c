@@ -27,63 +27,63 @@ int main(void) {
     assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_OK);
 
-    assert(Mbox2TransportLayoutValidate(NULL, 432) ==
+    assert(Mbox2TransportLayoutValidate(NULL, 448) ==
            MBOX2_TRANSPORT_LAYOUT_NULL);
 
     region.magic = 0;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_MAGIC);
     region = valid_region();
 
     region.abi_version++;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_VERSION);
     region = valid_region();
 
     region.header_bytes--;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_HEADER_SIZE);
     region = valid_region();
 
     assert(Mbox2TransportLayoutValidate(&region, 431) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_REGION_SIZE);
     region.region_bytes = 431;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_PLAYBACK_OFFSET);
     region = valid_region();
 
     region.active_capture_channels = 5;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_CHANNEL_COUNT);
     region = valid_region();
 
     region.sample_rate = 96000;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_SAMPLE_RATE);
     region = valid_region();
 
     region.capture_capacity_frames = 7;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_CAPTURE_CAPACITY);
     region = valid_region();
 
     region.playback_capacity_frames = 3;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_PLAYBACK_CAPACITY);
     region = valid_region();
 
     region.capture_ring_offset = 106;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_CAPTURE_OFFSET);
     region = valid_region();
 
     region.playback_ring_offset = 236;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_PLAYBACK_OFFSET);
     region = valid_region();
 
-    region.playback_ring_offset = 112;
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    region.playback_ring_offset = 136;
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_RING_OVERLAP);
 
     puts("transport layout validation tests passed");
