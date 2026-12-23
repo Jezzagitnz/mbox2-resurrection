@@ -116,3 +116,9 @@ target_include_directories(mbox2_hal_audio_bridge_tests PRIVATE include)
 set_target_properties(mbox2_hal_audio_bridge_tests
     PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_hal_audio_bridge_tests COMMAND mbox2_hal_audio_bridge_tests)
+
+add_executable(mbox2_transport_clock_tests tests/transport_clock_tests.c)
+target_include_directories(mbox2_transport_clock_tests PRIVATE include)
+set_target_properties(mbox2_transport_clock_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_clock_tests COMMAND mbox2_transport_clock_tests)
