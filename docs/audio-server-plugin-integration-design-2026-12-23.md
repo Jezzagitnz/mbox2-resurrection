@@ -60,13 +60,13 @@ This is a hardware capability documented by TI, **not yet a host-accessible Mbox
 
 Reference: TI TUSB3200 USB Streaming Controller manual, section 2.2.8.2, "Capture Counter and Register": https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/TUSB3200_Man.pdf
 
-### External TUSB3200-class clock-profile reference
+### External USB Audio clock-profile reference (M-Audio Audiophile USB)
 
-The M-Audio Audiophile USB is a useful architecture comparison, not a drop-in implementation. Linux's device documentation records that its 24-bit/48-kHz mode can run four input channels plus two output channels when the digital input is enabled, or two input plus four output channels in the alternative profile. Its 24-bit stream format is reported as packed big-endian S24, and the digital input must have an active source when selected as the external clock.
+The M-Audio Audiophile USB is a useful protocol/clock architecture comparison, not a drop-in implementation. Linux's device documentation records that its 24-bit/48-kHz mode can run four input channels plus two output channels when the digital input is enabled, or two input plus four output channels in the alternative profile. Its 24-bit stream format is reported as packed big-endian S24, and the digital input must have an active source when selected as the external clock. The sources reviewed here do not establish its exact controller revision, so this is not proof of the Mbox 2's specific silicon behaviour.
 
 The Linux driver filters alternate settings according to a host-side `device_setup` profile: for 24-bit/48-kHz with digital input enabled it keeps alternate setting 2; without digital input it keeps alternate setting 3. The documentation explains that these profiles correspond to asynchronous versus synchronous capture modes. This closely resembles the Mbox 2's two capture interfaces, which offer asynchronous alt 2 and synchronous alt 3, with the original Digidesign driver selecting between them according to its clock-source preference.
 
-This is evidence that a TUSB3200-family full-speed design can support the required 4-in/2-out 24-bit/48-kHz bandwidth, and that external S/PDIF clocking requires a coordinated alternate-setting profile. It reinforces two design requirements for the Mbox 2 engine:
+Together with TI's documented TUSB3200 clock/DMA capabilities and the Mbox 2's own endpoint descriptors, this is evidence that the required full-speed 4-in/2-out 24-bit/48-kHz bandwidth and coordinated external-clock alternate-setting profile are technically plausible. It reinforces two design requirements for the Mbox 2 engine:
 
 1. Expose an explicit user-facing clock source choice (Internal / S/PDIF) rather than relying on the host class driver to infer the clock topology.
 2. Apply the matching alternate settings to both capture interfaces as one coordinated configuration change before starting the streams.
