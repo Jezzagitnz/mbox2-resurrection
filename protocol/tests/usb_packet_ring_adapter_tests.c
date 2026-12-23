@@ -80,6 +80,15 @@ static void test_capture_completion(void) {
            slots4[5].bytes[5] == 0);
     assert(slots4[6].bytes[0] == 0 && slots4[6].bytes[5] == 0);
 
+    // Overlapping transaction offsets are malformed and must not write.
+    Mbox2AdaptiveReadCaptureCompletion overlapping = completion;
+    overlapping.frames[1].offset = 6;
+    const uint64_t write_before_invalid = ring4.write_frame;
+    assert(Mbox2AdaptiveReadCompletionPushCaptureRing(
+        &pair, &ring4, slots4, &overlapping, payload, sizeof(payload),
+        7, &zeroFilled) == MBOX2_USB_RING_ADAPTER_INVALID);
+    assert(ring4.write_frame == write_before_invalid);
+
     // Capacity preflight rejects the entire request, not half of it.
     Mbox2PackedCapturePairState full_pair;
     Mbox2PackedCaptureRingState full4 = {0}, full5 = {0};
