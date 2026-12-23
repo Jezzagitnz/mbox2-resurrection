@@ -18,7 +18,8 @@ nonisolated struct Mbox2IsochronousTransferResult: Sendable {
     let payload: Data
 }
 
-/// Thin asynchronous transport wrapper around an already-created IOUSBHostPipe.
+/// Thin asynchronous transport wrapper around an already-created IOUSBHostPipe
+/// and its associated IOUSBHostObject frame clock.
 ///
 /// This uses Apple's current transaction-list API. The older
 /// IOUSBHostIsochronousFrame API is intentionally not used because Apple
@@ -44,6 +45,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     }
 
     private let pipe: IOUSBHostPipe
+    private let frameClock: IOUSBHostObject
     private let completionQueue: DispatchQueue
     private let lock = NSLock()
     private var nextRequestID: UInt64 = 1
@@ -54,19 +56,22 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
 
     init(
         alreadyOpenedPipe: IOUSBHostPipe,
+        frameClock: IOUSBHostObject,
         completionQueue: DispatchQueue = DispatchQueue(
             label: "org.mbox2control.usb-isochronous-completions",
             qos: .userInitiated
         )
     ) {
         self.pipe = alreadyOpenedPipe
+        self.frameClock = frameClock
         self.completionQueue = completionQueue
     }
 
-    /// Reads the USB controller's current frame counter from the already-open pipe.
-    /// This is a host-controller timing query, not a USB endpoint transfer.
+    /// Reads the USB controller frame counter from the associated IOUSBHostObject
+    /// (normally the already-open interface or device object). IOUSBHostPipe does
+    /// not expose this host timing query itself.
     func currentControllerFrameNumber() -> UInt64 {
-        pipe.frameNumber(withTime: nil)
+        frameClock.frameNumber(withTime: nil)
     }
 
     /// Calculates the original driver's coordinated stream start target.
