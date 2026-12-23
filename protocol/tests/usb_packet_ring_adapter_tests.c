@@ -77,7 +77,7 @@ static void test_capture_completion(void) {
         &pair, &ring4, slots4, &errored, payload, 12, 7, &silenced) ==
         MBOX2_USB_RING_ADAPTER_PARTIAL);
     assert(silenced == 1);
-    assert(slots4[4].bytes[0] == 0 && slots4[4].bytes[5] == 0);
+    assert(slots4[5].bytes[0] == 0 && slots4[5].bytes[5] == 0);
 
     // Capacity preflight rejects the entire request, not half of it.
     Mbox2PackedCapturePairState full_pair;
