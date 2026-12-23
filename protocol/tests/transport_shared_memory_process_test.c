@@ -1,8 +1,10 @@
 #include "mbox2/capture_ring.h"
+#include "mbox2/playback_ring.h"
 
 #include <errno.h>
 #include <fcntl.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
