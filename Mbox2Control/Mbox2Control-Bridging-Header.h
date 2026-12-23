@@ -4,6 +4,16 @@
 
 #include <stdint.h>
 
+/* Read the controller's current microframe through the Objective-C IOUSBHost
+ * API. This avoids a Swift importer gap in some macOS SDKs. The object is
+ * borrowed for the duration of this synchronous call; no ownership is taken.
+ */
+int32_t Mbox2IOUSBHostReadCurrentMicroframe(
+    void *hostObject,
+    uint64_t *outMicroframe,
+    uint64_t *outHostTime
+);
+
 int32_t Mbox2CreateUSBInterface(
     io_service_t service,
     CFStringRef userClientUUID,
