@@ -117,7 +117,7 @@ private final class Mbox2USBInterfaceOpenObserver {
                 domain: "Mbox2USBService",
                 code: Int(result),
                 userInfo: [NSLocalizedDescriptionKey:
-                    "Could not observe ordinary USB interface open/close notifications (\(hexadecimalCode(result)))."]
+                    "Could not observe ordinary USB interface open/close notifications (\(String(format: "0x%08X", UInt32(bitPattern: result))))."]
             )
         }
     }
