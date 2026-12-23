@@ -131,3 +131,10 @@ set_target_properties(mbox2_transport_clock_concurrency_tests
     PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_transport_clock_concurrency_tests
     COMMAND mbox2_transport_clock_concurrency_tests)
+
+add_executable(mbox2_pcm_conversion_tests tests/pcm_conversion_tests.c)
+target_include_directories(mbox2_pcm_conversion_tests PRIVATE include)
+set_target_properties(mbox2_pcm_conversion_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+target_link_libraries(mbox2_pcm_conversion_tests PRIVATE m)
+add_test(NAME mbox2_pcm_conversion_tests COMMAND mbox2_pcm_conversion_tests)
