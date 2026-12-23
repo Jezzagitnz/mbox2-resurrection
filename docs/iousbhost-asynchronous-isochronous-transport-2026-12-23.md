@@ -2,11 +2,13 @@
 
 ## Implemented
 
+`Mbox2IOUSBHostInterfaceSession` now provides the explicit modern interface-session boundary. It creates an ordinary `IOUSBHostInterface` object with neutral options (no device capture or seize), retains it for the session, requires explicit alternate-setting selection before copying a pipe, and destroys the interface session on close/deinitialisation. Selecting an alternate setting invalidates prior pipes, as Apple documents. The class is not instantiated automatically; creating it attempts exclusive ordinary ownership and must only happen after a user-initiated start or approved diagnostic.
+
 `Mbox2IOUSBHostIsochronousTransport.swift` adds a narrow wrapper around Apple's current `IOUSBHostPipe.enqueueIORequest(with:transactionList:transactionListCount:firstFrameNumber:options:completionHandler:)` API.
 
 The wrapper:
 
-- Accepts an already-created `IOUSBHostPipe` plus its associated `IOUSBHostObject` frame-clock source (normally the already-open interface or device object); it does not discover, create, open, or seize an interface.
+- Accepts an already-created `IOUSBHostPipe` plus its associated `IOUSBHostObject` frame-clock source (normally the `Mbox2IOUSBHostInterfaceSession` interface object); the transport itself does not discover, create, open, or seize an interface.
 - Accepts an explicit per-frame byte-count list and a caller-supplied first USB frame number.
 - Reads the USB controller frame counter from the associated `IOUSBHostObject` using `frameNumberWithTime:`. The pipe itself does not expose this method; the first implementation incorrectly tried to call it on `IOUSBHostPipe` and was corrected after the macOS CI compiler caught it.
 - Reproduces the original driver's coordinated start target: current frame + 2, rounded upward to a four-frame boundary for the asynchronous path.
