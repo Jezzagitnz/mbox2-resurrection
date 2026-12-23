@@ -12,6 +12,7 @@ private enum HardwareConfirmation: String, Identifiable {
     case inspectInterface6
     case interface6Handshake
     case noMatchHandoff
+    case postHandoffAudioOpenProbe
     case restoreNormalMatching
     case parentDeviceAccess
     case linuxBootStatus
@@ -26,6 +27,8 @@ private enum HardwareConfirmation: String, Identifiable {
             return "Send one original Mbox 2 readiness request"
         case .noMatchHandoff:
             return "Confirm no-match configuration handoff"
+        case .postHandoffAudioOpenProbe:
+            return "Test ordinary audio-interface open and close"
         case .restoreNormalMatching:
             return "Restore normal macOS interface matching"
         case .parentDeviceAccess:
@@ -43,6 +46,8 @@ private enum HardwareConfirmation: String, Identifiable {
             return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends exactly one vendor-specific IN request (0xC0/0x85, wValue=1, wIndex=1, length=1) through the already-open interface-6 handle. It may affect device startup state. No polling, reset, configuration change, or audio-interface open is performed. A reply of 0x01 means retry/loading, not ready."
         case .noMatchHandoff:
             return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This is a state-changing test. The app closes its own USB interface handles, opens an ordinary IOUSBHostDevice client (options=none), and sends SET_CONFIGURATION(1) with matchInterfaces=false. macOS terminates the existing child-interface services, including Apple's current audio-interface clients. The app then takes an immediate registry snapshot; it does not open replacement interfaces or start audio. The Mbox may disappear from CoreAudio until normal matching is separately restored or the device is reconnected. No automatic restoration, capture, seize, reset, or fallback is attempted."
+        case .postHandoffAudioOpenProbe:
+            return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This is available only after this app has successfully completed the no-match handoff. It opens interfaces 2, 4 and 5 one at a time using ordinary USBInterfaceOpen and immediately closes each successful open. It sends no endpoint data, selects no alternate setting, does not change configuration or reset the device, and never uses seize/capture. If an interface is busy or unavailable, the probe records that result and stops without escalation."
         case .restoreNormalMatching:
             return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This separately sends SET_CONFIGURATION(1) with matchInterfaces=true to request normal macOS interface matching again. It is also state-changing and may reattach Apple's USB audio driver. It does not prove that CoreAudio streams will appear. No seize/capture fallback is used."
         case .parentDeviceAccess:
@@ -571,6 +576,40 @@ struct ContentView: View {
 
                 Divider()
 
+                Text("Ordinary audio-interface access")
+                    .font(.subheadline.weight(.semibold))
+                Text("After a successful no-match handoff, this checks whether the legacy interface iterator can still find interfaces 2, 4 and 5 and whether ordinary USBInterfaceOpen succeeds. Each successful open is immediately closed. No endpoint transfer is sent.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button {
+                    pendingConfirmation = .postHandoffAudioOpenProbe
+                } label: {
+                    Label("Probe audio interface open/close", systemImage: "lock.open")
+                }
+                .buttonStyle(.bordered)
+                .disabled(
+                    !device.noMatchHandoffSucceeded ||
+                    device.audioInterfaceOpenProbeInProgress ||
+                    device.noMatchHandoffInProgress ||
+                    device.normalMatchingRestoreInProgress
+                )
+                Text(device.audioInterfaceOpenProbeMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(device.audioInterfaceOpenProbeResults) { result in
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: result.openSucceeded ? "checkmark.circle" : "xmark.circle")
+                            .foregroundStyle(result.openSucceeded ? .green : .secondary)
+                        Text("Interface \(result.interfaceNumber): \(result.message)")
+                            .font(.caption)
+                            .textSelection(.enabled)
+                    }
+                }
+
+                Divider()
+
                 Text("Normal macOS hand-back")
                     .font(.subheadline.weight(.semibold))
                 Text("A separate operation requests configuration 1 with interface matching enabled. It may reattach Apple's audio driver, but does not guarantee CoreAudio streams.")
@@ -613,6 +652,8 @@ struct ContentView: View {
             device.testInterface6FirmwareHandshake()
         case .noMatchHandoff:
             device.testNoMatchConfigurationHandoff()
+        case .postHandoffAudioOpenProbe:
+            device.testPostHandoffAudioInterfaceOpenClose()
         case .restoreNormalMatching:
             device.restoreNormalInterfaceMatching()
         case .parentDeviceAccess:
@@ -651,6 +692,7 @@ struct ContentView: View {
             "OWNERSHIP PATH B — NO-MATCH CONFIGURATION",
             device.noMatchHandoffMessage,
             "Delayed direct interface snapshot: \(device.directInterfaceSnapshotMessage)",
+            "Post-handoff ordinary audio interface open/close: \(device.audioInterfaceOpenProbeMessage)",
             "",
             "NORMAL MATCHING RESTORE",
             device.normalMatchingRestoreMessage,
