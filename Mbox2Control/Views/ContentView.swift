@@ -713,6 +713,8 @@ struct ContentView: View {
             device.testInterface6FirmwareHandshake()
         case .noMatchHandoff:
             device.testNoMatchConfigurationHandoff()
+        case .cooperativeAudioOpen:
+            device.testCooperativeAudioInterfaceOpen()
         case .postHandoffAudioOpenProbe:
             device.testPostHandoffAudioInterfaceOpenClose()
         case .restoreNormalMatching:
@@ -750,7 +752,9 @@ struct ContentView: View {
             "OWNERSHIP PATH A — INTERFACE 6",
             device.interface6HandshakeMessage,
             "",
-            "OWNERSHIP PATH B — NO-MATCH CONFIGURATION",
+            "OWNERSHIP PATH B — COOPERATIVE ORDINARY OPEN",
+            device.cooperativeInterfaceOpenMessage,
+            "OWNERSHIP PATH C — NO-MATCH CONFIGURATION",
             device.noMatchHandoffMessage,
             "Delayed direct interface snapshot: \(device.directInterfaceSnapshotMessage)",
             "Post-handoff ordinary audio interface open/close: \(device.audioInterfaceOpenProbeMessage)",
