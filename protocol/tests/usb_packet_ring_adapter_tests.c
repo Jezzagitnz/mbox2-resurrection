@@ -34,7 +34,6 @@ static void test_capture_completion(void) {
     assert(zeroFilled == 1);
     assert(ring4.write_frame == 4);
 
-    Mbox2PackedS24StereoFrame popped[4] = {0};
     Mbox2PackedCapturePairState read_pair = pair;
     // Use the paired API only after both interfaces have corresponding data.
     assert(Mbox2PackedCaptureRingPush(
@@ -84,7 +83,7 @@ static void test_capture_completion(void) {
     // Capacity preflight rejects the entire request, not half of it.
     Mbox2PackedCapturePairState full_pair;
     Mbox2PackedCaptureRingState full4 = {0}, full5 = {0};
-    Mbox2PackedS24StereoFrame full_slots4[2] = {0}, full_slots5[2] = {0};
+    Mbox2PackedS24StereoFrame full_slots4[2] = {0};
     assert(Mbox2PackedCapturePairInit(&full_pair, &full4, &full5, 2, 9));
     Mbox2AdaptiveReadCaptureCompletion full = completion;
     full.generation = 9;
