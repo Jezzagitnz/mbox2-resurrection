@@ -64,19 +64,19 @@ static void test_capture_completion(void) {
     Mbox2AdaptiveReadCaptureCompletion errored = {
         .generation = 7,
         .transfer_status = 0,
-        .payload_bytes = 18,
+        .payload_bytes = 24,
         .frames = {
-            {.offset = 0, .requested_bytes = 12, .transferred_bytes = 7,
+            {.offset = 12, .requested_bytes = 12, .transferred_bytes = 7,
              .expected_sample_frames = 2, .status = 0},
-            {.offset = 12, .requested_bytes = 6, .transferred_bytes = 6,
+            {.offset = 18, .requested_bytes = 6, .transferred_bytes = 6,
              .expected_sample_frames = 1, .status = 0xE00002BC}
         }
     };
     assert(Mbox2AdaptiveReadCompletionPushCaptureRing(
-        &pair, &ring4, slots4, &errored, payload, 18, 7, &zeroFilled) ==
+        &pair, &ring4, slots4, &errored, payload, 24, 7, &zeroFilled) ==
         MBOX2_USB_RING_ADAPTER_PARTIAL);
     assert(zeroFilled == 2);
-    assert(slots4[5].bytes[0] == 0x20 && slots4[5].bytes[1] == 0 &&
+    assert(slots4[5].bytes[0] == 0x10 && slots4[5].bytes[1] == 0 &&
            slots4[5].bytes[5] == 0);
     assert(slots4[6].bytes[0] == 0 && slots4[6].bytes[5] == 0);
 
