@@ -87,6 +87,10 @@ Mbox2HALBridgeReadInput(Mbox2TransportRegion* region,
             return transfer;
         }
 
+        const uint32_t remaining = frame_count - frame_index;
+        memset(destination, 0,
+               (size_t)remaining * region->active_capture_channels * sizeof(float));
+        transfer.frames_silenced += remaining;
         transfer.result = MBOX2_HAL_BRIDGE_INVALID;
         return transfer;
     }
