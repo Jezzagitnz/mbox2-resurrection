@@ -431,20 +431,6 @@ final class Mbox2USBService {
                 messages.append("Modern IOUSBHostInterface access failed: \(error.localizedDescription)")
             }
 
-            guard hostOpenSucceeded && hostDestroySucceeded else {
-                results.append(
-                    Mbox2AudioInterfaceProbeResult(
-                        interfaceNumber: interfaceNumber,
-                        hostInterfaceOpenSucceeded: hostOpenSucceeded,
-                        hostInterfaceDestroySucceeded: hostDestroySucceeded,
-                        legacyInterfaceOpenSucceeded: false,
-                        legacyInterfaceCloseSucceeded: false,
-                        message: messages.joined(separator: " ")
-                    )
-                )
-                break
-            }
-
             do {
                 try withMbox2Device { deviceService in
                     try withInterfaceIterator(on: deviceService) { interfaceService in
@@ -494,7 +480,8 @@ final class Mbox2USBService {
                 )
             )
 
-            guard legacyOpenSucceeded && legacyCloseSucceeded else {
+            guard hostOpenSucceeded && hostDestroySucceeded &&
+                  legacyOpenSucceeded && legacyCloseSucceeded else {
                 break
             }
         }
