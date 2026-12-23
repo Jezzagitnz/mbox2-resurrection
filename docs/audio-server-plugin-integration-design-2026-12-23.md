@@ -23,6 +23,14 @@ The project adapter in `protocol/include/mbox2/hal_audio_bridge.h` is designed f
 - `WriteMix`: publish the stereo buffer at `mOutputTime.mSampleTime`; do not append in callback arrival order.
 - The bridge does no allocation, locking, mapping, USB I/O, logging, or client-HAL calls.
 
+The PCM boundary between the USB engine and this float32 HAL transport is now explicit in `protocol/include/mbox2/pcm_conversion.h`:
+
+- Capture: packed signed S24_3BE from the analogue and S/PDIF pairs becomes one four-channel interleaved float32 `Mbox2CaptureFrame`.
+- Playback: stereo float32 `Mbox2PlaybackFrame` becomes packed S24_3BE while preserving its absolute sample time.
+- Quantization is deterministic: NaN becomes silence, infinities/out-of-range values saturate, and finite values round to nearest with half values away from zero.
+
+The conversion functions and boundary cases pass the 25-test protocol suite. They are a tested building block, not yet wired into the production USB/shared-memory engine loop.
+
 The playback ring has a single serialized writer contract. The regression tests prove sequential overlapping WriteMix calls overwrite the same absolute sample-time positions, and older writes cannot replace newer samples. They do not prove concurrent writers are serialized by every Core Audio host configuration. Confirm the callback concurrency model before enabling multiple simultaneous writers; if necessary, add a nonblocking multi-writer arbitration design rather than a mutex or spin-wait.
 
 Apple references:
