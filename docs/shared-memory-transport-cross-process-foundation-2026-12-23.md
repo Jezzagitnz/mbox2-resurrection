@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## What is now covered
 
-The existing transport ABI and ring primitives already define a pointer-free shared-memory region, four-channel float32 capture frames, sample-time-addressed stereo float32 playback slots, generation fencing, monotonic capture counters, and lock-free atomic publication. The new `transport_shared_memory_process_test.c` exercises the capture ring through a real POSIX shared-memory mapping inherited across `fork()`:
+The existing transport ABI and ring primitives define a pointer-free shared-memory region, four-channel float32 capture frames, sample-time-addressed stereo float32 playback slots, generation fencing, monotonic capture counters, and lock-free atomic publication. A new pure layout validator checks ABI identity, header and mapping bounds, supported sample rates/channel counts, power-of-two ring capacities, offset alignment, and ring overlap before either side follows shared offsets. The `transport_shared_memory_process_test.c` exercises both ring directions through a real POSIX shared-memory mapping inherited across `fork()`. The new `transport_layout_tests.c` and C++ compatibility test validate malformed and valid layouts in both language modes:
 
 1. The parent creates a private `shm_open()` object with mode 0600 and sizes it to the shared region.
 2. Both processes map the same bytes with `MAP_SHARED`.
@@ -23,7 +23,7 @@ This is not yet the production engine/HAL shared-memory service. It does not def
 - AudioServerPlugIn client registration and per-client mixing;
 - real-time wakeup/notification strategy;
 - crash recovery, stale-owner cleanup, or restart negotiation;
-- production AudioServerPlugIn client registration and multi-client mixing;
+- AudioServerPlugIn client registration and per-client mixing;
 - actual USB-to-ring or ring-to-HAL integration.
 
 The current ABI is still a fixed-layout prototype. Its float32 HAL-side representation remains separate from the packed S24_3BE USB wire format. No shared-memory mapping is created by the app or driver at runtime in this change.
