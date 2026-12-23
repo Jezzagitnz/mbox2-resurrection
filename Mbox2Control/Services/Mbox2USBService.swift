@@ -80,6 +80,10 @@ struct Mbox2CooperativeInterfaceOpenResult: Identifiable {
     }
 }
 
+// IOMessage.h builds these with iokit_common_msg(), a macro Swift cannot import.
+private let kMbox2ServiceIsAttemptingOpen: natural_t = 0xE0000101
+private let kMbox2ServiceWasClosed: natural_t = 0xE0000110
+
 private final class Mbox2USBInterfaceOpenObserver {
     private let queue = DispatchQueue(
         label: "com.mbox2resurrection.usb-open-observer"
@@ -131,9 +135,9 @@ private final class Mbox2USBInterfaceOpenObserver {
     }
 
     fileprivate func receive(messageType: natural_t) {
-        if messageType == kIOMessageServiceIsAttemptingOpen {
+        if messageType == kMbox2ServiceIsAttemptingOpen {
             attemptingOpen.signal()
-        } else if messageType == kIOMessageServiceWasClosed {
+        } else if messageType == kMbox2ServiceWasClosed {
             wasClosed.signal()
         }
     }
