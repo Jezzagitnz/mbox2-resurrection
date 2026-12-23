@@ -67,6 +67,14 @@ The Mbox 2's S/PDIF output mirrors its analogue outputs, so it does not add anot
 
 Important limitation: the Audiophile USB used a vendor driver/control panel on Mac OS X in its original release, and the Linux class driver applies device-specific profile filtering. This comparison does not prove that Apple's generic USB Audio driver can handle the Mbox 2's descriptor/clock model. It does show why the Mbox 2's original host driver had to choose the clock profile explicitly.
 
+### Historical Apple USB Audio ownership behaviour
+
+The published AppleUSBAudio 273.4.1 source provides a useful, but not current-version, warning for the cooperative-open experiment. Its `AppleUSBAudioDevice::message` handler responds to `kIOMessageServiceIsTerminated` and `kIOMessageServiceIsRequestingClose`; it does **not** handle `kIOMessageServiceIsAttemptingOpen`. The same driver opens its control and stream interfaces through ordinary `open(this)` calls. In that historical implementation, an ordinary competing open notification therefore does not cause a voluntary release; the close path is associated with the seize/requesting-close message.
+
+This is not proof of the current macOS `usbaudiod` implementation's behaviour: it is a newer user-space owner and its source is not available here. It does, however, lower the prior probability that an ordinary-open notification alone will release the interfaces. The app's cooperative diagnostic remains worth one bounded test because it is non-seizing and directly measures the current owner, but a missing `WasClosed` event must be treated as a meaningful negative result. Do not escalate automatically to seize. The separately approved no-match configuration handoff remains the next state-changing diagnostic path if ordinary access fails.
+
+Reference (Apple-published source mirror): https://github.com/nickdowell/AppleUSBAudio-273.4.1/blob/master/AppleUSBAudioDevice.cpp
+
 References:
 - Linux kernel, Audiophile USB capabilities, big-endian 24-bit formats and external-clock requirements: https://docs.kernel.org/sound/cards/audiophile-usb.html
 - Linux kernel, `audiophile_skip_setting_quirk` and alternate-setting filtering: https://github.com/torvalds/linux/blob/204d9a62039b78714199e4e77b03d07618af1f3e/sound/usb/quirks.c
