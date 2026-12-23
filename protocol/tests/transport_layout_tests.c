@@ -16,15 +16,15 @@ static Mbox2TransportRegion valid_region(void) {
     region.active_capture_channels = 4;
     region.active_playback_channels = 2;
     region.sample_rate = 48000;
-    region.capture_ring_offset = 112;
-    region.playback_ring_offset = 240;
-    region.region_bytes = 432;
+    region.capture_ring_offset = 128;
+    region.playback_ring_offset = 256;
+    region.region_bytes = 448;
     return region;
 }
 
 int main(void) {
     Mbox2TransportRegion region = valid_region();
-    assert(Mbox2TransportLayoutValidate(&region, 432) ==
+    assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_OK);
 
     assert(Mbox2TransportLayoutValidate(NULL, 432) ==
