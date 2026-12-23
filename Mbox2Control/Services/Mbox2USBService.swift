@@ -68,7 +68,7 @@ struct Mbox2CooperativeInterfaceOpenResult: Identifiable {
     let interfaceNumber: UInt16
     let initialOpenSucceeded: Bool
     let observedAttemptingOpen: Bool
-    let observedOwnerClose: Bool
+    let observedWasClosed: Bool
     let retryAttempted: Bool
     let retryOpenSucceeded: Bool
     let message: String
@@ -602,7 +602,7 @@ final class Mbox2USBService {
         for interfaceNumber in audioInterfaceNumbers {
             var initialOpenSucceeded = false
             var observedAttemptingOpen = false
-            var observedOwnerClose = false
+            var observedWasClosed = false
             var retryAttempted = false
             var retryOpenSucceeded = false
             var message = ""
@@ -621,23 +621,23 @@ final class Mbox2USBService {
                     observedAttemptingOpen =
                         observer.waitForAttemptingOpen(timeout: 0.1)
                     if observedAttemptingOpen {
-                        observedOwnerClose =
+                        observedWasClosed =
                             observer.waitForWasClosed(timeout: 0.1)
                     }
                     hostInterface.destroy()
-                    message = observedOwnerClose
-                        ? "Ordinary open succeeded after an owner-close notification."
+                    message = observedWasClosed
+                        ? "Ordinary open succeeded after an WasClosed notification."
                         : "Ordinary IOUSBHostInterface open/destroy succeeded immediately."
                 } catch {
                     observedAttemptingOpen =
                         observer.waitForAttemptingOpen(timeout: 0.5)
 
                     if observedAttemptingOpen {
-                        observedOwnerClose =
+                        observedWasClosed =
                             observer.waitForWasClosed(timeout: 1.0)
                     }
 
-                    if observedOwnerClose {
+                    if observedWasClosed {
                         retryAttempted = true
                         do {
                             let hostInterface = try IOUSBHostInterface(
@@ -648,7 +648,7 @@ final class Mbox2USBService {
                             )
                             retryOpenSucceeded = true
                             hostInterface.destroy()
-                            message = "Initial ordinary open failed; owner sent WasClosed; one ordinary retry succeeded."
+                            message = "Initial ordinary open failed; service sent WasClosed; one ordinary retry succeeded."
                         } catch {
                             message = "Owner sent WasClosed after the ordinary open attempt, but the single retry failed: \(error.localizedDescription)"
                         }
@@ -664,7 +664,7 @@ final class Mbox2USBService {
                 interfaceNumber: interfaceNumber,
                 initialOpenSucceeded: initialOpenSucceeded,
                 observedAttemptingOpen: observedAttemptingOpen,
-                observedOwnerClose: observedOwnerClose,
+                observedWasClosed: observedWasClosed,
                 retryAttempted: retryAttempted,
                 retryOpenSucceeded: retryOpenSucceeded,
                 message: message
