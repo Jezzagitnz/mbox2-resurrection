@@ -110,3 +110,9 @@ target_link_libraries(mbox2_transport_layout_cpp_compatibility_test
     PRIVATE mbox2_protocol)
 add_test(NAME mbox2_transport_layout_cpp_compatibility_test
     COMMAND mbox2_transport_layout_cpp_compatibility_test)
+
+add_executable(mbox2_hal_audio_bridge_tests tests/hal_audio_bridge_tests.c)
+target_include_directories(mbox2_hal_audio_bridge_tests PRIVATE include)
+set_target_properties(mbox2_hal_audio_bridge_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_hal_audio_bridge_tests COMMAND mbox2_hal_audio_bridge_tests)
