@@ -28,7 +28,7 @@ private enum HardwareConfirmation: String, Identifiable {
         case .noMatchHandoff:
             return "Confirm no-match configuration handoff"
         case .postHandoffAudioOpenProbe:
-            return "Test ordinary audio-interface open and close"
+            return "Test ordinary host and legacy interface access"
         case .restoreNormalMatching:
             return "Restore normal macOS interface matching"
         case .parentDeviceAccess:
@@ -579,13 +579,13 @@ struct ContentView: View {
 
                 Text("Ordinary audio-interface access")
                     .font(.subheadline.weight(.semibold))
-                Text("After a successful no-match handoff, this first closes any audio-interface handles already held by this app, then checks whether the legacy interface iterator can find interfaces 2, 4 and 5 and whether ordinary USBInterfaceOpen succeeds. Each successful open is immediately closed. No endpoint transfer is sent.")
+                Text("After a successful no-match handoff, this first closes any audio-interface handles already held by this app. It then tests modern IOUSBHostInterface open/destroy, followed by legacy IOUSBLib ordinary open/close, for interfaces 2, 4 and 5 in order. The modern test is the critical prerequisite for the new IOUSBHostPipe transport. No endpoint transfer is sent.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Button {
                     pendingConfirmation = .postHandoffAudioOpenProbe
                 } label: {
-                    Label("Probe audio interface open/close", systemImage: "lock.open")
+                    Label("Probe host + legacy interface access", systemImage: "lock.open")
                 }
                 .buttonStyle(.bordered)
                 .disabled(
@@ -601,8 +601,8 @@ struct ContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(device.audioInterfaceOpenProbeResults) { result in
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: result.openSucceeded && result.closeSucceeded ? "checkmark.circle" : result.openSucceeded ? "exclamationmark.triangle" : "xmark.circle")
-                            .foregroundStyle(result.openSucceeded && result.closeSucceeded ? .green : result.openSucceeded ? .orange : .secondary)
+                        Image(systemName: result.succeeded ? "checkmark.circle" : "exclamationmark.triangle")
+                            .foregroundStyle(result.succeeded ? .green : .orange)
                         Text("Interface \(result.interfaceNumber): \(result.message)")
                             .font(.caption)
                             .textSelection(.enabled)
