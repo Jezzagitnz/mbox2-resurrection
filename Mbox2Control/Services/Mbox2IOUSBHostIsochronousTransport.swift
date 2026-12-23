@@ -142,7 +142,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     /// (normally the already-open interface or device object). IOUSBHostPipe does
     /// not expose this host timing query itself.
     func currentControllerFrameNumber() -> UInt64 {
-        frameClock.frameNumberWithTime(nil)
+        frameClock.frameNumber(withTime: nil)
     }
 
     /// Calculates the original driver's coordinated stream start target.
