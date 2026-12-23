@@ -4,13 +4,13 @@
 
 `Mbox2IOUSBHostInterfaceSession` now provides the explicit modern interface-session boundary. It creates an ordinary `IOUSBHostInterface` object with neutral options (no device capture or seize), retains it for the session, requires explicit alternate-setting selection before copying a pipe, and destroys the interface session on close/deinitialisation. Selecting an alternate setting invalidates prior pipes, as Apple documents. The class is not instantiated automatically; creating it attempts exclusive ordinary ownership and must only happen after a user-initiated start or approved diagnostic.
 
-`Mbox2IOUSBHostIsochronousTransport.swift` adds a narrow wrapper around Apple's current `IOUSBHostPipe.enqueueIORequest(with:transactionList:transactionListCount:firstFrameNumber:options:completionHandler:)` API.
+`Mbox2IOUSBHostIsochronousTransport.swift` adds a narrow wrapper around Apple's current `IOUSBHostPipe.enqueueIORequest(with:transactionList:transactionListCount:firstFrameNumber:options:completionHandler:)` API. `Mbox2USBControllerClockSample` retains the raw microframe number, converted USB frame number, and associated `IOUSBHostTime` for future clock-anchor integration.
 
 The wrapper:
 
 - Accepts an already-created `IOUSBHostPipe` plus its associated `IOUSBHostObject` frame-clock source (normally the `Mbox2IOUSBHostInterfaceSession` interface object); the transport itself does not discover, create, open, or seize an interface.
 - Accepts an explicit per-frame byte-count list and a caller-supplied first USB frame number.
-- Reads the USB controller frame counter from the associated `IOUSBHostObject` using `frameNumberWithTime:`. The pipe itself does not expose this method; the first implementation incorrectly tried to call it on `IOUSBHostPipe` and was corrected after the macOS CI compiler caught it.
+- Reads the USB controller's current microframe and associated host absolute time from the associated `IOUSBHostObject` using `currentMicroframeWithTime:error:` (Swift: `currentMicroframe(withTime:)`). The current SDK does not import the older `frameNumberWithTime:` method into Swift, so the wrapper uses the modern microframe API. USB has eight 125-microsecond microframes per 1-millisecond frame; dividing the microframe count by eight yields the frame number expected by `IOUSBHostPipe.firstFrameNumber` and the original driver's scheduler. The returned host time is associated with the microframe, so converting it to a frame-boundary clock anchor must account for the within-frame microframe offset.
 - Reproduces the original driver's coordinated start target: current frame + 2, rounded upward to a four-frame boundary for the asynchronous path.
 - Advances subsequent AdaptiveRead lists by two frames and AsyncWrite lists by four frames. These scheduling calculations are separately unit-tested.
 - Requires an explicit non-zero frame number rather than relying on the XHCI-only "next available frame" behavior.
@@ -42,7 +42,7 @@ References:
 
 - https://developer.apple.com/documentation/iousbhost/
 - https://developer.apple.com/documentation/iousbhost/iousbhostpipe
-- https://developer.apple.com/documentation/iousbhost/iousbhostobject
+- https://developer.apple.com/documentation/iousbhost/iousbhostobject\n- https://developer.apple.com/documentation/iousbhost/iousbhostobject/currentmicroframewithtime:error:\n- https://developer.apple.com/documentation/iousbhost/iousbhostobject/framenumberwithtime:
 - https://developer.apple.com/documentation/iousbhost/iousbhostisochronouscompletionhandler
 - https://developer.apple.com/documentation/iousbhost/iousbhostisochronousframe/requestcount
 - https://developer.apple.com/documentation/iousbhost/iousbhostisochronousframe/completecount
