@@ -12,6 +12,7 @@ private enum HardwareConfirmation: String, Identifiable {
     case inspectInterface6
     case interface6Handshake
     case noMatchHandoff
+    case cooperativeAudioOpen
     case postHandoffAudioOpenProbe
     case restoreNormalMatching
     case parentDeviceAccess
@@ -27,6 +28,8 @@ private enum HardwareConfirmation: String, Identifiable {
             return "Send one original Mbox 2 readiness request"
         case .noMatchHandoff:
             return "Confirm no-match configuration handoff"
+        case .cooperativeAudioOpen:
+            return "Test cooperative ordinary USB interface access"
         case .postHandoffAudioOpenProbe:
             return "Test ordinary host and legacy interface access"
         case .restoreNormalMatching:
@@ -46,6 +49,8 @@ private enum HardwareConfirmation: String, Identifiable {
             return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends exactly one vendor-specific IN request (0xC0/0x85, wValue=1, wIndex=1, length=1) through the already-open interface-6 handle. It may affect device startup state. No polling, reset, configuration change, or audio-interface open is performed. A reply of 0x01 means retry/loading, not ready."
         case .noMatchHandoff:
             return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This is a state-changing test. The app closes its own USB interface handles, opens an ordinary IOUSBHostDevice client (options=none), and sends SET_CONFIGURATION(1) with matchInterfaces=false. macOS terminates the existing child-interface services, including Apple's current audio-interface clients. The app then takes an immediate registry snapshot; it does not open replacement interfaces or start audio. The Mbox may disappear from CoreAudio until normal matching is separately restored or the device is reconnected. No automatic restoration, capture, seize, reset, or fallback is attempted."
+        case .cooperativeAudioOpen:
+            return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This is a cooperative, ordinary-open diagnostic. It registers for IOKit service notifications, makes one IOUSBHostInterface open attempt with options=none on interfaces 2, 4 and 5, and waits briefly for a voluntary owner close. It retries exactly once only if a WasClosed notification arrives. No seize/capture option, SET_CONFIGURATION, alternate-setting change, pipe creation, endpoint transfer or reset is used. If Apple's USB audio service chooses to release an idle interface, its Core Audio device may briefly disappear. The app immediately destroys any successful test handle and stops on the first interface that remains unavailable. No repeated polling or escalation is performed."
         case .postHandoffAudioOpenProbe:
             return "PLUG IN THE MBOX 2 BEFORE CONTINUING. This is available only after this app has successfully completed the no-match handoff. It first closes any audio-interface handles already held by this app. For interfaces 2, 4 and 5 in order, it creates an ordinary IOUSBHostInterface object with no capture/seize options and immediately destroys it; this is the exact interface API required by the new pipe transport. It then tests the separate legacy IOUSBLib path using ordinary USBInterfaceOpen followed by USBInterfaceClose. It sends no endpoint data, selects no alternate setting, does not change configuration or reset the device, and never uses seize/capture. It tests both API families on the current interface, then stops before moving to the next interface if either path fails. There is no escalation."
         case .restoreNormalMatching:
