@@ -1,5 +1,79 @@
 import Foundation
 import IOUSBHost
+import IOKit
+
+/// Owns one ordinary IOUSBHostInterface session after its service has been
+/// discovered and the caller has chosen to attempt normal exclusive access.
+///
+/// Constructing this object can acquire the interface. It is therefore never
+/// created automatically and must only be called from an explicitly approved
+/// diagnostic or future user-initiated engine start.
+final class Mbox2IOUSBHostInterfaceSession {
+    private let interface: IOUSBHostInterface
+    private var isDestroyed = false
+    private(set) var activeAlternateSetting: Int?
+
+    init(service: io_service_t) throws {
+        self.interface = try IOUSBHostInterface(
+            __ioService: service,
+            options: IOUSBHostObjectInitOptions(rawValue: 0),
+            queue: nil,
+            interestHandler: nil
+        )
+    }
+
+    /// Selects an alternate setting. This sends SET_INTERFACE and invalidates
+    /// any pipes previously copied from this interface.
+    func selectAlternateSetting(_ alternateSetting: Int) throws {
+        guard !isDestroyed else {
+            throw SessionError.sessionClosed
+        }
+        try interface.selectAlternateSetting(alternateSetting)
+        activeAlternateSetting = alternateSetting
+    }
+
+    /// Copies a pipe only after the caller has explicitly selected the
+    /// intended alternate setting.
+    func copyPipe(withAddress address: Int) throws -> IOUSBHostPipe {
+        guard !isDestroyed else {
+            throw SessionError.sessionClosed
+        }
+        guard activeAlternateSetting != nil else {
+            throw SessionError.alternateSettingNotSelected
+        }
+        return try interface.copyPipe(withAddress: address)
+    }
+
+    /// Supplies the frame clock associated with this owned interface session.
+    var frameClock: IOUSBHostObject {
+        interface
+    }
+
+    func close() {
+        guard !isDestroyed else { return }
+        isDestroyed = true
+        activeAlternateSetting = nil
+        interface.destroy()
+    }
+
+    deinit {
+        close()
+    }
+
+    private enum SessionError: LocalizedError {
+        case sessionClosed
+        case alternateSettingNotSelected
+
+        var errorDescription: String? {
+            switch self {
+            case .sessionClosed:
+                return "The IOUSBHost interface session has already been closed."
+            case .alternateSettingNotSelected:
+                return "Select the required alternate setting before copying an endpoint pipe."
+            }
+        }
+    }
+}
 
 /// A single completed transaction from an asynchronous isochronous request.
 nonisolated struct Mbox2IsochronousFrameResult: Sendable {
