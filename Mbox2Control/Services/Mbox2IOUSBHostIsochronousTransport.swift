@@ -175,9 +175,14 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     /// frameNumberWithTime: (where available) is the same count with the
     /// microframe portion omitted.
     func currentControllerClockSample() throws -> Mbox2USBControllerClockSample {
+        var microframe: UInt64 = 0
         var hostTime: IOUSBHostTime = 0
-        let microframe = try frameClock.currentMicroframe(withTime: &hostTime)
-        guard microframe != 0 else {
+        let result = Mbox2IOUSBHostReadCurrentMicroframe(
+            Unmanaged.passUnretained(frameClock).toOpaque(),
+            &microframe,
+            &hostTime
+        )
+        guard result == kIOReturnSuccess, microframe != 0 else {
             throw TransportError.frameClockUnavailable
         }
         return Mbox2USBControllerClockSample(
