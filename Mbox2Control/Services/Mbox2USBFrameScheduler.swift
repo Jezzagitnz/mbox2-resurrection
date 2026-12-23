@@ -6,7 +6,7 @@ import Foundation
 /// rounds that target up to a four-frame boundary. Request-list advancement
 /// is kept separate: AdaptiveRead advances by two frames and AsyncWrite by
 /// four frames per submitted list.
-enum Mbox2USBFrameScheduler {
+nonisolated enum Mbox2USBFrameScheduler {
     enum ScheduleError: Error {
         case frameNumberOverflow
         case invalidFrameListLength
