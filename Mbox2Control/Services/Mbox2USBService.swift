@@ -64,6 +64,104 @@ struct Mbox2AudioInterfaceResult: Identifiable {
     var id: UInt16 { interfaceNumber }
 }
 
+struct Mbox2CooperativeInterfaceOpenResult: Identifiable {
+    let interfaceNumber: UInt16
+    let initialOpenSucceeded: Bool
+    let observedAttemptingOpen: Bool
+    let observedOwnerClose: Bool
+    let retryAttempted: Bool
+    let retryOpenSucceeded: Bool
+    let message: String
+
+    var id: UInt16 { interfaceNumber }
+
+    var succeeded: Bool {
+        initialOpenSucceeded || retryOpenSucceeded
+    }
+}
+
+private final class Mbox2USBInterfaceOpenObserver {
+    private let queue = DispatchQueue(
+        label: "com.mbox2resurrection.usb-open-observer"
+    )
+    private let attemptingOpen = DispatchSemaphore(value: 0)
+    private let wasClosed = DispatchSemaphore(value: 0)
+    private var notificationPort: IONotificationPortRef?
+    private var notification: io_object_t = 0
+
+    init(service: io_service_t) throws {
+        guard let port = IONotificationPortCreate(kIOMainPortDefault) else {
+            throw NSError(
+                domain: "Mbox2USBService",
+                code: Int(kIOReturnNoMemory),
+                userInfo: [NSLocalizedDescriptionKey:
+                    "Could not create an IOKit notification port."]
+            )
+        }
+        notificationPort = port
+        IONotificationPortSetDispatchQueue(port, queue)
+
+        let result = IOServiceAddInterestNotification(
+            port,
+            service,
+            kIOGeneralInterest,
+            mbox2USBInterfaceOpenInterestCallback,
+            Unmanaged.passUnretained(self).toOpaque(),
+            &notification
+        )
+        guard result == kIOReturnSuccess else {
+            IONotificationPortSetDispatchQueue(port, nil)
+            IONotificationPortDestroy(port)
+            notificationPort = nil
+            throw NSError(
+                domain: "Mbox2USBService",
+                code: Int(result),
+                userInfo: [NSLocalizedDescriptionKey:
+                    "Could not observe ordinary USB interface open/close notifications (\(hexadecimalCode(result)))."]
+            )
+        }
+    }
+
+    func waitForAttemptingOpen(timeout: TimeInterval) -> Bool {
+        attemptingOpen.wait(timeout: .now() + timeout) == .success
+    }
+
+    func waitForWasClosed(timeout: TimeInterval) -> Bool {
+        wasClosed.wait(timeout: .now() + timeout) == .success
+    }
+
+    fileprivate func receive(messageType: natural_t) {
+        if messageType == kIOMessageServiceIsAttemptingOpen {
+            attemptingOpen.signal()
+        } else if messageType == kIOMessageServiceWasClosed {
+            wasClosed.signal()
+        }
+    }
+
+    deinit {
+        if notification != 0 {
+            _ = IOObjectRelease(notification)
+        }
+        if let notificationPort {
+            IONotificationPortSetDispatchQueue(notificationPort, nil)
+            IONotificationPortDestroy(notificationPort)
+        }
+    }
+}
+
+private func mbox2USBInterfaceOpenInterestCallback(
+    _ refCon: UnsafeMutableRawPointer?,
+    _ service: io_service_t,
+    _ messageType: natural_t,
+    _ messageArgument: UnsafeMutableRawPointer?
+) {
+    guard let refCon else { return }
+    let observer = Unmanaged<Mbox2USBInterfaceOpenObserver>
+        .fromOpaque(refCon)
+        .takeUnretainedValue()
+    observer.receive(messageType: messageType)
+}
+
 struct Mbox2AudioInterfaceProbeResult: Identifiable {
     let interfaceNumber: UInt16
     let hostInterfaceOpenSucceeded: Bool
@@ -482,6 +580,89 @@ final class Mbox2USBService {
 
             guard hostOpenSucceeded && hostDestroySucceeded &&
                   legacyOpenSucceeded && legacyCloseSucceeded else {
+                break
+            }
+        }
+
+        return results
+    }
+
+    // Cooperative ordinary-open experiment. A normal IOKit open broadcasts
+    // kIOMessageServiceIsAttemptingOpen before it checks exclusive ownership.
+    // If the current owner voluntarily closes, interested clients receive
+    // kIOMessageServiceWasClosed. We retry exactly once only after observing it.
+    // No seize/capture option or configuration/alternate-setting change is used.
+    func probeCooperativeAudioInterfaceOpen()
+        throws -> [Mbox2CooperativeInterfaceOpenResult] {
+        closeAudioInterfaces()
+
+        var results: [Mbox2CooperativeInterfaceOpenResult] = []
+
+        for interfaceNumber in audioInterfaceNumbers {
+            var initialOpenSucceeded = false
+            var observedAttemptingOpen = false
+            var observedOwnerClose = false
+            var retryAttempted = false
+            var retryOpenSucceeded = false
+            var message = ""
+
+            try withMbox2HostInterface(interfaceNumber: interfaceNumber) { service in
+                let observer = try Mbox2USBInterfaceOpenObserver(service: service)
+
+                do {
+                    let hostInterface = try IOUSBHostInterface(
+                        __ioService: service,
+                        options: IOUSBHostObjectInitOptions(rawValue: 0),
+                        queue: nil,
+                        interestHandler: nil
+                    )
+                    initialOpenSucceeded = true
+                    hostInterface.destroy()
+                    message = "Ordinary IOUSBHostInterface open/destroy succeeded immediately."
+                } catch {
+                    observedAttemptingOpen =
+                        observer.waitForAttemptingOpen(timeout: 0.5)
+
+                    if observedAttemptingOpen {
+                        observedOwnerClose =
+                            observer.waitForWasClosed(timeout: 1.0)
+                    }
+
+                    if observedOwnerClose {
+                        retryAttempted = true
+                        do {
+                            let hostInterface = try IOUSBHostInterface(
+                                __ioService: service,
+                                options: IOUSBHostObjectInitOptions(rawValue: 0),
+                                queue: nil,
+                                interestHandler: nil
+                            )
+                            retryOpenSucceeded = true
+                            hostInterface.destroy()
+                            message = "Initial ordinary open failed; owner sent WasClosed; one ordinary retry succeeded."
+                        } catch {
+                            message = "Owner sent WasClosed after the ordinary open attempt, but the single retry failed: \(error.localizedDescription)"
+                        }
+                    } else if observedAttemptingOpen {
+                        message = "Ordinary open attempt was observed, but no owner-close notification arrived within the bounded wait. No retry or escalation was attempted."
+                    } else {
+                        message = "Ordinary open failed and no attempting-open notification was observed. No retry or escalation was attempted: \(error.localizedDescription)"
+                    }
+                }
+            }
+
+            let result = Mbox2CooperativeInterfaceOpenResult(
+                interfaceNumber: interfaceNumber,
+                initialOpenSucceeded: initialOpenSucceeded,
+                observedAttemptingOpen: observedAttemptingOpen,
+                observedOwnerClose: observedOwnerClose,
+                retryAttempted: retryAttempted,
+                retryOpenSucceeded: retryOpenSucceeded,
+                message: message
+            )
+            results.append(result)
+
+            guard result.succeeded else {
                 break
             }
         }
