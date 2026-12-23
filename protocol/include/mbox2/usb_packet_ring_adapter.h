@@ -86,6 +86,7 @@ Mbox2AdaptiveReadCompletionPushCaptureRing(
 
     uint64_t total_frames = 0;
     uint32_t silenced_frames = 0;
+    uint32_t expected_offset = 0;
     for (uint32_t i = 0;
          i < MBOX2_ADAPTIVE_READ_COMPLETION_FRAME_COUNT; ++i) {
         const Mbox2AdaptiveReadCompletedFrame *frame =
