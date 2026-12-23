@@ -20,6 +20,7 @@ on:
       - "Mbox2Control/Mbox2USBPluginBridge.m"
       - "Mbox2Control/Mbox2Control-Bridging-Header.h"
       - "Mbox2Control/Services/Mbox2USBService.swift"
+      - "Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift"
       - "Mbox2Control/Models/Mbox2Device.swift"
       - "Mbox2Control/Models/Mbox2AudioStreamTopology.swift"
       - "Mbox2Control/Views/ContentView.swift"
