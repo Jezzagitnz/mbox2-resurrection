@@ -72,7 +72,7 @@ int main(void) {
            MBOX2_TRANSPORT_LAYOUT_BAD_PLAYBACK_CAPACITY);
     region = valid_region();
 
-    region.capture_ring_offset = 104;
+    region.capture_ring_offset = 106;
     assert(Mbox2TransportLayoutValidate(&region, 432) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_CAPTURE_OFFSET);
     region = valid_region();
