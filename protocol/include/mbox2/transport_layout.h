@@ -6,6 +6,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+#define MBOX2_TRANSPORT_ALIGNOF(type) alignof(type)
+#else
+#define MBOX2_TRANSPORT_ALIGNOF(type) _Alignof(type)
+#endif
+
 /*
  * Validate an already-created shared-memory region before either process
  * follows its offsets. This is deliberately pure: it does not map memory,
@@ -78,12 +84,12 @@ Mbox2TransportLayoutValidate(const Mbox2TransportRegion* region,
                                 sizeof(Mbox2PlaybackSlot));
 
     if (region->capture_ring_offset < sizeof(Mbox2TransportRegion) ||
-        (region->capture_ring_offset % _Alignof(Mbox2CaptureFrame)) != 0 ||
+        (region->capture_ring_offset % MBOX2_TRANSPORT_ALIGNOF(Mbox2CaptureFrame)) != 0 ||
         capture_end > region->region_bytes) {
         return MBOX2_TRANSPORT_LAYOUT_BAD_CAPTURE_OFFSET;
     }
     if (region->playback_ring_offset < sizeof(Mbox2TransportRegion) ||
-        (region->playback_ring_offset % _Alignof(Mbox2PlaybackSlot)) != 0 ||
+        (region->playback_ring_offset % MBOX2_TRANSPORT_ALIGNOF(Mbox2PlaybackSlot)) != 0 ||
         playback_end > region->region_bytes) {
         return MBOX2_TRANSPORT_LAYOUT_BAD_PLAYBACK_OFFSET;
     }
