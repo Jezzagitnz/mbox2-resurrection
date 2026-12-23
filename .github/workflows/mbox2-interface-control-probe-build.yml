@@ -5,6 +5,7 @@ on:
       - "Mbox2Control/Mbox2USBPluginBridge.m"
       - "Mbox2Control/Mbox2Control-Bridging-Header.h"
       - "Mbox2Control/Services/Mbox2USBService.swift"
+      - "Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift"
       - "Mbox2Control/Models/Mbox2Device.swift"
       - "Mbox2Control/Models/Mbox2AudioStreamTopology.swift"
       - "Mbox2Control/Views/ContentView.swift"
@@ -38,6 +39,7 @@ jobs:
       - name: Parse Swift service and device model sources
         run: |
           swiftc -frontend -parse Mbox2Control/Services/Mbox2USBService.swift
+          swiftc -frontend -parse Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift
           swiftc -frontend -parse Mbox2Control/Models/Mbox2Device.swift
           swiftc -frontend -parse Mbox2Control/Models/Mbox2AudioStreamTopology.swift
           swiftc -frontend -parse Mbox2Control/Views/ContentView.swift
@@ -48,6 +50,12 @@ jobs:
             Mbox2Control/Models/Mbox2AudioStreamTopology.swift \
             Mbox2Control/Services/Mbox2USBService.swift \
             Mbox2Control/Models/Mbox2Device.swift
+      - name: Type-check asynchronous IOUSBHost isochronous transport
+        run: |
+          swiftc -swift-version 5 -typecheck \\
+            -framework Foundation \\
+            -framework IOUSBHost \\
+            Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift
       - name: Run corrected default-topology regression tests
         run: |
           swiftc -swift-version 5 \
