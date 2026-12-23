@@ -65,15 +65,15 @@ Mbox2AdaptiveReadCompletionPushCaptureRing(
     const uint8_t *payload,
     uint32_t payload_capacity,
     uint64_t expected_generation,
-    uint32_t *silenced_sample_frames) {
+    uint32_t *zero_filled_sample_frames) {
     if (!pair || !ring || !slots || !completion ||
-        !silenced_sample_frames ||
+        !zero_filled_sample_frames ||
         (!payload && completion->payload_bytes != 0) ||
         completion->payload_bytes > payload_capacity ||
         !Mbox2PackedCaptureCapacityIsValid(pair->capacity_frames)) {
         return MBOX2_USB_RING_ADAPTER_INVALID;
     }
-    *silenced_sample_frames = 0;
+    *zero_filled_sample_frames = 0;
 
     if (completion->generation != expected_generation ||
         __atomic_load_n(&pair->generation, __ATOMIC_ACQUIRE) !=
@@ -109,9 +109,11 @@ Mbox2AdaptiveReadCompletionPushCaptureRing(
         if (frame->status != 0) {
             silenced_frames += frame->expected_sample_frames;
         } else {
+            /* A partially received six-byte stereo frame also contains
+             * zero-filled bytes, so count it as incomplete (floor division).
+             */
             const uint32_t received =
-                ((uint32_t)frame->transferred_bytes +
-                 MBOX2_PACKED_S24_STEREO_FRAME_BYTES - 1) /
+                (uint32_t)frame->transferred_bytes /
                 MBOX2_PACKED_S24_STEREO_FRAME_BYTES;
             silenced_frames += frame->expected_sample_frames - received;
         }
@@ -161,7 +163,7 @@ Mbox2AdaptiveReadCompletionPushCaptureRing(
         }
     }
 
-    *silenced_sample_frames = silenced_frames;
+    *zero_filled_sample_frames = silenced_frames;
     return partial
         ? MBOX2_USB_RING_ADAPTER_PARTIAL
         : MBOX2_USB_RING_ADAPTER_OK;
