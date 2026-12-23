@@ -10,6 +10,7 @@
 
 #include "mbox2/packed_s24_3be.h"
 #include "mbox2/packed_s24_frames.h"
+#include "mbox2/packed_s24_playback_ring.h"
 #include "mbox2/transport_abi.h"
 
 #include <stdbool.h>
