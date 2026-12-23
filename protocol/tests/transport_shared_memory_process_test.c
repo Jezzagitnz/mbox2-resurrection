@@ -21,6 +21,7 @@ typedef struct SharedTestRegion {
     Mbox2CaptureFrame capture_slots[kCapacity];
     Mbox2PlaybackSlot playback_slots[kCapacity];
     uint64_t child_consumed;
+    uint64_t child_error;
     uint64_t playback_ack;
 } SharedTestRegion;
 
@@ -91,6 +92,7 @@ int main(void) {
             if (result != MBOX2_CAPTURE_RING_OK ||
                 frame.samples[0] != (float)expected ||
                 frame.samples[1] != -(float)expected) {
+                __atomic_store_n(&shared->child_error, 1, __ATOMIC_RELEASE);
                 _exit(2);
             }
         }
@@ -107,6 +109,7 @@ int main(void) {
                 Mbox2PlaybackRingWrite(&shared->transport,
                                        shared->playback_slots, &playback, 1);
             if (write_result != MBOX2_PLAYBACK_RING_OK) {
+                __atomic_store_n(&shared->child_error, 2, __ATOMIC_RELEASE);
                 _exit(3);
             }
             while (__atomic_load_n(&shared->playback_ack, __ATOMIC_ACQUIRE) !=
@@ -124,6 +127,10 @@ int main(void) {
             result = Mbox2CaptureRingPush(&shared->transport,
                                           shared->capture_slots, &frame, 1);
             if (result == MBOX2_CAPTURE_RING_FULL) {
+                if (__atomic_load_n(&shared->child_error, __ATOMIC_ACQUIRE) != 0) {
+                    return fail("capture consumer exited unexpectedly",
+                                name, fd, shared, child);
+                }
                 sched_yield();
             }
         } while (result == MBOX2_CAPTURE_RING_FULL);
@@ -143,6 +150,10 @@ int main(void) {
                                            shared->playback_slots,
                                            sample_time, 1, &playback);
             if (result == MBOX2_PLAYBACK_RING_MISSING) {
+                if (__atomic_load_n(&shared->child_error, __ATOMIC_ACQUIRE) != 0) {
+                    return fail("playback producer exited unexpectedly",
+                                name, fd, shared, child);
+                }
                 sched_yield();
             }
         } while (result == MBOX2_PLAYBACK_RING_MISSING);
