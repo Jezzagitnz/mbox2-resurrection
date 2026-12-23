@@ -103,6 +103,48 @@ nonisolated struct Mbox2USBControllerClockSample: Sendable {
         }
         return hostTime - offsetTicks
     }
+
+    /// Associates a known absolute audio sample index with a scheduled USB
+    /// frame boundary. The future host time is projected from the controller
+    /// microframe/host-time pair; it is not taken from a completion callback.
+    func hardwareClockAnchor(
+        sampleTime: UInt64,
+        atUSBFrameNumber targetFrame: UInt64
+    ) -> Mbox2USBHardwareClockAnchor? {
+        guard let frameBoundary = frameBoundaryHostTime else {
+            return nil
+        }
+
+        var timebase = mach_timebase_info_data_t()
+        guard mach_timebase_info(&timebase) == KERN_SUCCESS,
+              timebase.numer != 0 else {
+            return nil
+        }
+
+        let (nanosecondTicks, overflow) =
+            UInt64(1_000_000).multipliedReportingOverflow(
+                by: UInt64(timebase.denom)
+            )
+        guard !overflow else {
+            return nil
+        }
+        let ticksPerFrame = nanosecondTicks / UInt64(timebase.numer)
+        guard ticksPerFrame > 0,
+              let projectedHostTime = try? Mbox2USBFrameScheduler.hostTime(
+                forUSBFrameNumber: targetFrame,
+                anchoredAt: frameNumber,
+                anchorHostTime: frameBoundary,
+                ticksPerUSBFrame: ticksPerFrame
+              ) else {
+            return nil
+        }
+
+        return Mbox2USBHardwareClockAnchor(
+            usbFrameNumber: targetFrame,
+            sampleTime: sampleTime,
+            hostTime: projectedHostTime
+        )
+    }
 }
 
 /// A single completed transaction from an asynchronous isochronous request.
@@ -111,6 +153,8 @@ nonisolated struct Mbox2IsochronousFrameResult: Sendable {
     let requestedBytes: UInt32
     let transferredBytes: UInt32
     let status: IOReturn
+    /// Observed completion time; may repeat across transactions and is not
+    /// treated as the USB frame boundary or sample-clock anchor.
     let timeStamp: IOUSBHostTime
 }
 
