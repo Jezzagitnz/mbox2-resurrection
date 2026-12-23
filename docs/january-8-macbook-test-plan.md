@@ -28,7 +28,7 @@ Interpretation:
 - Immediate open succeeds: the interface was already available at the time of the test.
 - Open succeeds after a WasClosed event: strong evidence of a cooperative release; record the event and retry result.
 - AttemptingOpen observed but no WasClosed: the notification broadcast occurred, but no service close was observed within the wait.
-- No AttemptingOpen observed: the expected open-notification path was not observed; do not escalate.
+- No AttemptingOpen observed: the expected open-notification broadcast was not observed by our observer. The app still records any WasClosed event and may retry once only if that event arrives; do not escalate.
 
 Do not run another app's audio workload during this short test. If macOS voluntarily releases an idle interface, its USB audio device may briefly disappear.
 
