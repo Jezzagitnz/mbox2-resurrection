@@ -54,8 +54,15 @@ Mbox2TransportClockPublish(Mbox2TransportRegion* region,
         return MBOX2_TRANSPORT_CLOCK_SEQUENCE_EXHAUSTED;
     }
 
+    /*
+     * Publish the odd marker before any payload stores. A release fence is
+     * required here: a release store alone orders earlier operations, not
+     * the following payload stores, and a reader could otherwise accept a
+     * mixed tuple on a weakly ordered CPU.
+     */
     __atomic_store_n(&region->hardware_clock_sequence,
-                     sequence + UINT64_C(1), __ATOMIC_RELEASE);
+                     sequence + UINT64_C(1), __ATOMIC_RELAXED);
+    __atomic_thread_fence(__ATOMIC_RELEASE);
     __atomic_store_n(&region->hardware_clock_generation,
                      expected_generation, __ATOMIC_RELAXED);
     __atomic_store_n(&region->hardware_sample_time,
@@ -108,8 +115,14 @@ Mbox2TransportClockRead(const Mbox2TransportRegion* region,
         const uint64_t generation_after =
             __atomic_load_n(&region->generation, __ATOMIC_ACQUIRE);
 
+        /*
+         * Keep all snapshot loads before the validating sequence load. An
+         * acquire load alone orders later operations, not the earlier payload
+         * reads, so the matching acquire fence is essential.
+         */
+        __atomic_thread_fence(__ATOMIC_ACQUIRE);
         const uint64_t after =
-            __atomic_load_n(&region->hardware_clock_sequence, __ATOMIC_ACQUIRE);
+            __atomic_load_n(&region->hardware_clock_sequence, __ATOMIC_RELAXED);
         const uint64_t generation_final =
             __atomic_load_n(&region->generation, __ATOMIC_ACQUIRE);
 
