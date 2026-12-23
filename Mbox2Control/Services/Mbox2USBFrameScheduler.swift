@@ -1,5 +1,12 @@
 import Foundation
 
+
+nonisolated struct Mbox2USBHardwareClockAnchor: Equatable, Sendable {
+    let usbFrameNumber: UInt64
+    let sampleTime: UInt64
+    let hostTime: UInt64
+}
+
 /// Reproduces the original Mbox 2 controller-frame start calculation.
 ///
 /// The original engine starts two USB frames ahead. Its asynchronous path
@@ -9,6 +16,9 @@ import Foundation
 nonisolated enum Mbox2USBFrameScheduler {
     enum ScheduleError: Error {
         case frameNumberOverflow
+        case frameNumberBeforeClockAnchor
+        case invalidFrameDuration
+        case hostTimeOverflow
         case invalidFrameListLength
         case invalidTransactionLayout
         case invalidPackedStereoS24TransactionGeometry
@@ -51,6 +61,68 @@ nonisolated enum Mbox2USBFrameScheduler {
             throw ScheduleError.frameNumberOverflow
         }
         return aligned
+    }
+
+
+    /// Projects a USB frame boundary from a controller-clock anchor. The
+    /// caller supplies Mach absolute-time ticks per 1-ms full-speed frame.
+    /// Completion-handler timestamps are deliberately not used here because
+    /// Apple defines them as observed completion times, which can repeat
+    /// across multiple transactions under interrupt latency or system load.
+    static func hostTime(
+        forUSBFrameNumber targetFrame: UInt64,
+        anchoredAt anchorFrame: UInt64,
+        anchorHostTime: UInt64,
+        ticksPerUSBFrame: UInt64
+    ) throws -> UInt64 {
+        guard ticksPerUSBFrame > 0 else {
+            throw ScheduleError.invalidFrameDuration
+        }
+        guard targetFrame >= anchorFrame else {
+            throw ScheduleError.frameNumberBeforeClockAnchor
+        }
+        let frameDelta = targetFrame - anchorFrame
+        let (deltaTicks, multiplyOverflow) =
+            frameDelta.multipliedReportingOverflow(by: ticksPerUSBFrame)
+        guard !multiplyOverflow else {
+            throw ScheduleError.hostTimeOverflow
+        }
+        let (projected, addOverflow) =
+            anchorHostTime.addingReportingOverflow(deltaTicks)
+        guard !addOverflow else {
+            throw ScheduleError.hostTimeOverflow
+        }
+        return projected
+    }
+
+    /// Advances the absolute sample-time anchor by one USB frame. The sample
+    /// count comes from the request's expected frame geometry, not its short
+    /// packet byte count, so USB underruns do not compress the sample timeline.
+    static func advance(
+        _ anchor: Mbox2USBHardwareClockAnchor,
+        bySampleFrames sampleFrames: UInt32,
+        ticksPerUSBFrame: UInt64
+    ) throws -> Mbox2USBHardwareClockAnchor {
+        guard sampleFrames > 0 else {
+            throw ScheduleError.invalidFrameListLength
+        }
+        let (nextFrame, frameOverflow) =
+            anchor.usbFrameNumber.addingReportingOverflow(1)
+        let (nextSample, sampleOverflow) =
+            anchor.sampleTime.addingReportingOverflow(UInt64(sampleFrames))
+        let (nextHostTime, timeOverflow) =
+            anchor.hostTime.addingReportingOverflow(ticksPerUSBFrame)
+        guard !frameOverflow, !sampleOverflow, !timeOverflow else {
+            throw ScheduleError.frameNumberOverflow
+        }
+        guard ticksPerUSBFrame > 0 else {
+            throw ScheduleError.invalidFrameDuration
+        }
+        return Mbox2USBHardwareClockAnchor(
+            usbFrameNumber: nextFrame,
+            sampleTime: nextSample,
+            hostTime: nextHostTime
+        )
     }
 
     /// Validates the full-speed Mbox 2 packed stereo S24 transaction shape.
