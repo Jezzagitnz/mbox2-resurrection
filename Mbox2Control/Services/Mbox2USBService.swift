@@ -67,6 +67,7 @@ struct Mbox2AudioInterfaceResult: Identifiable {
 struct Mbox2AudioInterfaceProbeResult: Identifiable {
     let interfaceNumber: UInt16
     let openSucceeded: Bool
+    let closeSucceeded: Bool
     let message: String
 
     var id: UInt16 { interfaceNumber }
@@ -392,60 +393,77 @@ final class Mbox2USBService {
         throws -> [Mbox2AudioInterfaceProbeResult] {
         closeAudioInterfaces()
 
-        var results: [UInt16: Mbox2AudioInterfaceProbeResult] = [:]
+        var results: [Mbox2AudioInterfaceProbeResult] = []
 
         try withMbox2Device { deviceService in
-            try withInterfaceIterator(on: deviceService) { interfaceService in
-                guard let interfaceNumber = numberProperty(
-                    "bInterfaceNumber",
-                    from: interfaceService
-                ),
-                audioInterfaceNumbers.contains(interfaceNumber),
-                results[interfaceNumber] == nil else {
-                    return false
-                }
+            // Test in the known interface order. Stop at the first missing,
+            // busy, or failed interface rather than probing around a failure.
+            for interfaceNumber in audioInterfaceNumbers {
+                var result: Mbox2AudioInterfaceProbeResult?
 
-                do {
-                    let rawInterface = try createAndOpenInterface(
-                        interfaceService,
-                        interfaceNumber: interfaceNumber
-                    )
-                    let closeStatus = Mbox2CloseUSBInterface(rawInterface)
-                    _ = Mbox2ReleaseUSBInterface(rawInterface)
+                try withInterfaceIterator(on: deviceService) { interfaceService in
+                    guard numberProperty(
+                        "bInterfaceNumber",
+                        from: interfaceService
+                    ) == interfaceNumber else {
+                        return false
+                    }
 
-                    guard closeStatus == kIOReturnSuccess else {
-                        throw systemError(
-                            closeStatus,
-                            description: "Interface \(interfaceNumber) opened, but the immediate ordinary close failed."
+                    do {
+                        let rawInterface = try createAndOpenInterface(
+                            interfaceService,
+                            interfaceNumber: interfaceNumber
+                        )
+                        let closeStatus = Mbox2CloseUSBInterface(rawInterface)
+                        _ = Mbox2ReleaseUSBInterface(rawInterface)
+
+                        if closeStatus == kIOReturnSuccess {
+                            result = Mbox2AudioInterfaceProbeResult(
+                                interfaceNumber: interfaceNumber,
+                                openSucceeded: true,
+                                closeSucceeded: true,
+                                message: "Ordinary open succeeded and the interface was immediately closed. No endpoint transfer was submitted."
+                            )
+                        } else {
+                            result = Mbox2AudioInterfaceProbeResult(
+                                interfaceNumber: interfaceNumber,
+                                openSucceeded: true,
+                                closeSucceeded: false,
+                                message: "Ordinary open succeeded, but immediate close failed: \(systemError(closeStatus, description: "USBInterfaceClose failed.").localizedDescription)"
+                            )
+                        }
+                    } catch {
+                        result = Mbox2AudioInterfaceProbeResult(
+                            interfaceNumber: interfaceNumber,
+                            openSucceeded: false,
+                            closeSucceeded: false,
+                            message: error.localizedDescription
                         )
                     }
 
-                    results[interfaceNumber] = Mbox2AudioInterfaceProbeResult(
-                        interfaceNumber: interfaceNumber,
-                        openSucceeded: true,
-                        message: "Ordinary open succeeded; immediately closed. No endpoint transfer was submitted."
-                    )
-                } catch {
-                    results[interfaceNumber] = Mbox2AudioInterfaceProbeResult(
-                        interfaceNumber: interfaceNumber,
-                        openSucceeded: false,
-                        message: error.localizedDescription
-                    )
+                    return true
                 }
 
-                return false
+                guard let result else {
+                    results.append(
+                        Mbox2AudioInterfaceProbeResult(
+                            interfaceNumber: interfaceNumber,
+                            openSucceeded: false,
+                            closeSucceeded: false,
+                            message: "No interface service was available to open."
+                        )
+                    )
+                    break
+                }
+
+                results.append(result)
+                guard result.openSucceeded && result.closeSucceeded else {
+                    break
+                }
             }
         }
 
-        for number in audioInterfaceNumbers where results[number] == nil {
-            results[number] = Mbox2AudioInterfaceProbeResult(
-                interfaceNumber: number,
-                openSucceeded: false,
-                message: "No interface service was available to open."
-            )
-        }
-
-        return audioInterfaceNumbers.compactMap { results[$0] }
+        return results
     }
 
     // MARK: - Audio Interface Initialisation
