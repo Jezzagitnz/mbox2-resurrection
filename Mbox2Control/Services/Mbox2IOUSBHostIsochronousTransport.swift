@@ -350,6 +350,8 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
                 return "The isochronous transaction plan is empty or invalid."
             case .frameNumberRequired:
                 return "A scheduled first USB frame number is required."
+            case .frameClockUnavailable:
+                return "The USB controller did not return a valid current microframe number."
             case .bufferTooLarge:
                 return "The requested isochronous buffer is too large."
             case .payloadLengthMismatch:
