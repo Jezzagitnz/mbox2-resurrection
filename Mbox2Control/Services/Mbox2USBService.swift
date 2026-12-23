@@ -73,6 +73,7 @@ struct Mbox2CooperativeInterfaceOpenResult: Identifiable {
     let retryOpenSucceeded: Bool
     let retentionObservationPerformed: Bool
     let observedAdditionalOpenAttempt: Bool
+    let observedSeizeAttempt: Bool
     let message: String
 
     var id: UInt16 { interfaceNumber }
@@ -85,6 +86,8 @@ struct Mbox2CooperativeInterfaceOpenResult: Identifiable {
 // IOMessage.h builds these with iokit_common_msg(), a macro Swift cannot import.
 private let kMbox2ServiceIsAttemptingOpen: natural_t = 0xE0000101
 private let kMbox2ServiceWasClosed: natural_t = 0xE0000110
+// XNU IOService.h defines kIOServiceSeize as the low open-option bit.
+private let kMbox2IOServiceSeizeOption: UInt = 0x1
 
 private final class Mbox2USBInterfaceOpenObserver {
     private let queue = DispatchQueue(
@@ -92,6 +95,7 @@ private final class Mbox2USBInterfaceOpenObserver {
     )
     private let attemptingOpen = DispatchSemaphore(value: 0)
     private let wasClosed = DispatchSemaphore(value: 0)
+    private var observedSeizeAttempt = false
     private var notificationPort: IONotificationPortRef?
     private var notification: io_object_t = 0
 
@@ -136,8 +140,15 @@ private final class Mbox2USBInterfaceOpenObserver {
         wasClosed.wait(timeout: .now() + timeout) == .success
     }
 
-    fileprivate func receive(messageType: natural_t) {
+    var didObserveSeizeAttempt: Bool {
+        queue.sync { observedSeizeAttempt }
+    }
+
+    fileprivate func receive(messageType: natural_t, openOptions: UInt) {
         if messageType == kMbox2ServiceIsAttemptingOpen {
+            if (openOptions & kMbox2IOServiceSeizeOption) != 0 {
+                observedSeizeAttempt = true
+            }
             attemptingOpen.signal()
         } else if messageType == kMbox2ServiceWasClosed {
             wasClosed.signal()
@@ -166,7 +177,10 @@ private func mbox2USBInterfaceOpenInterestCallback(
     let observer = Unmanaged<Mbox2USBInterfaceOpenObserver>
         .fromOpaque(refCon)
         .takeUnretainedValue()
-    observer.receive(messageType: messageType)
+    let openOptions = messageArgument.map {
+        UInt(bitPattern: UnsafeRawPointer($0))
+    } ?? 0
+    observer.receive(messageType: messageType, openOptions: openOptions)
 }
 
 struct Mbox2AudioInterfaceProbeResult: Identifiable {
@@ -686,6 +700,10 @@ final class Mbox2USBService {
                         message = "Ordinary open failed and no attempting-open notification was observed. No retry or escalation was attempted: \(error.localizedDescription)"
                     }
                 }
+
+                if observer.didObserveSeizeAttempt {
+                    message += " A separate client also attempted an open carrying kIOServiceSeize (0x1); this diagnostic used options=0 and did not seize."
+                }
             }
 
             let result = Mbox2CooperativeInterfaceOpenResult(
@@ -697,6 +715,7 @@ final class Mbox2USBService {
                 retryOpenSucceeded: retryOpenSucceeded,
                 retentionObservationPerformed: retentionObservationPerformed,
                 observedAdditionalOpenAttempt: observedAdditionalOpenAttempt,
+                observedSeizeAttempt: observer.didObserveSeizeAttempt,
                 message: message
             )
             results.append(result)
