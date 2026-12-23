@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import IOUSBHost
 import IOKit
 
@@ -79,6 +80,29 @@ nonisolated struct Mbox2USBControllerClockSample: Sendable {
     let microframeNumber: UInt64
     let frameNumber: UInt64
     let hostTime: IOUSBHostTime
+
+    /// Number of 125-microsecond microframes elapsed within this 1-ms USB frame.
+    var microframeOffsetWithinFrame: UInt64 {
+        microframeNumber % 8
+    }
+
+    /// Host absolute time adjusted back to the start of the containing USB frame.
+    /// Returns nil if the Mach timebase cannot be read or the offset underflows.
+    var frameBoundaryHostTime: IOUSBHostTime? {
+        var timebase = mach_timebase_info_data_t()
+        guard mach_timebase_info(&timebase) == KERN_SUCCESS,
+              timebase.numer != 0 else {
+            return nil
+        }
+
+        let offsetNanoseconds = microframeOffsetWithinFrame * 125_000
+        let offsetTicks = offsetNanoseconds * UInt64(timebase.denom) /
+            UInt64(timebase.numer)
+        guard hostTime >= offsetTicks else {
+            return nil
+        }
+        return hostTime - offsetTicks
+    }
 }
 
 /// A single completed transaction from an asynchronous isochronous request.
