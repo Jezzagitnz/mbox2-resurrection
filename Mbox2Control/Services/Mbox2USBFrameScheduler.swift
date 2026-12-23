@@ -11,6 +11,7 @@ nonisolated enum Mbox2USBFrameScheduler {
         case frameNumberOverflow
         case invalidFrameListLength
         case invalidTransactionLayout
+        case invalidPackedStereoS24TransactionGeometry
     }
 
     static func coordinatedStart(
