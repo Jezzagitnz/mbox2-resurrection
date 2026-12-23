@@ -367,6 +367,7 @@ struct ContentView: View {
                         disabled: device.connectionState != .detected ||
                             device.directInterfaceSnapshotInProgress ||
                             device.noMatchHandoffInProgress ||
+                            device.cooperativeInterfaceOpenInProgress ||
                             device.normalMatchingRestoreInProgress
                     ) {
                         device.refreshDirectInterfaceSnapshot()
@@ -527,6 +528,7 @@ struct ContentView: View {
                     (device.usbState != .interfaceInitialised &&
                      device.usbState != .communicating) ||
                     device.noMatchHandoffInProgress ||
+                    device.cooperativeInterfaceOpenInProgress ||
                     device.normalMatchingRestoreInProgress
                 )
                 Text(device.interface6HandshakeMessage)
