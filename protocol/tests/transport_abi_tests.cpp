@@ -1,4 +1,5 @@
 #include "mbox2/transport_abi.h"
+#include "mbox2/playback_ring.h"
 
 #include <cassert>
 #include <cstddef>
@@ -15,7 +16,7 @@ int main() {
         MBOX2_TRANSPORT_DEFAULT_RING_CAPACITY_FRAMES *
             sizeof(Mbox2CaptureFrame) +
         MBOX2_TRANSPORT_DEFAULT_RING_CAPACITY_FRAMES *
-            sizeof(Mbox2PlaybackFrame));
+            sizeof(Mbox2PlaybackSlot));
     region.sample_rate = 48000;
     region.active_capture_channels = 2;
     region.active_playback_channels = 2;
@@ -33,7 +34,7 @@ int main() {
     assert(region.capture_ring_offset >= region.header_bytes);
     assert(region.playback_ring_offset > region.capture_ring_offset);
     assert(region.region_bytes >= region.playback_ring_offset +
-        region.playback_capacity_frames * sizeof(Mbox2PlaybackFrame));
+        region.playback_capacity_frames * sizeof(Mbox2PlaybackSlot));
 
     // The shared ABI stores monotonically increasing counters, not wrapped indices.
     Mbox2AtomicStoreRelease(&region.capture_write_frame, 257);
