@@ -556,7 +556,7 @@ final class Mbox2Device {
         cooperativeInterfaceOpenInProgress = true
         cooperativeInterfaceOpenResults = []
         cooperativeInterfaceOpenMessage =
-            "Making one ordinary open attempt on interfaces 2, 4 and 5. Waiting briefly for a service WasClosed notification before at most one retry..."
+            "Making one ordinary open attempt on interfaces 2, 4 and 5. Waiting briefly for a service WasClosed notification before at most one retry; if access succeeds, observing for a competing open attempt for up to 500 ms..."
 
         let service = usbService
 
