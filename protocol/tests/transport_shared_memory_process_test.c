@@ -63,6 +63,7 @@ int main(void) {
     }
     memset(shared, 0, sizeof(*shared));
     shared->transport.capture_capacity_frames = kCapacity;
+    shared->transport.playback_capacity_frames = kCapacity;
     Mbox2AtomicStoreRelease(&shared->transport.generation, 1);
 
     if (!Mbox2PlaybackRingAtomicsAreLockFree()) {
