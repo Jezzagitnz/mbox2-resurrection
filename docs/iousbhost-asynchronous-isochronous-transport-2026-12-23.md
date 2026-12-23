@@ -1,0 +1,47 @@
+# IOUSBHost asynchronous isochronous transport boundary — 23 December 2026
+
+## Implemented
+
+`Mbox2IOUSBHostIsochronousTransport.swift` adds a narrow wrapper around Apple's documented `IOUSBHostPipe.enqueueIORequest(with:frameList:frameListCount:firstFrameNumber:completionHandler:)` API.
+
+The wrapper:
+
+- Accepts an already-created `IOUSBHostPipe`; it does not discover, create, open, or seize an interface.
+- Accepts an explicit per-frame byte-count list and a caller-supplied first USB frame number.
+- Bounds each request to at most four USB frames, each no larger than the descriptor's 296-byte full-speed packet capacity and aligned to a six-byte packed stereo S24 sample frame.
+- Requires an explicit non-zero frame number rather than guessing a schedule or relying on the XHCI-only "next available frame" behavior.
+- Retains the mutable transfer buffer and frame-list allocation until the asynchronous completion callback arrives.
+- Copies per-frame requested length, completed length, and status before returning from the IOUSBHost callback.
+- Dispatches payload copying and the client completion callback to a non-real-time serial queue.
+- Rejects malformed plans, mismatched playback payload sizes, oversized buffers, and exhausted request identifiers.
+
+For the original AdaptiveRead capture path, the intended caller supplies the two decoded USB-frame lengths for each request. The wrapper is generic enough to carry another explicit frame count, but it does not invent the Mbox playback frame-list shape.
+
+## Deliberately not implemented here
+
+This file does not:
+
+- Open interface 2, 4, or 5, or try to bypass an existing macOS owner.
+- Perform a no-match configuration handoff.
+- Select an alternate setting or create/reopen endpoint pipes.
+- Choose queue depth, USB frame cadence, feedback timing, or clock drift correction.
+- Feed the packed-S24 capture/playback rings or publish shared-memory audio.
+- Start transfers automatically or access hardware when the app launches.
+
+Those operations belong to separate lifecycle and scheduling layers. The next integration must first obtain an interface and pipe through an ordinary, non-forcing ownership path. If macOS reports the interface busy, the engine must stop without escalation.
+
+## Apple API basis
+
+Apple documents IOUSBHost as a user-space framework for custom and non-class-compliant USB devices. `IOUSBHostPipe` supports asynchronous isochronous requests with a retained mutable data buffer, a frame-list pointer, a frame count, a first frame number, and a completion handler. Each completed frame reports its own status and actual byte count.
+
+References:
+
+- https://developer.apple.com/documentation/iousbhost/
+- https://developer.apple.com/documentation/iousbhost/iousbhostpipe
+- https://developer.apple.com/documentation/iousbhost/iousbhostisochronouscompletionhandler
+- https://developer.apple.com/documentation/iousbhost/iousbhostisochronousframe/requestcount
+- https://developer.apple.com/documentation/iousbhost/iousbhostisochronousframe/completecount
+
+## Validation boundary
+
+The app's macOS CI build is the compile check for this wrapper. No Mbox was opened, no endpoint transfer was enqueued, no alternate setting was changed, and no hardware test was performed while adding it.
