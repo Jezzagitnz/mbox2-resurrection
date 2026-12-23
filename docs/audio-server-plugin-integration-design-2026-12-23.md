@@ -82,3 +82,25 @@ References:
 - Add a macOS SDK compile target and callback-level tests before any installation attempt.
 
 Until these pieces exist, the AudioServerPlugIn itself remains unimplemented. The HAL bridge and shared-memory transport foundation are now separately tested building blocks.
+
+## Critical Apple USB class-driver inhibition requirement
+
+Apple's TN3190 states that when a USB audio device uses a custom AudioServerPlugIn **without a driver extension**, the developer must provide and install a codeless DriverKit extension to inhibit the built-in Apple USB Audio class driver. The required `InhibitAudioClassDriver=true` property is merged onto the `IOUSBHostDevice` service by Apple's `AppleUSBMergeNub` matching mechanism.
+
+This is a real architecture gate for the Mbox 2 because macOS currently has `usbaudiod` owning its audio interfaces. Applicability must still be confirmed against the Mbox 2's exact descriptors and the target macOS release, but we cannot assume that installing an AudioServerPlugIn alone will stop the existing class driver from claiming the interfaces.
+
+Apple also clarifies that a codeless dext is not literally an empty plist: it contains a minimal executable subclass of a DriverKit class. DriverKit extensions require Apple-granted DriverKit entitlements; the containing app needs the System Extension installation entitlement, and system-extension distribution requires a matching Team ID plus Mac App Store distribution or notarization.
+
+References:
+- Apple TN3190, `InhibitAudioClassDriver`: https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations
+- Apple DriverKit entitlement request and provisioning: https://developer.apple.com/documentation/driverkit/requesting-entitlements-for-driverkit-development
+- Apple codeless dext requirements: https://developer.apple.com/documentation/systemextensions/implementing-drivers-system-extensions-and-kexts
+- Apple system-extension signing/distribution requirements: https://developer.apple.com/documentation/systemextensions
+
+This codeless-dext requirement conflicts with the current Mbox 2 project constraints: no DriverKit extension and no paid Developer ID / notarization route at this stage. It is therefore **not** being adopted as the plan.
+
+The non-DriverKit path remains conditional on proving one of these runtime approaches:
+1. The ordinary, non-seizing open notification causes `usbaudiod` to voluntarily close an idle interface, after which the user-space engine can open and retain it.
+2. The already-approved no-match configuration handoff can unmatch the built-in interface services for the active session, after which the engine can open and retain the interfaces. This is more disruptive and remains a fallback experiment, not the preferred path.
+
+If neither runtime approach works reliably, then a pure AudioServerPlugIn plus user-space USB engine may be blocked under the present constraints. We must report that honestly rather than silently introducing a codeless dext or another excluded mechanism.
