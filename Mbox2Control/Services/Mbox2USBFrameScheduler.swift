@@ -40,6 +40,22 @@ nonisolated enum Mbox2USBFrameScheduler {
         return aligned
     }
 
+    /// Validates the full-speed Mbox 2 packed stereo S24 transaction shape.
+    /// Each USB frame is at most 296 bytes and contains whole six-byte stereo
+    /// sample frames. A single request contains no more than four USB frames;
+    /// this deliberately does not prescribe the request queue depth.
+    static func validatePackedStereoS24TransactionByteCounts(
+        _ byteCounts: [UInt32]
+    ) throws {
+        guard !byteCounts.isEmpty,
+              byteCounts.count <= 4,
+              byteCounts.allSatisfy({
+                  $0 > 0 && $0 <= 296 && $0 % 6 == 0
+              }) else {
+            throw ScheduleError.invalidPackedStereoS24TransactionGeometry
+        }
+    }
+
     /// Computes contiguous data-buffer offsets for the modern
     /// IOUSBHostIsochronousTransaction API. Each transaction points into
     /// the same NSMutableData buffer; the offsets must fit UInt32.
