@@ -18,6 +18,38 @@ private func expect(
 struct Mbox2USBFrameSchedulerTests {
     static func main() {
     expect(
+        Mbox2USBFrameScheduler.controllerFrameNumber(fromMicroframe: 0) == 0,
+        "Microframe zero maps to controller frame zero"
+    )
+    expect(
+        Mbox2USBFrameScheduler.controllerFrameNumber(fromMicroframe: 7) == 0,
+        "The first eight controller microframe ticks belong to frame zero"
+    )
+    expect(
+        Mbox2USBFrameScheduler.controllerFrameNumber(fromMicroframe: 8) == 1,
+        "The eighth microframe boundary advances to frame one"
+    )
+    expect(
+        Mbox2USBFrameScheduler.controllerFrameNumber(fromMicroframe: 15) == 1,
+        "Microframe fifteen remains in frame one"
+    )
+    expect(
+        Mbox2USBFrameScheduler.controllerFrameNumber(fromMicroframe: 16) == 2,
+        "Microframe sixteen advances to frame two"
+    )
+    expect(
+        Mbox2USBFrameScheduler.controllerMicroframeOffset(fromMicroframe: 15) == 7,
+        "The within-frame offset is the low three microframe bits"
+    )
+    expect(
+        Mbox2USBFrameScheduler.controllerMicroframeOffset(fromMicroframe: 16) == 0,
+        "A frame boundary has zero microframe offset"
+    )
+    expect(
+        Mbox2USBFrameScheduler.controllerFrameNumber(fromMicroframe: UInt64.max) == UInt64.max / 8,
+        "Large controller microframe values convert without overflow"
+    )
+    expect(
         try Mbox2USBFrameScheduler.coordinatedStart(
             currentFrame: 100,
             alignToFourFrameBoundary: false
@@ -93,7 +125,7 @@ struct Mbox2USBFrameSchedulerTests {
             [6, 294, 288, 12]
         )
     } catch {
-        fatalError("Valid packed stereo S24 frame geometry was rejected: \\(error)")
+        fatalError("Valid packed stereo S24 frame geometry was rejected: \(error)")
     }
     do {
         try Mbox2USBFrameScheduler.validatePackedStereoS24TransactionByteCounts(
