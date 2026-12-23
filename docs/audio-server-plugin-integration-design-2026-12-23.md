@@ -52,6 +52,26 @@ This is a hardware capability documented by TI, **not yet a host-accessible Mbox
 
 Reference: TI TUSB3200 USB Streaming Controller manual, section 2.2.8.2, "Capture Counter and Register": https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/TUSB3200_Man.pdf
 
+### External TUSB3200-class clock-profile reference
+
+The M-Audio Audiophile USB is a useful architecture comparison, not a drop-in implementation. Linux's device documentation records that its 24-bit/48-kHz mode can run four input channels plus two output channels when the digital input is enabled, or two input plus four output channels in the alternative profile. Its 24-bit stream format is reported as packed big-endian S24, and the digital input must have an active source when selected as the external clock.
+
+The Linux driver filters alternate settings according to a host-side `device_setup` profile: for 24-bit/48-kHz with digital input enabled it keeps alternate setting 2; without digital input it keeps alternate setting 3. The documentation explains that these profiles correspond to asynchronous versus synchronous capture modes. This closely resembles the Mbox 2's two capture interfaces, which offer asynchronous alt 2 and synchronous alt 3, with the original Digidesign driver selecting between them according to its clock-source preference.
+
+This is evidence that a TUSB3200-family full-speed design can support the required 4-in/2-out 24-bit/48-kHz bandwidth, and that external S/PDIF clocking requires a coordinated alternate-setting profile. It reinforces two design requirements for the Mbox 2 engine:
+
+1. Expose an explicit user-facing clock source choice (Internal / S/PDIF) rather than relying on the host class driver to infer the clock topology.
+2. Apply the matching alternate settings to both capture interfaces as one coordinated configuration change before starting the streams.
+
+The Mbox 2's S/PDIF output mirrors its analogue outputs, so it does not add another two playback channels to the 4-in/2-out bandwidth calculation. The Mbox 2's three normal PCM data endpoints are each stereo; at 24-bit/48-kHz, a 49-sample full-speed packet is 294 bytes per endpoint, or 882 bytes total per 1-ms frame. The preserved Mbox 2 descriptors advertise 296-byte maximum packets, leaving small packet headroom.
+
+Important limitation: the Audiophile USB used a vendor driver/control panel on Mac OS X in its original release, and the Linux class driver applies device-specific profile filtering. This comparison does not prove that Apple's generic USB Audio driver can handle the Mbox 2's descriptor/clock model. It does show why the Mbox 2's original host driver had to choose the clock profile explicitly.
+
+References:
+- Linux kernel, Audiophile USB capabilities, big-endian 24-bit formats and external-clock requirements: https://docs.kernel.org/sound/cards/audiophile-usb.html
+- Linux kernel, `audiophile_skip_setting_quirk` and alternate-setting filtering: https://github.com/torvalds/linux/blob/204d9a62039b78714199e4e77b03d07618af1f3e/sound/usb/quirks.c
+- Sound On Sound, M-Audio Audiophile USB on Mac OS X with its supplied driver/control panel: https://www.soundonsound.com/reviews/m-audio-audiophile-usb
+
 ## Sandbox and shared-memory ownership
 
 Apple's AudioServerPlugIn documentation is explicit: the plug-in runs in a sandboxed host, must not call the client HAL API, and must declare any Mach services it needs in `AudioServerPlugIn_MachServices` in its bundle Info.plist.
