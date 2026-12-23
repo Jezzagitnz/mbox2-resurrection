@@ -1,6 +1,6 @@
 import Foundation
 
-private func expect(_ condition: @autoclosure () -> Bool, _ message: String) {
+private func expect(_ condition: Bool, _ message: String) {
     if !condition() {
         fatalError(message)
     }
