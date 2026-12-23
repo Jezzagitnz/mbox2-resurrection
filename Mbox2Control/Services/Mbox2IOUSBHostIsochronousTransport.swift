@@ -142,6 +142,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     /// (normally the already-open interface or device object). IOUSBHostPipe does
     /// not expose this host timing query itself.
     func currentControllerFrameNumber() -> UInt64 {
+        // Swift imports Objective-C frameNumberWithTime: as frameNumber(withTime:).
         frameClock.frameNumber(withTime: nil)
     }
 
