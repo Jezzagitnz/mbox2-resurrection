@@ -61,19 +61,22 @@ static void test_capture_completion(void) {
     assert(quad[3].bytes[0] == 0 && quad[3].bytes[1] == 0);
 
     // A per-frame error preserves timing by publishing a silent USB frame.
+    uint8_t error_payload[30] = {0};
+    memcpy(error_payload, payload, sizeof(payload));
     Mbox2AdaptiveReadCaptureCompletion errored = {
         .generation = 7,
         .transfer_status = 0,
-        .payload_bytes = 24,
+        .payload_bytes = sizeof(error_payload),
         .frames = {
             {.offset = 12, .requested_bytes = 12, .transferred_bytes = 7,
              .expected_sample_frames = 2, .status = 0},
-            {.offset = 18, .requested_bytes = 6, .transferred_bytes = 6,
+            {.offset = 24, .requested_bytes = 6, .transferred_bytes = 6,
              .expected_sample_frames = 1, .status = 0xE00002BC}
         }
     };
     assert(Mbox2AdaptiveReadCompletionPushCaptureRing(
-        &pair, &ring4, slots4, &errored, payload, 24, 7, &zeroFilled) ==
+        &pair, &ring4, slots4, &errored, error_payload,
+        sizeof(error_payload), 7, &zeroFilled) ==
         MBOX2_USB_RING_ADAPTER_PARTIAL);
     assert(zeroFilled == 2);
     assert(slots4[5].bytes[0] == 0x10 && slots4[5].bytes[1] == 0 &&
