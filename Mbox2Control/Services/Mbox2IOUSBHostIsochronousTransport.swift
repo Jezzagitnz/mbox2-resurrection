@@ -52,6 +52,24 @@ final class Mbox2IOUSBHostIsochronousTransport {
         self.completionQueue = completionQueue
     }
 
+    /// Reads the USB controller's current frame counter from the already-open pipe.
+    /// This is a host-controller timing query, not a USB endpoint transfer.
+    func currentControllerFrameNumber() -> UInt64 {
+        pipe.frameNumber(withTime: nil)
+    }
+
+    /// Calculates the original driver's coordinated stream start target.
+    /// The asynchronous default path aligns the current-frame + 2 target
+    /// upward to a four-frame boundary.
+    func coordinatedStartFrameNumber(
+        alignToFourFrameBoundary: Bool
+    ) throws -> UInt64 {
+        try Mbox2USBFrameScheduler.coordinatedStart(
+            currentFrame: currentControllerFrameNumber(),
+            alignToFourFrameBoundary: alignToFourFrameBoundary
+        )
+    }
+
     /// Enqueues an isochronous transfer on the supplied pipe.
     ///
     /// `frameByteCounts` describes the contiguous USB frame payload layout.
