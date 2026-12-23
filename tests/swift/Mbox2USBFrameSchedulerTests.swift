@@ -14,7 +14,9 @@ private func expect(
     }
 }
 
-do {
+@main
+struct Mbox2USBFrameSchedulerTests {
+    static func main() {
     expect(
         try Mbox2USBFrameScheduler.coordinatedStart(
             currentFrame: 100,
@@ -105,4 +107,6 @@ do {
     }
 
     print("Mbox 2 USB frame scheduler tests passed")
+}
+    }
 }
