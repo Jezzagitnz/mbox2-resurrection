@@ -85,3 +85,11 @@ The diagnostic does not call any seize or capture API. It sends no configuration
 The first app/IOKit compile validation is running in PR #50. The actual response of Apple's `usbaudiod` remains unknown until the Mbox 2 is tested.
 
 Notification interpretation: `kIOMessageServiceWasClosed` reports that the IOKit service was closed; it does not identify the closing client in the callback. Because the first ordinary open failed while the service was exclusively owned, a WasClosed event immediately after the attempt is strong evidence of a cooperative release, but the app reports the event itself rather than claiming to identify the actor.
+
+## Swift SDK notification constant detail
+
+The macOS 27 SDK's `IOMessage.h` defines these values through the `iokit_common_msg()` macro. Swift cannot import that macro expansion ("structure not supported"), so the app uses the exact UInt32 values from the header:
+- `kIOMessageServiceIsAttemptingOpen`: `0xE0000101`
+- `kIOMessageServiceWasClosed`: `0xE0000110`
+
+The interface-control CI first caught this importer limitation during Swift type-checking. The app now uses project-prefixed constants with those values; the follow-up compile is pending.
