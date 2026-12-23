@@ -31,6 +31,35 @@ The PCM boundary between the USB engine and this float32 HAL transport is now ex
 
 The conversion functions and ring bridge pass the 27-test protocol suite. `pcm_ring_bridge.h` drains the aligned analogue/S/PDIF packed capture pair into the shared float32 capture FIFO after preflighting FIFO capacity, and converts absolute-time float32 playback frames into the packed S24 USB ring. Missing playback frames are written as silence. These helpers run on the USB/bridge worker, not in the real-time HAL callback. They are now a tested ring-to-ring integration layer, but are not yet called by the live USB process or AudioServerPlugIn lifecycle.
 
+### Line 6 community driver: user-space daemon plus AudioServerPlugIn
+
+The public community project [pbannykh/line6-coreaudio](https://github.com/pbannykh/line6-coreaudio) is a particularly close architecture reference. It is not an official Line 6 product and is not affiliated with Line 6. It targets the vendor-specific POD X3/POD X3 Live interfaces, which use USB device class `0xFF` rather than USB Audio Class. Its macOS implementation demonstrates:
+
+- A user-space daemon using libusb isochronous transfers to read the hardware.
+- A separate CoreAudio `AudioServerPlugIn` bundle loaded by `coreaudiod`.
+- A POSIX shared-memory single-producer/single-consumer ring between the daemon and plug-in.
+- Ad-hoc signing and personal installation without a kernel extension, DriverKit extension or paid Developer ID account.
+- On-demand user LaunchAgent lifecycle and automatic device presence monitoring.
+
+The project is capture-only; its README explicitly says playback is not implemented. It also reports a faint click every few minutes because its host-clock HAL timeline is not locked to the device sample clock. Those limitations are important: this is evidence for the *architecture*, not a usable Mbox 2 driver. Our ABI v2 sample/host-time tuple and frame-aligned clock work are intended to avoid that free-running-clock weakness, and our target must support both capture and playback.
+
+The Line 6 daemon also sends silence on its OUT endpoint because the POD X3 specifically requires an OUT stream to clock its capture. This is a device-specific `IN_NEEDS_OUT` quirk and must **not** be copied to the Mbox 2 without evidence. The Mbox 2 has a separate AsyncWrite playback endpoint and explicit feedback endpoint; its own original transport remains the authority.
+
+#### Mbox 2 implication: vendor-specific interface descriptors as a firmware fallback
+
+The Mbox 2 currently advertises Audio Control interface 1 and Audio Streaming interfaces 2–5 as class `0x01`; these are the interfaces to which modern macOS attaches `usbaudiod`. Interface 6 is already vendor-specific (`0xFF`). The Line 6 reference raises a focused firmware hypothesis: preserve the Mbox 2's existing endpoint addresses, alternate settings, packed-S24BE wire protocol and vendor control protocol, but change the audio interface class/subclass/protocol descriptors to vendor-specific values. If Apple's matching rules are driven by the interface class as expected, this could prevent the built-in USB Audio driver from attaching, allow an ordinary user-space daemon to own the endpoints, and remove the need for a codeless dext solely to inhibit that class driver. The HAL plug-in could then publish the device, as the Line 6 project does.
+
+This is potentially a smaller firmware change than converting the device to a complete standards-compliant UAC1 function, and it avoids the historical AppleUSBAudio little-endian PCM interpretation risk by letting our own engine consume the known S24BE format. It is **not yet proven** that changing only the interface class fields is sufficient: modern `usbaudiod` may have additional VID/PID matching, descriptor parsers may expect the current class-specific descriptor tree, and the TUSB3200C firmware/EEPROM implementation and recovery path remain unverified. A reclassified device would no longer appear as a generic USB audio device; the custom daemon and HAL plug-in would be required.
+
+This is a small fallback feasibility path only. It does not change the primary ordinary-access investigation, and it authorises no EEPROM access or firmware write. Before considering implementation, establish from source and descriptor matching evidence that class reclassification prevents `usbaudiod` binding, and establish a verified full-size Mbox 2 firmware backup/restore/recovery path. The Line 6 source itself is an independent community project; its vendor-specific protocol and POD X3-specific OUT-clock requirement are not Mbox 2 protocol instructions.
+
+References:
+- Community project and explicit no-DriverKit / input-only status: https://github.com/pbannykh/line6-coreaudio
+- Architecture: https://github.com/pbannykh/line6-coreaudio/blob/main/docs/ARCHITECTURE.md
+- USB protocol and vendor-specific device class: https://github.com/pbannykh/line6-coreaudio/blob/main/docs/PROTOCOL.md
+- Line 6 HAL implementation: https://github.com/pbannykh/line6-coreaudio/blob/main/plugin/Line6HAL.c
+- Line 6 daemon USB implementation: https://github.com/pbannykh/line6-coreaudio/blob/main/daemon/src/usb.rs
+
 The playback ring has a single serialized writer contract. The regression tests prove sequential overlapping WriteMix calls overwrite the same absolute sample-time positions, and older writes cannot replace newer samples. They do not prove concurrent writers are serialized by every Core Audio host configuration. Confirm the callback concurrency model before enabling multiple simultaneous writers; if necessary, add a nonblocking multi-writer arbitration design rather than a mutex or spin-wait.
 
 Apple references:
