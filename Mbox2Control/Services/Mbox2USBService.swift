@@ -64,6 +64,14 @@ struct Mbox2AudioInterfaceResult: Identifiable {
     var id: UInt16 { interfaceNumber }
 }
 
+struct Mbox2AudioInterfaceProbeResult: Identifiable {
+    let interfaceNumber: UInt16
+    let openSucceeded: Bool
+    let message: String
+
+    var id: UInt16 { interfaceNumber }
+}
+
 struct Mbox2ConfigurationTransitionResult {
     let beforeInterfaceNumbers: [UInt8]
     let afterInterfaceNumbers: [UInt8]
