@@ -10,6 +10,7 @@ enum Mbox2USBFrameScheduler {
     enum ScheduleError: Error {
         case frameNumberOverflow
         case invalidFrameListLength
+        case invalidTransactionLayout
     }
 
     static func coordinatedStart(
@@ -36,6 +37,35 @@ enum Mbox2USBFrameScheduler {
             throw ScheduleError.frameNumberOverflow
         }
         return aligned
+    }
+
+    /// Computes contiguous data-buffer offsets for the modern
+    /// IOUSBHostIsochronousTransaction API. Each transaction points into
+    /// the same NSMutableData buffer; the offsets must fit UInt32.
+    static func transactionOffsets(
+        for byteCounts: [UInt32]
+    ) throws -> [UInt32] {
+        guard !byteCounts.isEmpty,
+              byteCounts.allSatisfy({ $0 > 0 }) else {
+            throw ScheduleError.invalidTransactionLayout
+        }
+
+        var offsets: [UInt32] = []
+        offsets.reserveCapacity(byteCounts.count)
+        var nextOffset: UInt64 = 0
+
+        for byteCount in byteCounts {
+            guard nextOffset <= UInt64(UInt32.max) else {
+                throw ScheduleError.invalidTransactionLayout
+            }
+            offsets.append(UInt32(nextOffset))
+            nextOffset += UInt64(byteCount)
+        }
+
+        guard nextOffset <= UInt64(UInt32.max) else {
+            throw ScheduleError.invalidTransactionLayout
+        }
+        return offsets
     }
 
     static func nextListStart(
