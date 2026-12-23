@@ -593,6 +593,8 @@ final class Mbox2USBService {
     // If the current owner voluntarily closes, interested clients receive
     // kIOMessageServiceWasClosed. We retry exactly once only after observing it.
     // No seize/capture option or configuration/alternate-setting change is used.
+    // Register interest before opening: IOService::open publishes the
+    // ordinary attempting-open message before exclusive-owner arbitration.
     func probeCooperativeAudioInterfaceOpen()
         throws -> [Mbox2CooperativeInterfaceOpenResult] {
         closeAudioInterfaces()
