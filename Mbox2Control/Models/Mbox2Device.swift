@@ -462,7 +462,8 @@ final class Mbox2Device {
     // confirmation before calling this method.
     func testNoMatchConfigurationHandoff() {
         guard !noMatchHandoffInProgress,
-              !normalMatchingRestoreInProgress else { return }
+              !normalMatchingRestoreInProgress,
+              !audioInterfaceOpenProbeInProgress else { return }
 
         noMatchHandoffInProgress = true
         noMatchHandoffSucceeded = false
