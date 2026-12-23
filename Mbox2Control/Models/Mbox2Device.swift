@@ -151,6 +151,10 @@ final class Mbox2Device {
     var hostDeviceAccessInProgress = false
 
     var noMatchHandoffMessage = "No-match configuration handoff has not been run."
+    var noMatchHandoffSucceeded = false
+    var audioInterfaceOpenProbeResults: [Mbox2AudioInterfaceProbeResult] = []
+    var audioInterfaceOpenProbeMessage = "Post-handoff ordinary audio-interface open test has not been run."
+    var audioInterfaceOpenProbeInProgress = false
     var noMatchHandoffInProgress = false
     var normalMatchingRestoreMessage = "Normal interface matching has not been restored by this app."
     var normalMatchingRestoreInProgress = false
@@ -461,6 +465,9 @@ final class Mbox2Device {
               !normalMatchingRestoreInProgress else { return }
 
         noMatchHandoffInProgress = true
+        noMatchHandoffSucceeded = false
+        audioInterfaceOpenProbeResults = []
+        audioInterfaceOpenProbeMessage = "Run the ordinary open/close probe after a successful no-match handoff."
         noMatchHandoffMessage =
             "Closing this app's existing USB handles and requesting configuration 1 with interface matching disabled..."
 
@@ -487,6 +494,7 @@ final class Mbox2Device {
 
                 switch result {
                 case .success(let value):
+                    self.noMatchHandoffSucceeded = true
                     self.connectionState = .detected
                     self.usbCheckMessage =
                         "Configuration 1 was selected without interface matching. Re-open interface 6 only after reviewing the result."
@@ -499,9 +507,59 @@ final class Mbox2Device {
                         "Elapsed: \(String(format: "%.1f", value.elapsedMilliseconds)) ms. " +
                         "No replacement interface was opened. The snapshot is immediate; child services may not yet be published."
                 case .failure(let error):
+                    self.noMatchHandoffSucceeded = false
                     self.noMatchHandoffMessage =
                         "Configuration handoff failed: \(error.localizedDescription). " +
                         "This app's interface handles have been closed; no seize/capture fallback or automatic restoration was attempted."
+                }
+            }
+        }
+    }
+
+    // Manual ownership test after a successful no-match handoff. Each
+    // interface is opened through ordinary USBInterfaceOpen and immediately
+    // closed; no audio transfer or alternate-setting change is performed.
+    func testPostHandoffAudioInterfaceOpenClose() {
+        guard noMatchHandoffSucceeded,
+              !audioInterfaceOpenProbeInProgress,
+              !noMatchHandoffInProgress,
+              !normalMatchingRestoreInProgress else {
+            audioInterfaceOpenProbeMessage =
+                "Run a successful no-match configuration handoff first."
+            return
+        }
+
+        audioInterfaceOpenProbeInProgress = true
+        audioInterfaceOpenProbeResults = []
+        audioInterfaceOpenProbeMessage =
+            "Testing ordinary open/close access to interfaces 2, 4 and 5 one at a time..."
+
+        let service = usbService
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result: Result<[Mbox2AudioInterfaceProbeResult], Error>
+            do {
+                result = .success(try service.probeAudioInterfaceOpenClose())
+            } catch {
+                result = .failure(error)
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.audioInterfaceOpenProbeInProgress = false
+
+                switch result {
+                case .success(let values):
+                    self.audioInterfaceOpenProbeResults = values
+                    let summary = values.map { value in
+                        "Interface \(value.interfaceNumber): " +
+                        (value.openSucceeded ? "OPEN/CLOSE OK" : "NOT OPENED") +
+                        " — \(value.message)"
+                    }.joined(separator: "  ")
+                    self.audioInterfaceOpenProbeMessage = summary
+                case .failure(let error):
+                    self.audioInterfaceOpenProbeMessage =
+                        "Ordinary audio-interface enumeration failed: \(error.localizedDescription)"
                 }
             }
         }
@@ -536,6 +594,7 @@ final class Mbox2Device {
 
                 switch result {
                 case .success(let value):
+                    self.noMatchHandoffSucceeded = false
                     self.connectionState = .detected
                     self.usbCheckMessage =
                         "Normal interface matching was requested. Apple audio stream publication still needs independent verification."
