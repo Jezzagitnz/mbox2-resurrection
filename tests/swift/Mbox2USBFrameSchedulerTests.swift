@@ -5,7 +5,8 @@ private func expect(
     _ message: String
 ) {
     do {
-        if try !condition() {
+        let result = try condition()
+        if !result {
             fatalError(message)
         }
     } catch {
