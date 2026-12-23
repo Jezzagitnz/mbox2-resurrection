@@ -517,6 +517,60 @@ final class Mbox2USBService {
         }
     }
 
+    private func withMbox2HostInterface<T>(
+        interfaceNumber: UInt16,
+        _ operation: (io_service_t) throws -> T
+    ) throws -> T {
+        guard let matching = IOServiceMatching("IOUSBHostInterface") else {
+            throw serviceError(
+                "Could not create modern USB interface matching dictionary."
+            )
+        }
+
+        var iterator: io_iterator_t = 0
+        let result = IOServiceGetMatchingServices(
+            kIOMainPortDefault,
+            matching,
+            &iterator
+        )
+        guard result == KERN_SUCCESS else {
+            throw systemError(
+                result,
+                description: "Could not enumerate modern USB interface services."
+            )
+        }
+
+        defer {
+            _ = IOObjectRelease(iterator)
+        }
+
+        while true {
+            let service = IOIteratorNext(iterator)
+            if service == 0 {
+                break
+            }
+
+            defer {
+                _ = IOObjectRelease(service)
+            }
+
+            guard
+                numberProperty("idVendor", from: service) == expectedVendorID,
+                numberProperty("idProduct", from: service) == expectedProductID,
+                numberProperty("bConfigurationValue", from: service) == 1,
+                numberProperty("bInterfaceNumber", from: service) == interfaceNumber
+            else {
+                continue
+            }
+
+            return try operation(service)
+        }
+
+        throw serviceError(
+            "Modern IOUSBHostInterface service for Mbox 2 interface \(interfaceNumber) was not found."
+        )
+    }
+
     private func withMbox2Device<T>(
         _ operation: (io_service_t) throws -> T
     ) throws -> T {
