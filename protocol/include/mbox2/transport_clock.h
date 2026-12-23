@@ -110,12 +110,15 @@ Mbox2TransportClockRead(const Mbox2TransportRegion* region,
 
         const uint64_t after =
             __atomic_load_n(&region->hardware_clock_sequence, __ATOMIC_ACQUIRE);
+        const uint64_t generation_final =
+            __atomic_load_n(&region->generation, __ATOMIC_ACQUIRE);
 
         if (before != after || (after & UINT64_C(1))) {
             continue;
         }
         if (generation_before != generation_after ||
-            clock_generation != generation_after) {
+            generation_after != generation_final ||
+            clock_generation != generation_final) {
             return MBOX2_TRANSPORT_CLOCK_STALE_GENERATION;
         }
 
