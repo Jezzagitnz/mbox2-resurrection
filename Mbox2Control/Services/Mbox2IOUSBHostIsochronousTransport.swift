@@ -35,7 +35,7 @@ nonisolated struct Mbox2IsochronousTransferResult: Sendable {
 /// payload copying and the client callback are dispatched to a non-real-time
 /// queue.
 nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable {
-    private struct PendingRequest {
+    private struct PendingRequest: @unchecked Sendable {
         let data: NSMutableData
         let transactionList: UnsafeMutablePointer<IOUSBHostIsochronousTransaction>
         let transactionCount: Int
