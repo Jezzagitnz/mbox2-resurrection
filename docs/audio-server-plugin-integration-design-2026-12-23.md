@@ -29,7 +29,7 @@ The PCM boundary between the USB engine and this float32 HAL transport is now ex
 - Playback: stereo float32 `Mbox2PlaybackFrame` becomes packed S24_3BE while preserving its absolute sample time.
 - Quantization is deterministic: NaN becomes silence, infinities/out-of-range values saturate, and finite values round to nearest with half values away from zero.
 
-The conversion functions and boundary cases pass the 25-test protocol suite. They are a tested building block, not yet wired into the production USB/shared-memory engine loop.
+The conversion functions and ring bridge pass the 26-test protocol suite. `pcm_ring_bridge.h` drains the aligned analogue/S/PDIF packed capture pair into the shared float32 capture FIFO after preflighting FIFO capacity, and converts absolute-time float32 playback frames into the packed S24 USB ring. Missing playback frames are written as silence. These helpers run on the USB/bridge worker, not in the real-time HAL callback. They are now a tested ring-to-ring integration layer, but are not yet called by the live USB process or AudioServerPlugIn lifecycle.
 
 The playback ring has a single serialized writer contract. The regression tests prove sequential overlapping WriteMix calls overwrite the same absolute sample-time positions, and older writes cannot replace newer samples. They do not prove concurrent writers are serialized by every Core Audio host configuration. Confirm the callback concurrency model before enabling multiple simultaneous writers; if necessary, add a nonblocking multi-writer arbitration design rather than a mutex or spin-wait.
 
