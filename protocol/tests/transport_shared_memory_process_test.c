@@ -1,5 +1,6 @@
 #include "mbox2/capture_ring.h"
 #include "mbox2/playback_ring.h"
+#include "mbox2/transport_clock.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -66,6 +67,11 @@ int main(void) {
     shared->transport.capture_capacity_frames = kCapacity;
     shared->transport.playback_capacity_frames = kCapacity;
     Mbox2AtomicStoreRelease(&shared->transport.generation, 1);
+    if (Mbox2TransportClockPublish(&shared->transport, 1, 0, ~UINT64_C(0)) !=
+        MBOX2_TRANSPORT_CLOCK_OK) {
+        return fail("initial shared clock publication failed",
+                    name, fd, shared, -1);
+    }
 
     if (!Mbox2PlaybackRingAtomicsAreLockFree()) {
         return fail("64/32-bit shared atomics are not lock-free",
@@ -100,6 +106,16 @@ int main(void) {
         (void)munmap(shared, sizeof(*shared));
         (void)close(fd);
         shared = child_mapping;
+
+        Mbox2TransportClockSnapshot clock_snapshot = {0};
+        if (Mbox2TransportClockRead(&shared->transport, &clock_snapshot) !=
+                MBOX2_TRANSPORT_CLOCK_OK ||
+            clock_snapshot.generation != 1 ||
+            clock_snapshot.sample_time != 0 ||
+            clock_snapshot.host_time != ~UINT64_C(0)) {
+            __atomic_store_n(&shared->child_error, 6, __ATOMIC_RELEASE);
+            _exit(7);
+        }
 
         for (uint64_t expected = 1; expected <= kFrames; ++expected) {
             Mbox2CaptureFrame frame;
