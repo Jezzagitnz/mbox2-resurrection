@@ -83,7 +83,7 @@ nonisolated struct Mbox2USBControllerClockSample: Sendable {
 
     /// Number of 125-microsecond microframes elapsed within this 1-ms USB frame.
     var microframeOffsetWithinFrame: UInt64 {
-        microframeNumber % 8
+        Mbox2USBFrameScheduler.controllerMicroframeOffset(fromMicroframe: microframeNumber)
     }
 
     /// Host absolute time adjusted back to the start of the containing USB frame.
@@ -182,7 +182,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         }
         return Mbox2USBControllerClockSample(
             microframeNumber: microframe,
-            frameNumber: microframe / 8,
+            frameNumber: Mbox2USBFrameScheduler.controllerFrameNumber(fromMicroframe: microframe),
             hostTime: hostTime
         )
     }
