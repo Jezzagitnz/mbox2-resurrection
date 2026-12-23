@@ -37,10 +37,10 @@ The plug-in should publish one device object, one four-channel input stream, and
 - `StartIO` / `StopIO`: maintain a client-aware running count and publish a lightweight streaming-request flag. Do not perform lengthy USB startup or wait for the engine from a real-time callback.
 - `WillDoIOOperation`: advertise only the input and output operations actually implemented.
 - `DoIOOperation`: call the prevalidated bridge helpers only.
-- `GetZeroTimeStamp`: provide a coherent sample-time/host-time mapping. The current transport contains a hardware sample counter, but a trustworthy host-time anchor and a coherent snapshot protocol still need to be designed before the HAL clock is implemented.
+- `GetZeroTimeStamp`: provide a coherent sample-time/host-time mapping. The version-2 transport now carries a seqlock-protected tuple of clock generation, absolute hardware sample time, and host absolute-time ticks. `transport_clock.h` provides a bounded three-attempt reader and a single-writer publisher. The USB engine still needs to populate that tuple from a trustworthy USB-controller/frame-time anchor; until then it is a clock-snapshot mechanism, not a working HAL clock.
 - Configuration changes affecting stream structure or IO must go through the host's request/perform configuration-change lifecycle.
 
-The USB engine's hardware clock must ultimately be the authority for the device timeline. A free-running host clock that is not disciplined against Mbox USB sample progress can drift. The current ABI's `hardware_sample_time` is groundwork, not yet a complete zero-timestamp implementation.
+The USB engine's hardware clock must ultimately be the authority for the device timeline. A free-running host clock that is not disciplined against Mbox USB sample progress can drift. The version-2 ABI's sample/host-time tuple is groundwork, not yet a complete zero-timestamp implementation.
 
 ## Sandbox and shared-memory ownership
 
