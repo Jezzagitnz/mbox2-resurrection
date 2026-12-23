@@ -30,4 +30,4 @@ The current ABI is still a fixed-layout prototype. Its float32 HAL-side represen
 
 ## Validation target
 
-The new test is registered with CMake as `mbox2_transport_shared_memory_process_test`. It should run in the protocol-core CI matrix on supported POSIX hosts. A successful CI run moves the shared-memory transport from unimplemented to a tested cross-process foundation; production mapping and HAL integration remain open work.
+The process test is registered as `mbox2_transport_shared_memory_process_test`; C and C++ layout tests are registered as `mbox2_transport_layout_tests` and `mbox2_transport_layout_cpp_compatibility_test`. The first two new tests passed in the 20/20 protocol-core run. The C++ compatibility test was added afterwards and is awaiting its own CI result. Passing these tests validates the ABI/ring foundation only; production mapping and HAL integration remain open work.
