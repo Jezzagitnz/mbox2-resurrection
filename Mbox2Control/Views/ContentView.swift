@@ -559,7 +559,7 @@ struct ContentView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.green)
                 }
-                Text("Makes one normal IOUSBHostInterface open attempt on interfaces 2, 4 and 5. IOKit may notify the existing owner that another client is attempting to open the interface. If the existing owner voluntarily closes, the app may observe WasClosed and retry once; the notification itself does not identify which client closed. This is the least disruptive ownership experiment currently identified; it may briefly interrupt Apple's USB audio service if that service chooses to release an idle interface.")
+                Text("Makes one normal IOUSBHostInterface open attempt on interfaces 2, 4 and 5. IOKit may notify the existing owner that another client is attempting to open the interface. If the existing owner voluntarily closes, the app may observe WasClosed and retry once; the notification itself does not identify which client closed. This is the least disruptive ownership experiment currently identified; it may briefly interrupt Apple's USB audio service if that service chooses to release an idle interface. A successful test handle is immediately destroyed, so this proves temporary access only, not sustained ownership.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Button {
