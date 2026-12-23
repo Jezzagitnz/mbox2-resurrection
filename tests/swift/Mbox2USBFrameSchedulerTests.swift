@@ -88,6 +88,43 @@ struct Mbox2USBFrameSchedulerTests {
         try Mbox2USBFrameScheduler.transactionOffsets(for: [12, 18, 24]) == [0, 12, 30],
         "Transaction offsets must describe contiguous payload regions"
     )
+    do {
+        try Mbox2USBFrameScheduler.validatePackedStereoS24TransactionByteCounts(
+            [6, 294, 288, 12]
+        )
+    } catch {
+        fatalError("Valid packed stereo S24 frame geometry was rejected: \\(error)")
+    }
+    do {
+        try Mbox2USBFrameScheduler.validatePackedStereoS24TransactionByteCounts(
+            [6, 300]
+        )
+        fatalError("Expected a transaction larger than 296 bytes to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidPackedStereoS24TransactionGeometry {
+        // Expected.
+    } catch {
+        fatalError("Unexpected geometry validation error")
+    }
+    do {
+        try Mbox2USBFrameScheduler.validatePackedStereoS24TransactionByteCounts(
+            [7]
+        )
+        fatalError("Expected a non-integral stereo S24 frame to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidPackedStereoS24TransactionGeometry {
+        // Expected.
+    } catch {
+        fatalError("Unexpected geometry validation error")
+    }
+    do {
+        try Mbox2USBFrameScheduler.validatePackedStereoS24TransactionByteCounts(
+            [6, 6, 6, 6, 6]
+        )
+        fatalError("Expected more than four USB frames to be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidPackedStereoS24TransactionGeometry {
+        // Expected.
+    } catch {
+        fatalError("Unexpected geometry validation error")
+    }
 
     do {
         _ = try Mbox2USBFrameScheduler.transactionOffsets(for: [])
