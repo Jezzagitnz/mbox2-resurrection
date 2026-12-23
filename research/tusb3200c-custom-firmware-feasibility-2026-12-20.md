@@ -105,6 +105,20 @@ Its author reports that the TUSB3200A's global codec-port byte-order mode (`BYOR
 
 The original full-size Mbox 2 driver, however, demonstrably receives packed 24-bit big-endian samples from both capture endpoints `0x85` and `0x86`, then converts them with `_ConvertSInt24BEToFloat32`. This is strong evidence that the full-size unit's original hardware/firmware configuration supports native 24-bit capture, unlike the Mini replacement's current implementation.
 
+### Byte order is the actual class-compliance gate
+
+The Mini firmware source is more specific than the README summary:
+
+- With `BYOR` enabled, 3- and 4-byte capture samples are corrupted (the source reports repeated bytes).
+- With `BYOR` disabled, complete 24-bit samples are present, but in big-endian order.
+- The Mini firmware therefore chooses 16-bit capture, where its byte-reversal path works, to remain compatible with the operating system's standard USB Audio Class PCM path.
+
+This distinction matters: the evidence does **not** show that the TUSB3200A cannot capture 24-bit audio at all. It shows that the tested DMA/codec-port path could not produce the little-endian 24-bit byte order expected by the class-compliant host driver. The standard Mbox 2's original host driver explicitly converts S24BE from both capture endpoints, so its proprietary protocol is already built around the big-endian result.
+
+For a class-compliant replacement on the standard Mbox 2, the critical question is therefore whether the reported TUSB3200C revision can reverse capture samples correctly with `BYOR`, or whether a different codec-port mode / safe firmware-side byte transformation can produce UAC1-compatible little-endian S24. A custom driver could consume big-endian S24, but that would return us to the separate macOS driver/ownership problem rather than the preferred built-in class-driver route.
+
+The TI manual documents `BYOR` as reversing each sample while moving data to or from endpoint buffers, but the Mini author's measured capture behaviour is not described as a TI erratum. Do not generalise the TUSB3200A result to the full-size TUSB3200C without evidence; equally, do not assume the C revision fixes it. This is the decisive firmware feasibility question.
+
 The older TUSB3200 data manual (SLAS240) also documents the same `BYOR` byte-reversal control bit as the later TUSB3200A manual. The existence of that bit alone does not explain the Mini's measured capture corruption, nor does it prove that the full-size controller revision is immune. We must not assume that the Mini's 16-bit limitation applies to the full-size Mbox 2, but equally must not assume a replacement can obtain 24-bit capture merely by copying the Mini's firmware architecture.
 
 A future full-size firmware prototype would need to preserve the known original 24-bit capture mapping and prove, with captured sample patterns, that both DMA paths deliver correct packed samples simultaneously with 24-bit playback. This is a hard acceptance criterion, not a later enhancement.
