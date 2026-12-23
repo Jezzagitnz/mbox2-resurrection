@@ -600,8 +600,8 @@ struct ContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(device.audioInterfaceOpenProbeResults) { result in
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: result.openSucceeded ? "checkmark.circle" : "xmark.circle")
-                            .foregroundStyle(result.openSucceeded ? .green : .secondary)
+                        Image(systemName: result.openSucceeded && result.closeSucceeded ? "checkmark.circle" : result.openSucceeded ? "exclamationmark.triangle" : "xmark.circle")
+                            .foregroundStyle(result.openSucceeded && result.closeSucceeded ? .green : result.openSucceeded ? .orange : .secondary)
                         Text("Interface \(result.interfaceNumber): \(result.message)")
                             .font(.caption)
                             .textSelection(.enabled)
