@@ -39,6 +39,9 @@ final class Mbox2IOUSBHostIsochronousTransport {
     private let completionQueue: DispatchQueue
     private let lock = NSLock()
     private var nextRequestID: UInt64 = 1
+    private let maximumFramesPerRequest = 4
+    private let maximumBytesPerUSBFrame: UInt32 = 296
+    private let packedStereoS24FrameBytes: UInt32 = 6
     private var pending: [UInt64: PendingRequest] = [:]
 
     init(
@@ -90,8 +93,12 @@ final class Mbox2IOUSBHostIsochronousTransport {
         completion: @escaping (Mbox2IsochronousTransferResult) -> Void
     ) throws -> UInt64 {
         guard !frameByteCounts.isEmpty,
-              frameByteCounts.count <= 32,
-              frameByteCounts.allSatisfy({ $0 > 0 }) else {
+              frameByteCounts.count <= maximumFramesPerRequest,
+              frameByteCounts.allSatisfy({
+                  $0 > 0 &&
+                  $0 <= maximumBytesPerUSBFrame &&
+                  $0 % packedStereoS24FrameBytes == 0
+              }) else {
             throw TransportError.invalidFramePlan
         }
         guard firstFrameNumber != 0 else {
@@ -162,9 +169,10 @@ final class Mbox2IOUSBHostIsochronousTransport {
                 )
             }
         } catch {
-            let abandoned = takePending(requestID)
-            abandoned?.frameList.deinitialize(count: abandoned?.frameCount ?? 0)
-            abandoned?.frameList.deallocate()
+            if let abandoned = takePending(requestID) {
+                abandoned.frameList.deinitialize(count: abandoned.frameCount)
+                abandoned.frameList.deallocate()
+            }
             throw error
         }
 
