@@ -41,6 +41,10 @@ typedef struct Mbox2TransportRegion {
     /* Monotonic frame counters; never wrap intentionally within a generation. */
     uint64_t capture_write_frame;
     uint64_t capture_read_frame;
+
+    /* Absolute sample frame corresponding to the host-time anchor below. */
+    uint64_t hardware_sample_time;
+
     /*
      * Coherent hardware-clock snapshot. The engine publishes these fields under
      * hardware_clock_sequence; readers accept only matching even sequence values.
