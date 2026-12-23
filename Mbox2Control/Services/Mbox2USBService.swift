@@ -144,6 +144,7 @@ private final class Mbox2USBInterfaceOpenObserver {
         }
         if let notificationPort {
             IONotificationPortSetDispatchQueue(notificationPort, nil)
+            queue.sync {}
             IONotificationPortDestroy(notificationPort)
         }
     }
