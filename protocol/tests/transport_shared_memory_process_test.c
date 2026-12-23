@@ -78,6 +78,29 @@ int main(void) {
     }
 
     if (child == 0) {
+        /* Re-open by name and map independently; do not rely on fork inheritance. */
+        const int child_fd = shm_open(name, O_RDWR, 0);
+        if (child_fd < 0) {
+            __atomic_store_n(&shared->child_error, 3, __ATOMIC_RELEASE);
+            _exit(4);
+        }
+        struct stat child_stat;
+        if (fstat(child_fd, &child_stat) != 0 ||
+            child_stat.st_size != (off_t)sizeof(SharedTestRegion)) {
+            __atomic_store_n(&shared->child_error, 4, __ATOMIC_RELEASE);
+            _exit(5);
+        }
+        SharedTestRegion* child_mapping = mmap(
+            NULL, sizeof(*child_mapping), PROT_READ | PROT_WRITE,
+            MAP_SHARED, child_fd, 0);
+        if (child_mapping == MAP_FAILED) {
+            __atomic_store_n(&shared->child_error, 5, __ATOMIC_RELEASE);
+            _exit(6);
+        }
+        (void)munmap(shared, sizeof(*shared));
+        (void)close(fd);
+        shared = child_mapping;
+
         for (uint64_t expected = 1; expected <= kFrames; ++expected) {
             Mbox2CaptureFrame frame;
             Mbox2CaptureRingResult result;
