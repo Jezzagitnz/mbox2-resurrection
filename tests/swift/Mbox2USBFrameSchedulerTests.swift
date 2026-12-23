@@ -185,6 +185,71 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Unexpected scheduler error")
     }
 
+
+    let clockAnchor = Mbox2USBHardwareClockAnchor(
+        usbFrameNumber: 100,
+        sampleTime: 4800,
+        hostTime: 9_000_000
+    )
+    expect(
+        try Mbox2USBFrameScheduler.hostTime(
+            forUSBFrameNumber: 105,
+            anchoredAt: clockAnchor.usbFrameNumber,
+            anchorHostTime: clockAnchor.hostTime,
+            ticksPerUSBFrame: 1_000_000
+        ) == 14_000_000,
+        "Future frame host time must advance by one millisecond per full-speed USB frame"
+    )
+    let nextClockAnchor = try! Mbox2USBFrameScheduler.advance(
+        clockAnchor,
+        bySampleFrames: 48,
+        ticksPerUSBFrame: 1_000_000
+    )
+    expect(
+        nextClockAnchor.usbFrameNumber == 101 &&
+        nextClockAnchor.sampleTime == 4848 &&
+        nextClockAnchor.hostTime == 10_000_000,
+        "Clock anchor advances one USB frame and the expected sample count"
+    )
+    do {
+        _ = try Mbox2USBFrameScheduler.hostTime(
+            forUSBFrameNumber: 99,
+            anchoredAt: 100,
+            anchorHostTime: 9_000_000,
+            ticksPerUSBFrame: 1_000_000
+        )
+        fatalError("A frame before the clock anchor must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.frameNumberBeforeClockAnchor {
+        // Expected.
+    } catch {
+        fatalError("Unexpected clock projection error")
+    }
+    do {
+        _ = try Mbox2USBFrameScheduler.hostTime(
+            forUSBFrameNumber: UInt64.max,
+            anchoredAt: 0,
+            anchorHostTime: 0,
+            ticksPerUSBFrame: UInt64.max
+        )
+        fatalError("Host-time multiplication overflow must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.hostTimeOverflow {
+        // Expected.
+    } catch {
+        fatalError("Unexpected clock projection overflow error")
+    }
+    do {
+        _ = try Mbox2USBFrameScheduler.advance(
+            clockAnchor,
+            bySampleFrames: 48,
+            ticksPerUSBFrame: 0
+        )
+        fatalError("A zero USB-frame duration must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidFrameDuration {
+        // Expected.
+    } catch {
+        fatalError("Unexpected clock-frame duration error")
+    }
+
     print("Mbox 2 USB frame scheduler tests passed")
     }
 }
