@@ -71,6 +71,7 @@ struct Mbox2CooperativeInterfaceOpenResult: Identifiable {
     let observedWasClosed: Bool
     let retryAttempted: Bool
     let retryOpenSucceeded: Bool
+    let retentionObservationPerformed: Bool
     let observedAdditionalOpenAttempt: Bool
     let message: String
 
@@ -610,6 +611,7 @@ final class Mbox2USBService {
             var observedWasClosed = false
             var retryAttempted = false
             var retryOpenSucceeded = false
+            var retentionObservationPerformed = false
             var observedAdditionalOpenAttempt = false
             var message = ""
 
@@ -629,16 +631,19 @@ final class Mbox2USBService {
                     observedWasClosed =
                         observer.waitForWasClosed(timeout: 0.1)
                     if observedAttemptingOpen {
+                        retentionObservationPerformed = true
                         observedAdditionalOpenAttempt =
                             observer.waitForAttemptingOpen(timeout: 0.5)
                     }
                     hostInterface.destroy()
                     if observedAdditionalOpenAttempt {
                         message = "Ordinary open succeeded; another service open attempt arrived while the handle was held for 500 ms, then the test handle was destroyed."
-                    } else if observedWasClosed {
+                    } else if retentionObservationPerformed && observedWasClosed {
                         message = "Ordinary open succeeded after a WasClosed notification; no additional open attempt arrived during the 500 ms observation window."
-                    } else {
+                    } else if retentionObservationPerformed {
                         message = "Ordinary IOUSBHostInterface open succeeded; no additional open attempt arrived during the 500 ms observation window."
+                    } else {
+                        message = "Ordinary open succeeded, but the AttemptingOpen notification was not observed; no retention observation was performed."
                     }
                 } catch {
                     observedAttemptingOpen =
@@ -657,16 +662,21 @@ final class Mbox2USBService {
                                 interestHandler: nil
                             )
                             retryOpenSucceeded = true
-                            let retryAttemptObserved =
+                            let retryAttemptObserved = observedAttemptingOpen &&
                                 observer.waitForAttemptingOpen(timeout: 0.25)
                             if retryAttemptObserved {
+                                retentionObservationPerformed = true
                                 observedAdditionalOpenAttempt =
                                     observer.waitForAttemptingOpen(timeout: 0.5)
                             }
                             hostInterface.destroy()
-                            message = observedAdditionalOpenAttempt
-                                ? "Initial ordinary open failed; service sent WasClosed; retry succeeded; another service open attempt arrived during the 500 ms hold."
-                                : "Initial ordinary open failed; service sent WasClosed; retry succeeded; no additional open attempt arrived during the 500 ms hold."
+                            if observedAdditionalOpenAttempt {
+                                message = "Initial ordinary open failed; service sent WasClosed; retry succeeded; another service open attempt arrived during the 500 ms hold."
+                            } else if retentionObservationPerformed {
+                                message = "Initial ordinary open failed; service sent WasClosed; retry succeeded; no additional open attempt arrived during the 500 ms hold."
+                            } else {
+                                message = "Initial ordinary open failed; service sent WasClosed; retry succeeded, but the retry AttemptingOpen notification was not observed so no retention observation was performed."
+                            }
                         } catch {
                             message = "IOKit reported WasClosed after the ordinary open attempt, but the single retry failed: \(error.localizedDescription)"
                         }
@@ -685,6 +695,7 @@ final class Mbox2USBService {
                 observedWasClosed: observedWasClosed,
                 retryAttempted: retryAttempted,
                 retryOpenSucceeded: retryOpenSucceeded,
+                retentionObservationPerformed: retentionObservationPerformed,
                 observedAdditionalOpenAttempt: observedAdditionalOpenAttempt,
                 message: message
             )
