@@ -2,6 +2,34 @@
 #import <IOKit/IOCFPlugIn.h>
 #import <IOUSBHost/IOUSBHost.h>
 
+int32_t Mbox2IOUSBHostReadCurrentMicroframe(
+    void *hostObject,
+    uint64_t *outMicroframe,
+    uint64_t *outHostTime
+) {
+    if (hostObject == NULL || outMicroframe == NULL || outHostTime == NULL) {
+        return kIOReturnBadArgument;
+    }
+
+    *outMicroframe = 0;
+    *outHostTime = 0;
+
+    IOUSBHostObject *object = (__bridge IOUSBHostObject *)hostObject;
+    NSError *error = nil;
+    const uint64_t microframe =
+        [object currentMicroframeWithTime:outHostTime error:&error];
+
+    if (error != nil) {
+        return (int32_t)error.code;
+    }
+    if (microframe == 0) {
+        return kIOReturnError;
+    }
+
+    *outMicroframe = microframe;
+    return kIOReturnSuccess;
+}
+
 int32_t Mbox2CreateUSBInterface(
     io_service_t service,
     CFStringRef userClientUUID,
