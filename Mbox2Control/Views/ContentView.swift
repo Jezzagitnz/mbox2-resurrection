@@ -563,6 +563,7 @@ struct ContentView: View {
                 .disabled(
                     device.connectionState != .detected ||
                     device.noMatchHandoffInProgress ||
+                    device.audioInterfaceOpenProbeInProgress ||
                     device.normalMatchingRestoreInProgress ||
                     device.interface6HandshakeInProgress ||
                     device.linuxBootStatusInProgress ||
@@ -625,6 +626,7 @@ struct ContentView: View {
                     device.connectionState != .detected ||
                     device.normalMatchingRestoreInProgress ||
                     device.noMatchHandoffInProgress ||
+                    device.audioInterfaceOpenProbeInProgress ||
                     device.interface6HandshakeInProgress ||
                     device.linuxBootStatusInProgress ||
                     device.hostDeviceAccessInProgress
