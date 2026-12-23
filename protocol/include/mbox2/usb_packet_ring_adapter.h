@@ -96,7 +96,8 @@ Mbox2AdaptiveReadCompletionPushCaptureRing(
         const uint64_t end =
             (uint64_t)frame->offset + frame->requested_bytes;
 
-        if (frame->expected_sample_frames == 0 ||
+        if (frame->offset != expected_offset ||
+            frame->expected_sample_frames == 0 ||
             frame->expected_sample_frames >
                 MBOX2_USB_PACKET_MAX_SAMPLE_FRAMES ||
             frame->requested_bytes != expected_bytes ||
@@ -106,6 +107,7 @@ Mbox2AdaptiveReadCompletionPushCaptureRing(
         }
 
         total_frames += frame->expected_sample_frames;
+        expected_offset += frame->requested_bytes;
         if (frame->status != 0) {
             silenced_frames += frame->expected_sample_frames;
         } else {
@@ -117,6 +119,10 @@ Mbox2AdaptiveReadCompletionPushCaptureRing(
                 MBOX2_PACKED_S24_STEREO_FRAME_BYTES;
             silenced_frames += frame->expected_sample_frames - received;
         }
+    }
+
+    if (expected_offset != completion->payload_bytes) {
+        return MBOX2_USB_RING_ADAPTER_INVALID;
     }
 
     const uint64_t write =
@@ -190,6 +196,7 @@ Mbox2PackedPlaybackRingCopyUSBPacket(
         frame_count > UINT32_MAX / MBOX2_PACKED_S24_STEREO_FRAME_BYTES) {
         return MBOX2_USB_RING_ADAPTER_INVALID;
     }
+    *missing_sample_frames = 0;
     const uint32_t required_bytes =
         frame_count * MBOX2_PACKED_S24_STEREO_FRAME_BYTES;
     if (destination_capacity < required_bytes) {
