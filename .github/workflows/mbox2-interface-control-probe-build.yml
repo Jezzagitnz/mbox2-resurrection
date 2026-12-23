@@ -57,7 +57,9 @@ jobs:
       - name: Type-check asynchronous IOUSBHost isochronous transport
         run: |
           swiftc -swift-version 5 -typecheck \
+            -import-objc-header Mbox2Control/Mbox2Control-Bridging-Header.h \
             -framework Foundation \
+            -framework IOKit \
             -framework IOUSBHost \
             Mbox2Control/Services/Mbox2IOUSBHostIsochronousTransport.swift \
             Mbox2Control/Services/Mbox2USBFrameScheduler.swift
