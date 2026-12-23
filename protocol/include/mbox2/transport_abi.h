@@ -105,4 +105,17 @@ inline bool Mbox2TransportAtomicsAreLockFree() noexcept {
     alignas(8) uint64_t probe = 0;
     return __atomic_is_lock_free(sizeof(probe), &probe);
 }
+#else
+static inline uint64_t Mbox2AtomicLoadAcquire(const uint64_t* value) {
+    return __atomic_load_n(value, __ATOMIC_ACQUIRE);
+}
+
+static inline void Mbox2AtomicStoreRelease(uint64_t* value, uint64_t next) {
+    __atomic_store_n(value, next, __ATOMIC_RELEASE);
+}
+
+static inline int Mbox2TransportAtomicsAreLockFree(void) {
+    _Alignas(8) uint64_t probe = 0;
+    return __atomic_is_lock_free(sizeof(probe), &probe);
+}
 #endif
