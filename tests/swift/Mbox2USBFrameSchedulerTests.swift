@@ -68,6 +68,8 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Expected start-frame overflow to be rejected")
     } catch Mbox2USBFrameScheduler.ScheduleError.frameNumberOverflow {
         // Expected.
+    } catch {
+        fatalError("Unexpected scheduler error")
     }
 
     do {
@@ -78,6 +80,8 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Expected an empty frame list to be rejected")
     } catch Mbox2USBFrameScheduler.ScheduleError.invalidFrameListLength {
         // Expected.
+    } catch {
+        fatalError("Unexpected scheduler error")
     }
 
     expect(
@@ -90,6 +94,8 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Expected an empty transaction layout to be rejected")
     } catch Mbox2USBFrameScheduler.ScheduleError.invalidTransactionLayout {
         // Expected.
+    } catch {
+        fatalError("Unexpected scheduler error")
     }
 
     do {
@@ -97,6 +103,8 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Expected a zero-length audio transaction to be rejected")
     } catch Mbox2USBFrameScheduler.ScheduleError.invalidTransactionLayout {
         // Expected.
+    } catch {
+        fatalError("Unexpected scheduler error")
     }
 
     do {
@@ -104,6 +112,8 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Expected transaction offset overflow to be rejected")
     } catch Mbox2USBFrameScheduler.ScheduleError.invalidTransactionLayout {
         // Expected.
+    } catch {
+        fatalError("Unexpected scheduler error")
     }
 
     print("Mbox 2 USB frame scheduler tests passed")
