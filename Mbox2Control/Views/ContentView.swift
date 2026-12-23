@@ -495,6 +495,7 @@ struct ContentView: View {
                 .disabled(
                     device.connectionState != .detected ||
                     device.noMatchHandoffInProgress ||
+                    device.cooperativeInterfaceOpenInProgress ||
                     device.normalMatchingRestoreInProgress
                 )
 
@@ -622,6 +623,7 @@ struct ContentView: View {
                 .disabled(
                     device.connectionState != .detected ||
                     device.noMatchHandoffInProgress ||
+                    device.cooperativeInterfaceOpenInProgress ||
                     device.audioInterfaceOpenProbeInProgress ||
                     device.normalMatchingRestoreInProgress ||
                     device.interface6HandshakeInProgress ||
@@ -650,6 +652,7 @@ struct ContentView: View {
                 .disabled(
                     !device.noMatchHandoffSucceeded ||
                     device.audioInterfaceOpenProbeInProgress ||
+                    device.cooperativeInterfaceOpenInProgress ||
                     device.noMatchHandoffInProgress ||
                     device.normalMatchingRestoreInProgress
                 )
@@ -685,6 +688,7 @@ struct ContentView: View {
                     device.connectionState != .detected ||
                     device.normalMatchingRestoreInProgress ||
                     device.noMatchHandoffInProgress ||
+                    device.cooperativeInterfaceOpenInProgress ||
                     device.audioInterfaceOpenProbeInProgress ||
                     device.interface6HandshakeInProgress ||
                     device.linuxBootStatusInProgress ||
