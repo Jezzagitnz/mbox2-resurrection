@@ -89,3 +89,11 @@ add_test(NAME mbox2_capture_ring_stress_tests COMMAND mbox2_capture_ring_stress_
 add_executable(mbox2_playback_ring_stress_tests tests/playback_ring_stress_tests.cpp)
 target_link_libraries(mbox2_playback_ring_stress_tests PRIVATE mbox2_protocol Threads::Threads)
 add_test(NAME mbox2_playback_ring_stress_tests COMMAND mbox2_playback_ring_stress_tests)
+
+add_executable(mbox2_transport_shared_memory_process_test
+    tests/transport_shared_memory_process_test.c)
+target_include_directories(mbox2_transport_shared_memory_process_test PRIVATE include)
+set_target_properties(mbox2_transport_shared_memory_process_test
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_shared_memory_process_test
+    COMMAND mbox2_transport_shared_memory_process_test)
