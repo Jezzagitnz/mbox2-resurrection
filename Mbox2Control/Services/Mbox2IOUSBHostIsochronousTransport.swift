@@ -123,9 +123,6 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     private let completionQueue: DispatchQueue
     private let lock = NSLock()
     private var nextRequestID: UInt64 = 1
-    private let maximumTransactionsPerRequest = 4
-    private let maximumBytesPerUSBFrame: UInt32 = 296
-    private let packedStereoS24FrameBytes: UInt32 = 6
     private var pending: [UInt64: PendingRequest] = [:]
 
     init(
@@ -179,15 +176,10 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         outboundPayload: Data? = nil,
         completion: @escaping (Mbox2IsochronousTransferResult) -> Void
     ) throws -> UInt64 {
-        guard !transactionByteCounts.isEmpty,
-              transactionByteCounts.count <= maximumTransactionsPerRequest,
-              transactionByteCounts.allSatisfy({
-                  $0 > 0 &&
-                  $0 <= maximumBytesPerUSBFrame &&
-                  $0 % packedStereoS24FrameBytes == 0
-              }) else {
-            throw TransportError.invalidTransactionPlan
-        }
+        try Mbox2USBFrameScheduler
+            .validatePackedStereoS24TransactionByteCounts(
+                transactionByteCounts
+            )
         guard firstFrameNumber != 0 else {
             throw TransportError.frameNumberRequired
         }
