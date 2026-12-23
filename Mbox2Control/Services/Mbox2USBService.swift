@@ -375,6 +375,71 @@ final class Mbox2USBService {
         return (result, transferred, response, elapsedMilliseconds)
     }
 
+    // A bounded post-handoff ownership probe. Each audio interface is
+    // opened with ordinary USBInterfaceOpen and immediately closed; no pipe
+    // is obtained, no alternate setting is selected, and no USB transfer is
+    // submitted. This is intended to be run only after the explicit no-match
+    // configuration handoff has succeeded.
+    func probeAudioInterfaceOpenClose()
+        throws -> [Mbox2AudioInterfaceProbeResult] {
+        closeAudioInterfaces()
+
+        var results: [UInt16: Mbox2AudioInterfaceProbeResult] = [:]
+
+        try withMbox2Device { deviceService in
+            try withInterfaceIterator(on: deviceService) { interfaceService in
+                guard let interfaceNumber = numberProperty(
+                    "bInterfaceNumber",
+                    from: interfaceService
+                ),
+                audioInterfaceNumbers.contains(interfaceNumber),
+                results[interfaceNumber] == nil else {
+                    return false
+                }
+
+                do {
+                    let rawInterface = try createAndOpenInterface(
+                        interfaceService,
+                        interfaceNumber: interfaceNumber
+                    )
+                    let closeStatus = Mbox2CloseUSBInterface(rawInterface)
+                    _ = Mbox2ReleaseUSBInterface(rawInterface)
+
+                    guard closeStatus == kIOReturnSuccess else {
+                        throw systemError(
+                            closeStatus,
+                            description: "Interface \(interfaceNumber) opened, but the immediate ordinary close failed."
+                        )
+                    }
+
+                    results[interfaceNumber] = Mbox2AudioInterfaceProbeResult(
+                        interfaceNumber: interfaceNumber,
+                        openSucceeded: true,
+                        message: "Ordinary open succeeded; immediately closed. No endpoint transfer was submitted."
+                    )
+                } catch {
+                    results[interfaceNumber] = Mbox2AudioInterfaceProbeResult(
+                        interfaceNumber: interfaceNumber,
+                        openSucceeded: false,
+                        message: error.localizedDescription
+                    )
+                }
+
+                return false
+            }
+        }
+
+        for number in audioInterfaceNumbers where results[number] == nil {
+            results[number] = Mbox2AudioInterfaceProbeResult(
+                interfaceNumber: number,
+                openSucceeded: false,
+                message: "No interface service was available to open."
+            )
+        }
+
+        return audioInterfaceNumbers.compactMap { results[$0] }
+    }
+
     // MARK: - Audio Interface Initialisation
 
     func initialiseAudioInterfaces() throws -> [Mbox2AudioInterfaceResult] {
