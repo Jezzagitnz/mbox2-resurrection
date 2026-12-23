@@ -11,7 +11,9 @@ There is a documented IOKit open-notification path that is distinct from seize/c
 - When the owner closes, interested parties receive `kIOMessageServiceWasClosed`.
 - The caller can wait for that close notification and make one bounded retry using the same ordinary open operation.
 
-The current XNU `IOService::open` implementation explicitly sends `kIOMessageServiceIsAttemptingOpen` before `handleOpen()`. Its `serviceOpenMessageApplier` passes the open options through `messageArgument` as a pointer-sized integer. `IOService.h` defines `kIOServiceSeize` as bit `0x1`; the current `handleOpen()` implementation only sends `kIOMessageServiceIsRequestingClose` when that bit is set. Thus the ordinary attempt uses options 0, while a request carrying the seize bit can be identified by the observer without the diagnostic issuing one itself.
+The current XNU `IOService::open` implementation explicitly broadcasts `kIOMessageServiceIsAttemptingOpen` to `kIOGeneralInterest` clients before it checks exclusive ownership. Its `serviceOpenMessageApplier` passes the open options through `messageArgument` as a pointer-sized integer. `IOService.h` defines `kIOServiceSeize` as bit `0x1`, so the observer can distinguish an ordinary options-0 request from a seize request without issuing one itself.
+
+The source also clarifies an important limitation: an ordinary open does **not** ask the current owner to close. `handleOpen()` simply fails when `__owner` is non-null. Only the seize branch sends `kIOMessageServiceIsRequestingClose`, and it sends that message directly to the current owner rather than broadcasting it to general-interest observers. If the owner voluntarily closes after seeing `kIOMessageServiceIsAttemptingOpen`, `IOService::close()` then broadcasts `kIOMessageServiceWasClosed` to interested clients. Therefore our cooperative route depends entirely on the existing owner independently choosing to react to the ordinary attempting-open notification; IOKit does not perform a handoff automatically. The diagnostic can observe AttemptingOpen and WasClosed, but it cannot observe the owner's private RequestingClose message. The seize bit in AttemptingOpen is sufficient to flag that another client requested the stronger path.
 
 References:
 - XNU `IOService::open` and `handleOpen`: https://github.com/apple-oss-distributions/xnu/blob/main/iokit/Kernel/IOService.cpp
@@ -37,7 +39,7 @@ References:
 - IOUSBHost options: https://developer.apple.com/documentation/iousbhost/iousbhostobjectinitoptions
 - Device capture semantics: https://developer.apple.com/documentation/iousbhost/iousbhostobjectinitoptions/devicecapture
 
-The working hypothesis is that the ordinary `IOUSBHostInterface` initialization path reaches the normal IOKit service-open notification mechanism. The legacy `USBInterfaceOpen` path is also expected to emit the ordinary attempting-open notification. The exact modern `IOUSBHost` notification sequence and whether Apple's `usbaudiod` responds are not established by public source.
+The working hypothesis is that the ordinary `IOUSBHostInterface` initialization path reaches the normal IOKit service-open notification mechanism. The legacy `USBInterfaceOpen` path is also expected to emit the ordinary attempting-open notification. The exact modern `IOUSBHost` notification sequence and whether Apple's `usbaudiod` responds are not established by public source. Historical AppleUSBAudio 273.4.1 source does not handle AttemptingOpen, which lowers confidence in the cooperative path for the older driver but does not establish modern `usbaudiod` behaviour.
 
 ## Proposed diagnostic
 
@@ -94,3 +96,15 @@ The macOS 27 SDK's `IOMessage.h` defines these values through the `iokit_common_
 - `kIOMessageServiceWasClosed`: `0xE0000110`
 
 The interface-control CI first caught this importer limitation during Swift type-checking. The app now uses project-prefixed constants with those values; the follow-up compile is pending.
+
+
+## Refined XNU arbitration interpretation
+
+The current XNU implementation makes the expected sequence precise:
+
+1. Every call to `IOService::open` broadcasts `kIOMessageServiceIsAttemptingOpen` to general-interest observers before exclusive-open arbitration. The message argument carries the requested open options.
+2. If an owner already exists, an ordinary open (options 0) simply fails. It does not send any close request to the owner and does not ask IOKit to release it.
+3. A seize open sends `kIOMessageServiceIsRequestingClose` directly to the current owner. That message is not broadcast to unrelated general-interest observers. The seize option is nevertheless visible in the earlier AttemptingOpen broadcast.
+4. Only after a client actually closes does `IOService::close` broadcast `kIOMessageServiceWasClosed` to interested observers.
+
+This means the app's diagnostic is a passive observer of a possible voluntary response, not a cooperative handoff mechanism supplied by IOKit. If `usbaudiod` ignores AttemptingOpen, no WasClosed event should be expected and the ordinary open will fail. This is precisely what the bounded test is intended to establish without invoking seize.
