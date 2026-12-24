@@ -30,6 +30,10 @@ int main(void) {
     assert(Mbox2TransportLayoutValidate(NULL, 448) ==
            MBOX2_TRANSPORT_LAYOUT_NULL);
 
+    /* Never inspect a header that does not fit in the supplied mapping. */
+    assert(Mbox2TransportLayoutValidate(&region, sizeof(region) - 1) ==
+           MBOX2_TRANSPORT_LAYOUT_BAD_REGION_SIZE);
+
     region.magic = 0;
     assert(Mbox2TransportLayoutValidate(&region, 448) ==
            MBOX2_TRANSPORT_LAYOUT_BAD_MAGIC);
