@@ -45,6 +45,14 @@ Mbox2TransportLayoutValidate(const Mbox2TransportRegion* region,
     if (!region) {
         return MBOX2_TRANSPORT_LAYOUT_NULL;
     }
+    /*
+     * The fixed header must fit in the caller's mapping before any field is
+     * read. In particular, checking region_bytes below is too late if the
+     * mapping itself ends partway through Mbox2TransportRegion.
+     */
+    if (mapping_bytes < sizeof(Mbox2TransportRegion)) {
+        return MBOX2_TRANSPORT_LAYOUT_BAD_REGION_SIZE;
+    }
     if (region->magic != MBOX2_TRANSPORT_MAGIC) {
         return MBOX2_TRANSPORT_LAYOUT_BAD_MAGIC;
     }
