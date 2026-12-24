@@ -1,0 +1,174 @@
+# Mbox 2 implementation roadmap and ownership gate
+
+Date: 2026-12-25
+
+This roadmap turns the current traffic-light status into evidence-based transitions. It is intentionally tied to the current project constraints: standard Digidesign Mbox 2 (VID 0x0DBA, PID 0x3000), ordinary user-space USB access, no seize/capture, no forced termination of Apple services, no SIP changes, no privileged helper, no kernel extension, and no DriverKit extension. Firmware work remains a small fallback feasibility investigation only.
+
+## Current position
+
+| Workstream | Current state | Why |
+|---|---|---|
+| USB topology and endpoint mapping | Green | Default Internal profile and the roles of interfaces 2, 4 and 5 / endpoints 0x03, 0x85 and 0x86 are represented in the current profile and regression tests. |
+| 24-bit PCM conversion | Green | Packed S24_3BE and float32 conversion helpers and tests exist. |
+| Shared-memory transport foundations | Green | ABI validation, cross-process mapping test, bounded clock snapshot, HAL callback bridge and ring adapters are present in the protocol branch; the truncated-header guard and regression assertion are included. |
+| USB ownership workaround | Orange | Two bounded, non-seizing routes are implemented as diagnostics, but neither has yet proved reliable access to interfaces 2, 4 and 5 on the target Mac. |
+| Live asynchronous USB transport | Orange | IOUSBHost request/session and scheduling foundations exist; the completion worker is not yet wired to the packed rings and live endpoints have not been exercised. |
+| AudioServerPlugIn implementation | Red | The callback bridge is not a plug-in. The actual CFPlugIn factory, driver vtable, object/property publication and lifecycle are not implemented. |
+| HAL / engine integration | Red | The shared-memory design is documented and tested in-process/cross-process, but the production engine-to-plug-in attach/start/stop path is not implemented. |
+| Verified end-to-end audio | Red | No current evidence of sustained four-channel 24-bit capture and stereo playback on the target Mac. |
+
+Green means the bounded component is implemented and covered by relevant automated tests. It does not mean the complete driver is working. Orange means a concrete implementation or test path exists but a decisive integration/runtime result is missing. Red means the implementation milestone itself is not yet present.
+
+## 1. USB ownership: next experiment and decision tree
+
+### Route A — cooperative ordinary open (preferred, least disruptive)
+
+The app's bounded diagnostic registers for general-interest notifications before making one ordinary IOUSBHost interface-open attempt with options none. It records the AttemptingOpen notification, waits a bounded period for WasClosed if the open fails, and retries once only after WasClosed. It never requests seize.
+
+The current XNU source explains the limitation: an ordinary open broadcasts AttemptingOpen before exclusive-open arbitration, but does not ask the current owner to close. If an owner already holds the interface, ordinary open fails unless that owner independently chooses to close. The historical AppleUSBAudio source does not handle AttemptingOpen; this reduces confidence but does not prove what the current user-space usbaudiod does.
+
+**Test order:** interface 2 first; then 4 and 5 only if the previous interface result is safe and unambiguous. Capture the owner property, notification sequence, open result, and Core Audio state. Do not test with another audio workload active.
+
+**Interpretation:**
+- Immediate ordinary open succeeds: this interface was available at that moment; retain it only for the bounded probe and close it cleanly.
+- Open fails, WasClosed arrives, retry succeeds: evidence of a voluntary close associated with the ordinary-open attempt. This is the strongest positive result for Route A.
+- AttemptingOpen arrives but no WasClosed: no cooperative close was observed. Do not repeat or escalate to seize.
+- No AttemptingOpen: notification path was not observed; record as inconclusive/unsupported and stop.
+- Any exclusive-access failure or uncertain close: stop on that interface.
+
+A positive short open is not enough for green. The later test must establish that the user-space engine can retain the ordinary interface session and create the required alternate-setting/pipe state without usbaudiod reclaiming it.
+
+### Route B — no-match configuration handoff (separately approved fallback)
+
+The companion app has a distinct, confirmation-gated operation that:
+1. closes its own USB handles;
+2. opens the parent IOUSBHost device through ordinary access;
+3. selects configuration 1 with interface matching disabled;
+4. records direct interface-child snapshots before and after;
+5. provides a separate read-only registry refresh;
+6. provides a separate, explicit operation to restore configuration 1 with normal interface matching.
+
+After a successful handoff, a second separately confirmed diagnostic tests modern IOUSBHost and legacy IOUSBLib ordinary interface open/close for interfaces 2, 4 and 5. It does not select alternate settings, create endpoint pipes, or submit transfers.
+
+This route is not yet proven. Missing interface children, by themselves, do not prove that the app has usable interface services. Services may be delayed, absent, or still exclusively owned. A successful configuration request is not an ownership result.
+
+**Success threshold for Route B:** after the no-match transition, interfaces 2, 4 and 5 are enumerable and can each be opened and closed using ordinary access through the API needed by the transport. The test must then observe whether the services remain available after a settling/refresh interval and whether normal-matching restoration returns the expected Core Audio and IORegistry state.
+
+**Stop conditions:** failed transition, device disappearance, ambiguous ownership, failed close, missing service, exclusive-access result, or failed restoration. Preserve the diagnostic report. Do not use seize/capture, kill or bootout usbaudiod, reset the device, or change SIP.
+
+### Ownership traffic-light promotion criteria
+
+- **Orange → Green (workaround proven):** one route has passed the complete 2/4/5 ordinary-open/close test; the result is repeatable after a fresh device attach; the interface remains available long enough for pipe creation; and normal system state can be restored. Record the exact macOS version and API path.
+- **Green → sustained transport confidence:** the engine can retain the interfaces, select the verified alternate settings, create the endpoint pipes, and submit/complete a bounded no-audio or controlled transport test without the owner reclaiming them.
+- **Remain Orange:** only interface 6 opens, only one required interface opens, the no-match child snapshot is ambiguous, or the result is a brief open with no sustained ownership.
+
+### Limited firmware fallback
+
+The Line 6 community driver demonstrates a user-space daemon plus AudioServerPlugIn architecture for a vendor-specific USB device using ordinary interface opens. It is an architectural reference, not an official Line 6 product and not proof that the Mbox 2 can behave the same way.
+
+The narrow Mbox 2 hypothesis is to preserve its endpoint addresses and packed-S24BE protocol while reclassifying audio interfaces 1–5 as vendor-specific, potentially avoiding USB Audio Class matching. This remains unproven: modern usbaudiod may use additional VID/PID matching, descriptor parsing may depend on the current class tree, and the TUSB3200C firmware/recovery path is not established. No EEPROM or firmware write is authorised by this roadmap. Before any implementation, prove the matching hypothesis from source/descriptor evidence and establish a verified full-size backup and recovery method.
+
+## 2. Red → Orange: build the missing HAL implementation
+
+The shared-memory and callback helpers are not a HAL driver. The first HAL milestone should be a minimal, compilable AudioServerPlugIn skeleton, independent of real USB hardware.
+
+**Milestone H1 — plug-in shell (Red → Orange):**
+- Create a standard-C AudioServerPlugIn bundle using Apple's documented sample as the object-model reference.
+- Implement the CFPlugIn factory and AudioServerPlugInDriverInterface vtable.
+- Publish one device, one four-channel input stream, and one two-channel output stream.
+- Advertise only verified 44.1/48 kHz formats and the intended packed-PCM-to-float32 boundary; never claim active hardware when the engine is absent.
+- Implement property queries, UID/identity, stream format/channel properties, and safe device presence state.
+- Implement Initialize, client-aware StartIO/StopIO, WillDoIOOperation, and a bounded DoIOOperation using the existing bridge against a deterministic fake transport.
+- Add a macOS SDK build target and plug-in structure/property tests.
+
+H1 is Orange only when the bundle builds and loads in a controlled test host, publishes the expected device/streams, and its callbacks pass fake-transport tests without allocation, blocking, locks, USB I/O, logging, or unbounded retries.
+
+**HAL architecture gate:** Apple's TN3190 documents a codeless DriverKit extension requirement for USB Audio Class devices using an AudioServerPlugIn without a driver extension. That conflicts with this project's constraints. Do not silently add a dext. The non-DriverKit HAL path remains conditional on proving that the ordinary runtime handoff can keep the class driver from owning the required interfaces, or on a separately proven vendor-specific firmware fallback. If neither is viable, report the architecture as blocked under the current constraints.
+
+## 3. Orange → Green: connect the live USB transport
+
+The existing USB packet ring adapter is a worker-side boundary: it accepts a copied two-frame AdaptiveRead completion descriptor and payload, preflights bounds/capacity, preserves the requested sample timeline with silence for missing data, and builds packed-S24 playback packets by absolute sample time. The remaining integration is the live IOUSBHost completion worker.
+
+**Milestone U1 — completion worker wiring (Orange → Green):**
+- Translate IOUSBHost completion metadata into the bounded C completion descriptor.
+- Retain buffers/transaction lists until completion; copy completion metadata and payload before dispatching to the serialized worker.
+- Call the capture adapter for interfaces 4 and 5, preserving their independent completion sequence and publishing only the common aligned range.
+- Feed playback packets from the absolute-sample-time playback ring to interface 2.
+- Keep explicit feedback endpoint 0x83 separate from audio payload and implement its measured clock/feedback role.
+- Reject stale generations, malformed completions, partial frames and out-of-range offsets without partial ring commits.
+- Add tests for the Swift-to-C metadata conversion and worker lifecycle, plus endpoint-level tests using recorded/synthetic completions.
+
+U1 is Green only after all three data endpoints and feedback handling are wired, completion buffers are correctly retained/recycled, clock/sample positions remain coherent through short packets and errors, and the full automated suite passes.
+
+**Milestone U2 — target USB runtime:** on hardware, open the required interfaces through the proven ownership route, set the documented clock profile/alternate settings, create pipes, and establish stable completion cadence at 44.1 and 48 kHz. Start with bounded diagnostics; do not claim audio merely because requests complete.
+
+## 4. Red → Orange and Orange → Green: HAL / engine integration
+
+**Milestone I1 — shared-memory lifecycle (Red → Orange):**
+- Engine alone creates, sizes, initializes and unlinks a private per-session shared-memory region.
+- Plug-in attaches only to an existing region outside the real-time callback and validates ABI, mapping length, offsets and generation.
+- Define a bounded attach acknowledgement and start/stop handshake; engine must not publish audio until the plug-in is attached.
+- Verify access under the actual coreaudiod sandbox/identity. Existing same-user fork tests do not prove cross-UID sandbox access.
+- Define engine crash, plug-in reload, stale-name, timeout and teardown behaviour.
+
+I1 is Orange when the real plug-in can attach to the engine-created region in the target sandbox and safely detach/restart without leaks or stale mappings.
+
+**Milestone I2 — real-time callback integration (Orange → Green):**
+- Wire ReadInput and WriteMix to the existing prevalidated bridge.
+- Keep all USB operations and shared-memory creation/mapping outside DoIOOperation.
+- Resolve WriteMix concurrency explicitly: the playback ring is single-writer; do not assume Core Audio serializes callbacks across clients. Prove the host contract or add a bounded real-time-safe submission design.
+- Implement hardware-disciplined GetZeroTimeStamp from the ABI clock tuple; define startup, discontinuity, underrun and generation transitions.
+- Follow the host RequestDeviceConfigurationChange / PerformDeviceConfigurationChange lifecycle for sample-rate or stream-structure changes.
+- Test multi-client callback behaviour, underrun/overrun, engine loss, plug-in reload, and callback deadline duration.
+
+I2 is Green when the real HAL and engine remain synchronized through start/stop, rate changes and faults, with bounded nonblocking callbacks and stable host timestamps.
+
+## 5. Red → Orange → Green: verified audio
+
+**Milestone A1 — controlled audio (Red → Orange):**
+- First establish stable 2-channel capture from the analogue pair and 2-channel playback.
+- Verify packed S24_3BE byte order, channel order, sign extension, clipping, sample continuity and latency using loopback/test signals.
+- Confirm no periodic clicks or clock drift over an extended run.
+- Keep the app honest: show engine/stream state and measured format, not merely intended capability.
+
+**Milestone A2 — full target (Orange → Green):**
+- Verify all four capture channels (analogue + S/PDIF) and two playback channels at 24-bit/44.1 and 48 kHz.
+- Verify internal and external S/PDIF clock profiles, lock/unlock behaviour, and coordinated capture alternate settings.
+- Verify the S/PDIF output mirror behaviour and MIDI only as a later, lower-priority feature.
+- Repeat start/stop, unplug/replug, sleep/wake and application restart tests.
+- Green requires repeatable hardware evidence and saved logs, not just CI or a device appearing in Audio MIDI Setup.
+
+## 6. App roadmap
+
+The main app remains a user-facing control surface: Overview, Audio and Preferences first. Diagnostics remains a separate area for ownership experiments, USB inventories, transport probes and test reports. No hardware operation runs automatically on launch.
+
+- Keep target capabilities distinct from measured active state.
+- Present the two ownership routes separately with explicit confirmation and stop/restore instructions.
+- Keep advanced probes and raw logs out of the normal Audio experience.
+- Once the driver reaches beta, move temporary engineering-only probes behind a build flag or remove them; retain only diagnostics that are useful for support.
+- Add a single health/status view backed by real engine/HAL state rather than inferred UI state.
+
+## 7. Dependency order
+
+1. Complete the bounded ownership experiment; this is the principal architecture gate.
+2. If ownership succeeds, validate retained interface sessions and endpoint pipes.
+3. Wire the live USB completion worker to the already-tested packed rings.
+4. Build the HAL plug-in shell in parallel using fake transport, while preserving the TN3190/ownership gate.
+5. Implement engine-owned shared-memory lifecycle and sandbox attachment.
+6. Connect the real USB worker and HAL callbacks; resolve clock and callback concurrency.
+7. Verify controlled stereo, then full four-input/two-output 24-bit audio.
+8. Polish the app and remove temporary engineering controls before beta.
+
+The HAL shell and transport worker can progress in parallel, but neither can be declared a working driver until the ownership and shared-memory boundaries are proven.
+
+## Evidence references
+
+- `research/ordinary-open-cooperative-handoff-2026-12-23.md`
+- `research/post-handoff-interface-enumeration-and-ordinary-open-probe-2026-12-23.md`
+- `docs/january-8-macbook-test-plan.md`
+- `docs/audio-server-plugin-integration-design-2026-12-23.md`
+- `protocol/include/mbox2/transport_layout.h`
+- `protocol/include/mbox2/hal_audio_bridge.h`
+- `protocol/include/mbox2/usb_packet_ring_adapter.h`
+
+No hardware was accessed in preparing this roadmap. It authorises no configuration change, USB request, reset, firmware write or EEPROM access.
