@@ -150,19 +150,21 @@ The main app remains a user-facing control surface: Overview, Audio and Preferen
 
 ## 7. Dependency order
 
-1. Complete the bounded ownership experiment; this is the principal architecture gate.
-2. If ownership succeeds, validate retained interface sessions and endpoint pipes.
-3. Wire the live USB completion worker to the already-tested packed rings.
-4. Build the HAL plug-in shell in parallel using fake transport, while preserving the TN3190/ownership gate.
-5. Implement engine-owned shared-memory lifecycle and sandbox attachment.
-6. Connect the real USB worker and HAL callbacks; resolve clock and callback concurrency.
-7. Verify controlled stereo, then full four-input/two-output 24-bit audio.
-8. Polish the app and remove temporary engineering controls before beta.
+1. Run the read-only baseline and, with separate explicit approval, test the single interface-6 readiness request described in the pass-8 note. This may allow Apple to retain its streaming-interface ownership while publishing native streams.
+2. If native Apple streams still do not appear, complete the bounded cooperative-open experiment, then the separately confirmed no-match handoff. This remains the principal project-owned USB architecture gate.
+3. If project ownership succeeds, validate retained interface sessions and endpoint pipes.
+4. Wire the live USB completion worker to the already-tested packed rings.
+5. Build the HAL plug-in shell in parallel using fake transport, while preserving the TN3190/ownership gate.
+6. Implement engine-owned shared-memory lifecycle and sandbox attachment.
+7. Connect the real USB worker and HAL callbacks; resolve clock and callback concurrency.
+8. Verify controlled stereo, then full four-input/two-output 24-bit audio.
+9. Polish the app and remove temporary engineering controls before beta.
 
 The HAL shell and transport worker can progress in parallel, but neither can be declared a working driver until the ownership and shared-memory boundaries are proven.
 
 ## Evidence references
 
+- `research/ownership-investigation-pass-8-interface6-readiness-and-native-audio-fork-2026-12-25.md`
 - `research/ordinary-open-cooperative-handoff-2026-12-23.md`
 - `research/post-handoff-interface-enumeration-and-ordinary-open-probe-2026-12-23.md`
 - `docs/january-8-macbook-test-plan.md`
