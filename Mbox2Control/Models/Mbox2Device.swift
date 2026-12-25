@@ -114,72 +114,12 @@ final class Mbox2Device {
         }
     }
 
-    var firmwareProbeMessage = "Firmware handshake probe has not been run."
-    var firmwareProbeInProgress = false
     var interface6HandshakeMessage = "Interface-6 handshake test has not been run."
     var interface6HandshakeInProgress = false
     var linuxBootStatusMessage = "Linux boot-status probe has not been run."
     var linuxBootStatusInProgress = false
     var hostDeviceAccessMessage = "IOUSBHostDevice access check has not been run."
     var hostDeviceAccessInProgress = false
-
-    // Manual test only: follows the original driver's bounded retry loop.
-    func testFirmwareHandshakePolling() {
-        guard !firmwareProbeInProgress else { return }
-
-        firmwareProbeInProgress = true
-        firmwareProbeMessage = "Polling the original firmware handshake sequence..."
-
-        let service = usbService
-
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let result: Result<Mbox2FirmwareHandshakeResult, Error>
-
-            do {
-                result = .success(
-                    try service.performFirmwareHandshakePolling()
-                )
-            } catch {
-                result = .failure(error)
-            }
-
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-
-                self.firmwareProbeInProgress = false
-
-                switch result {
-                case .success(let result):
-                    let status = String(
-                        format: "0x%08X",
-                        UInt32(bitPattern: result.status)
-                    )
-                    let byte = String(format: "0x%02X", result.response)
-
-                    let outcome: String
-                    if result.retryLimitReached {
-                        outcome = "Retry limit reached; initialisation remains unconfirmed."
-                    } else if result.status != kIOReturnSuccess {
-                        outcome = "USB request failed; initialisation remains unconfirmed."
-                    } else if result.transferred != 1 {
-                        outcome = "Incomplete reply; initialisation remains unconfirmed."
-                    } else if result.response == 1 {
-                        outcome = "Polling stopped; initialisation remains unconfirmed."
-                    } else {
-                        outcome = "Polling stopped; initialisation remains unconfirmed."
-                    }
-
-                    self.firmwareProbeMessage =
-                        "Attempts: \(result.attempts); return: \(result.status) (\(status)); " +
-                        "transferred: \(result.transferred); response: \(byte). " +
-                        outcome
-
-                case .failure(let error):
-                    self.firmwareProbeMessage = error.localizedDescription
-                }
-            }
-        }
-    }
 
     // Sends exactly one original vendor request through the already-open
     // interface-6 handle. It does not open the device object, poll, reset,
@@ -204,7 +144,9 @@ final class Mbox2Device {
                 status: Int32,
                 transferred: UInt32,
                 response: UInt8,
-                elapsedMilliseconds: Double
+                elapsedMilliseconds: Double,
+                closeStatus: Int32,
+                releaseStatus: Int32
             ), Error>
 
             do {
@@ -242,11 +184,28 @@ final class Mbox2Device {
                             "A one-byte reply was received. Its meaning is not yet established."
                     }
 
+                    self.usbState = .unknown
+                    self.usbCheckMessage =
+                        "Interface 6 was closed after the one-shot readiness request. Re-run Check USB Connection before another USB diagnostic."
+
+                    let closeStatus = String(
+                        format: "0x%08X",
+                        UInt32(bitPattern: result.closeStatus)
+                    )
+                    let releaseStatus = String(
+                        format: "0x%08X",
+                        UInt32(bitPattern: result.releaseStatus)
+                    )
+                    let cleanup = result.closeStatus == kIOReturnSuccess &&
+                                  result.releaseStatus == kIOReturnSuccess
+                        ? "Interface 6 closed and released normally."
+                        : "Cleanup result: close=\(closeStatus), release=\(releaseStatus)."
+
                     self.interface6HandshakeMessage =
                         "IOReturn: \(result.status) (\(status)); " +
                         "bytes: \(result.transferred); reply: \(byte); " +
                         "time: \(String(format: "%.1f", result.elapsedMilliseconds)) ms. " +
-                        interpretation
+                        interpretation + " " + cleanup
 
                 case .failure(let error):
                     self.interface6HandshakeMessage =
