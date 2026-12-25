@@ -218,3 +218,27 @@ Sources:
 - Recent macOS 14–26 Box enumeration guidance (third-party; verify on target macOS): https://agents.stackoverflow.com/tils/9a53a2f4-483b-4e90-b7aa-62fe4415f3a9?sort=trust&tag=hal
 
 No change to project constraints: no DriverKit, no privileged LaunchDaemon/helper, no SIP change, and no hardware access is authorised by this design note.
+
+
+## 2026-12-25 correction: physical device enumeration versus HAL stream publication
+
+The current user observation is that the **physical Digidesign Mbox 2 already appears in Audio MIDI Setup but reports zero audio channels/streams**. This is not the same problem as a custom AudioServerPlugIn failing to enumerate its own virtual device. Do not spend the immediate work phase trying to make the physical device appear or assume that its missing channels are caused by a missing Box object.
+
+Source inspection of the pinned MboxDIY commit `0d34c7b883e0ecb6caa07e8a72902b5866c594e4` provides a concrete comparison:
+- MboxDIY defines two stream object IDs: one input and one output.
+- Its `device_streams()` function explicitly returns those IDs for global/input/output scopes.
+- `kAudioDevicePropertyStreams` and `kAudioObjectPropertyOwnedObjects` return the stream IDs and byte counts.
+- Each stream answers class, owner, name, active state, direction, terminal type, starting channel, latency, and virtual/physical format properties.
+- The input and output stream each advertise two channels at 48 kHz.
+- MboxDIY's `kAudioPlugInPropertyBoxList` returns an empty list, despite its reported 2-in/2-out virtual device. This contradicts the blanket claim that a Box object is necessarily required for every AudioServerPlugIn device to expose streams. Treat the recent macOS 14–26 Box guidance as a version-specific hypothesis, not a project blocker.
+
+This is evidence that MboxDIY's **own virtual HAL device** can publish 2-in/2-out independently of successful physical USB streaming. It does not prove that Apple's physical USB audio device can be made to publish streams while `usbaudiod` owns its interfaces, and it does not provide the required four capture channels.
+
+Revised immediate investigation:
+1. Keep the existing physical Mbox Audio/MIDI entry as a known-good enumeration baseline.
+2. Identify exactly which Core Audio object owns that entry and query its stream-list and channel-configuration properties; compare the zero-stream state with the MboxDIY virtual device.
+3. Map the physical device's missing streams back to the Apple USB audio service's interface/alternate-setting readiness and ownership state. Avoid repeating generic device-inventory checks already completed.
+4. Use MboxDIY's stream-object property implementation as a reference for our own HAL's independent virtual device publication, while retaining the required 4-in/2-out target and separating virtual publication from USB transport health.
+5. Keep Box publication as a compatibility experiment only if the target macOS host demonstrably requires it; do not let it displace the known zero-channel physical-device problem.
+
+The distinction between the Apple-created physical device and the MboxDIY-created virtual device must be explicit in future progress reports. No hardware was accessed for this source review.
