@@ -81,8 +81,9 @@ If the Mach service cannot be resolved from the plug-in's sandbox, test a separa
 
 ## Prototype sequence
 
-- First, create a two-process macOS test harness outside coreaudiod: one process allocates a region and creates a memory entry; the second receives the send right over XPC and maps it. Verify writes in both directions, protection limits, teardown and stale-generation rejection.
-- Second, run the same handoff from a minimal AudioServerPlugIn test bundle using the declared Mach service allowlist.
+- **First harness added:** `tools/mach-memory-entry-xpc-service.c`, `tools/mach-memory-entry-xpc-client.c`, `tools/test-mach-memory-entry-xpc.sh`, and `.github/workflows/mach-memory-entry-xpc-prototype.yml`. The per-user launchd service receives the memory-entry send right via `xpc_dictionary_set_mach_send` / `xpc_dictionary_copy_mach_send`, maps it with `mach_vm_map(copy=FALSE)`, validates a generation marker, writes a response and releases its mapping/right. The client verifies the write through its original mapping. The harness is intentionally a same-user process test; its macOS CI run is pending at the time of this update.
+- The harness currently verifies shared read/write visibility and cleanup paths. It does not yet exercise read-only protection, malformed generation rejection, service interruption or repeated attach/detach cycles; add those before treating the harness as complete.
+- Second, after the first harness passes, run the same handoff from a minimal AudioServerPlugIn test bundle using the declared Mach service allowlist.
 - Third, integrate the already-tested Mbox2Transport ABI and validator.
 - Only then implement the production engine/plug-in attach lifecycle.
 
