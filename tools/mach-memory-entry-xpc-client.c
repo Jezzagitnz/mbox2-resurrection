@@ -3,6 +3,7 @@
 #include <xpc/xpc.h>
 
 #include <dispatch/dispatch.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
