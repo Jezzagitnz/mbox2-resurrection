@@ -88,7 +88,7 @@ int main(void) {
     xpc_dictionary_set_uint64(message, "generation", generation);
     xpc_dictionary_set_mach_send(message, "memory-entry", memory_entry);
     xpc_connection_send_message_with_reply(
-        connection, message, dispatch_get_main_queue(),
+        connection, message, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
         ^(xpc_object_t reply) { handle_reply(reply); });
     xpc_release(message);
 
