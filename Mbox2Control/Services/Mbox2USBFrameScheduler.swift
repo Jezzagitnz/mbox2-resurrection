@@ -16,6 +16,7 @@ nonisolated struct Mbox2USBHardwareClockAnchor: Equatable, Sendable {
 nonisolated enum Mbox2USBFrameScheduler {
     enum ScheduleError: Error {
         case frameNumberOverflow
+        case sampleTimeOverflow
         case frameNumberBeforeClockAnchor
         case invalidFrameDuration
         case hostTimeOverflow
@@ -112,8 +113,14 @@ nonisolated enum Mbox2USBFrameScheduler {
             anchor.sampleTime.addingReportingOverflow(UInt64(sampleFrames))
         let (nextHostTime, timeOverflow) =
             anchor.hostTime.addingReportingOverflow(ticksPerUSBFrame)
-        guard !frameOverflow, !sampleOverflow, !timeOverflow else {
+        guard !frameOverflow else {
             throw ScheduleError.frameNumberOverflow
+        }
+        guard !sampleOverflow else {
+            throw ScheduleError.sampleTimeOverflow
+        }
+        guard !timeOverflow else {
+            throw ScheduleError.hostTimeOverflow
         }
         guard ticksPerUSBFrame > 0 else {
             throw ScheduleError.invalidFrameDuration
