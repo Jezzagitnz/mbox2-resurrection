@@ -1,0 +1,96 @@
+# AudioServerPlugIn sandbox IPC and shared-memory handoff
+
+Date: 2026-12-25
+
+## Executive finding
+
+The current transport ABI and ring algorithms remain usable, but the proposed production attachment mechanism needs to be revised before the HAL/engine lifecycle is implemented.
+
+The current design candidate has the engine create a named POSIX shared-memory object and the AudioServerPlugIn open/map it. That is not yet proven under the actual `coreaudiod` sandbox. Apple's AudioServerPlugIn guidance explicitly supports communication with other processes through named Mach services declared in the plug-in bundle's `AudioServerPlugIn_MachServices` Info.plist key. macOS sandbox guidance also documents that POSIX shared memory access from sandboxed processes is restricted and commonly requires an application-group entitlement.
+
+**Preferred next design to prototype:** keep the existing offset-based transport ABI, but pass a Mach memory-entry send right from the user-space engine to the plug-in over an explicitly declared XPC/Mach service. The plug-in maps the received memory entry outside real-time callbacks and validates the existing ABI before attaching.
+
+This is a design recommendation, not yet a verified production path. The Mach service namespace, cross-UID mapping permissions and coreaudiod sandbox behavior still require a real macOS proof of concept.
+
+## Evidence
+
+### AudioServerPlugIn process communication
+
+Apple Technical Q&A QA1811 states that the plug-in runs in a sandboxed host with restricted filesystem access. It may communicate with other processes, but must list each Mach service it accesses in `AudioServerPlugIn_MachServices` in its bundle Info.plist.
+
+Apple reference:
+- https://developer.apple.com/library/archive/qa/qa1811/_index.html
+
+### POSIX shared memory is a real sandbox concern
+
+macOS sandbox documentation and the Boost.Interprocess macOS notes describe POSIX shared memory and named semaphores as restricted for sandboxed processes. The Boost notes report `shm_open` / `sem_open` failures with `EPERM` unless the process has the required application-group entitlement and uses an application-group-qualified name.
+
+References:
+- https://www.boost.org/doc/libs/latest/doc/html/interprocess/acknowledgements_notes.html
+- https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox
+
+This does not prove that every AudioServerPlugIn POSIX shared-memory open will fail. It does mean the existing design's arbitrary per-session `shm_open` attachment must not be treated as validated.
+
+### Mach memory entries can be transferred and mapped
+
+Apple documents `mach_make_memory_entry_64` as creating a memory-entry handle for a region and `mach_vm_map` as mapping that object into a task's address space. Apple's archived VM programming guide describes named entries as shareable memory objects whose handles can be passed to other tasks via IPC and mapped in the receiving task.
+
+References:
+- https://developer.apple.com/documentation/kernel/1585405-mach_make_memory_entry_64
+- https://developer.apple.com/documentation/kernel/1402481-mach_vm_map
+- https://developer.apple.com/library/archive/documentation/Darwin/Conceptual/KernelProgramming/vm/vm.html
+
+Apple's XPC API includes `xpc_connection_create_mach_service` for connecting to a service advertised in a launchd plist, and `xpc_dictionary_set_mach_send` for placing a Mach send right in an XPC dictionary.
+
+References:
+- https://developer.apple.com/documentation/xpc/xpc_connection_create_mach_service%28_%3A_%3A_%3A%29
+- https://developer.apple.com/documentation/xpc/xpc_dictionary_set_mach_send%28_%3A_%3A_%3A%29
+
+## Candidate ownership and attach protocol
+
+1. The ordinary user-space engine/LaunchAgent owns the transport region and its lifecycle.
+2. It allocates a page-aligned region using Mach VM, initializes the existing Mbox2Transport ABI and creates a memory-entry handle for the region.
+3. The AudioServerPlugIn connects to the engine's named Mach service. The service name is explicitly listed in `AudioServerPlugIn_MachServices`.
+4. The engine sends the memory-entry send right plus ABI version, region byte count, generation and session identity over XPC/Mach IPC.
+5. The plug-in receives the send right and maps the memory entry outside the real-time callback.
+6. The plug-in validates magic, ABI version, fixed-header length, region size, ring offsets, capacities, channel counts and generation using the existing pure validator.
+7. The plug-in sends an attach acknowledgement. The engine does not publish audio until the acknowledgement succeeds.
+8. On stop/reload, the plug-in stops IO, detaches/unmaps, and acknowledges teardown. The engine then releases its memory-entry right and backing allocation.
+
+The ring data structures, offsets and sample formats do not need to change merely because the OS-level mapping mechanism changes. The transport ABI remains independent of POSIX shm, Mach VM and XPC.
+
+## Why this is preferable to simply opening named POSIX shared memory
+
+- The plug-in uses the Mach service channel that Apple explicitly documents for cross-process communication.
+- The memory-entry right is passed directly to the receiving process; the plug-in does not need to discover or open an arbitrary filesystem-backed shared-memory name.
+- The engine remains the single creator and lifecycle owner.
+- The existing ABI validator can validate the mapped region exactly as before.
+- The real-time callback only uses already-mapped pointers; it does not perform IPC, memory mapping, file operations or allocation.
+
+## Risks and questions that must be tested
+
+1. **Bootstrap namespace:** the engine is intended to run as a normal per-user LaunchAgent, not a privileged helper. Verify that the sandboxed plug-in hosted by `coreaudiod` can resolve/connect to the LaunchAgent's Mach service from its bootstrap namespace. Apple's `xpc_connection_create_mach_service` documentation says the service must exist in a bootstrap accessible to the caller.
+2. **Plug-in allowlist:** verify that the declared `AudioServerPlugIn_MachServices` entry permits the intended service and that no additional entitlement is required.
+3. **Memory-entry creation flags:** validate the exact sharing and protection flags for a writable shared mapping on the minimum supported macOS version. Do not assume a default memory-entry mapping is writable shared memory; verify cross-process writes in both directions.
+4. **Cross-UID mapping:** verify that the engine and `coreaudiod` identities can map the passed memory entry without broadening filesystem permissions.
+5. **Lifetime:** prove that the engine cannot free/reuse the backing region while the plug-in still has it mapped. Use explicit attach/detach acknowledgements and a monotonically increasing generation.
+6. **Failure handling:** handle engine crash, XPC interruption, plug-in reload, stale memory-entry rights, partial attach and timeout without blocking the audio callback.
+7. **Real-time boundary:** all XPC, Mach, map/unmap and validation work must occur before IO starts or during non-real-time lifecycle transitions.
+
+If the Mach service cannot be resolved from the plug-in's sandbox, test a separately approved alternative before reverting to named POSIX shm. Do not add an app-group entitlement or privileged helper implicitly.
+
+## Prototype sequence
+
+- First, create a two-process macOS test harness outside coreaudiod: one process allocates a region and creates a memory entry; the second receives the send right over XPC and maps it. Verify writes in both directions, protection limits, teardown and stale-generation rejection.
+- Second, run the same handoff from a minimal AudioServerPlugIn test bundle using the declared Mach service allowlist.
+- Third, integrate the already-tested Mbox2Transport ABI and validator.
+- Only then implement the production engine/plug-in attach lifecycle.
+
+The first harness proves Mach VM and XPC mechanics only. It does not prove the coreaudiod sandbox gate; the second test is mandatory.
+
+## Project impact
+
+- Keep **Shared-memory transport foundations** Green: the ABI, validation, rings and bridge are independent of the mapping primitive.
+- Keep **HAL / engine integration** Red: the actual cross-process attach lifecycle is not implemented.
+- Update I1 to prefer Mach-service transfer of a Mach memory-entry handle, with POSIX shm retained only as a fallback candidate pending sandbox evidence.
+- No USB ownership, firmware, EEPROM or hardware work is involved in this investigation.
