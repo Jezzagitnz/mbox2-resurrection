@@ -22,7 +22,7 @@ static void handle_peer(xpc_connection_t peer) {
         const uint64_t bytes = xpc_dictionary_get_uint64(event, "region-bytes");
         const uint64_t generation = xpc_dictionary_get_uint64(event, "generation");
         const mach_port_t entry =
-            xpc_dictionary_get_mach_send(event, "memory-entry");
+            xpc_dictionary_copy_mach_send(event, "memory-entry");
 
         if (bytes != REGION_BYTES || generation == 0 ||
             !MACH_PORT_VALID(entry)) {
@@ -60,6 +60,7 @@ static void handle_peer(xpc_connection_t peer) {
             }
             (void)mach_vm_deallocate(mach_task_self(), mapped, (mach_vm_size_t)bytes);
         }
+        (void)mach_port_deallocate(mach_task_self(), entry);
 
         xpc_object_t reply = xpc_dictionary_create_reply(event);
         if (reply) {
