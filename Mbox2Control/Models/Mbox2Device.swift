@@ -537,6 +537,55 @@ final class Mbox2Device {
             report.append("")
             report.append("\(kind): \(name) [AudioDeviceID \(audioDeviceID)]")
 
+            func readStringProperty(_ selector: AudioObjectPropertySelector) -> String {
+                var address = AudioObjectPropertyAddress(
+                    mSelector: selector,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var value: CFString = "" as CFString
+                var bytes = UInt32(MemoryLayout<CFString>.size)
+                let status = AudioObjectGetPropertyData(
+                    audioDeviceID, &address, 0, nil, &bytes, &value
+                )
+                return status == noErr ? (value as String) : "<unavailable: OSStatus \\(status)>"
+            }
+
+            func readUInt32Property(_ selector: AudioObjectPropertySelector) -> String {
+                var address = AudioObjectPropertyAddress(
+                    mSelector: selector,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var value: UInt32 = 0
+                var bytes = UInt32(MemoryLayout<UInt32>.size)
+                let status = AudioObjectGetPropertyData(
+                    audioDeviceID, &address, 0, nil, &bytes, &value
+                )
+                return status == noErr ? String(value) : "<unavailable: OSStatus \\(status)>"
+            }
+
+            func readFloat64Property(_ selector: AudioObjectPropertySelector) -> String {
+                var address = AudioObjectPropertyAddress(
+                    mSelector: selector,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var value: Float64 = 0
+                var bytes = UInt32(MemoryLayout<Float64>.size)
+                let status = AudioObjectGetPropertyData(
+                    audioDeviceID, &address, 0, nil, &bytes, &value
+                )
+                return status == noErr ? String(format: "%.0f Hz", value) : "<unavailable: OSStatus \\(status)>"
+            }
+
+            report.append("  UID: " + readStringProperty(kAudioDevicePropertyDeviceUID))
+            report.append("  model UID: " + readStringProperty(kAudioDevicePropertyModelUID))
+            report.append("  transport type: " + readUInt32Property(kAudioDevicePropertyTransportType))
+            report.append("  nominal sample rate: " + readFloat64Property(kAudioDevicePropertyNominalSampleRate))
+            report.append("  alive: " + readUInt32Property(kAudioDevicePropertyDeviceIsAlive))
+            report.append("  running: " + readUInt32Property(kAudioDevicePropertyDeviceIsRunning))
+
             for (scopeName, scope) in [
                 ("global", kAudioObjectPropertyScopeGlobal),
                 ("input", kAudioObjectPropertyScopeInput),
