@@ -96,7 +96,7 @@ The existing USB packet ring adapter is a worker-side boundary: it accepts a cop
 - Feed playback packets from the absolute-sample-time playback ring to interface 2.
 - Keep explicit feedback endpoint 0x83 separate from audio payload and implement its measured clock/feedback role.
 - Reject stale generations, malformed completions, partial frames and out-of-range offsets without partial ring commits.
-- The fixed AsyncWrite request pool now has an explicit generation-advance path: non-submitted slots are retired immediately, submitted buffers remain reserved until their old completion returns, and that late completion frees the slot as stale without touching new-generation requests. This is a pool-level lifecycle primitive, not yet live IOUSBHost worker wiring.
+- The fixed AsyncWrite request pool now has an explicit generation-advance path: non-submitted slots are retired immediately, submitted buffers remain reserved until their old completion returns, and that late completion frees the slot as stale without touching new-generation requests. Tests now verify buffer preservation and fail-closed behaviour if the in-flight count disagrees with submitted slots. This is a pool-level lifecycle primitive, not yet live IOUSBHost worker wiring.
 - Add tests for the Swift-to-C metadata conversion and worker lifecycle, plus endpoint-level tests using recorded/synthetic completions.
 
 U1 is Green only after all three data endpoints and feedback handling are wired, completion buffers are correctly retained/recycled, clock/sample positions remain coherent through short packets and errors, and the full automated suite passes.
@@ -110,6 +110,7 @@ U1 is Green only after all three data endpoints and feedback handling are wired,
 - Plug-in connects to the engine's ordinary per-user LaunchAgent service, receives the memory-entry right, maps it and validates ABI, mapping length, offsets and generation outside the real-time callback. Verify bootstrap lookup and cross-UID mapping under the real coreaudiod sandbox before committing to this path; POSIX shm remains unproven for that sandbox.
 - Define a bounded attach acknowledgement and start/stop handshake; engine must not publish audio until the plug-in is attached.
 - Verify access under the actual coreaudiod sandbox/identity. Existing same-user fork tests do not prove cross-UID sandbox access.
+- A same-user launchd/XPC Mach memory-entry test harness now exists under `tools/`; it exercises transfer of a read/write memory-entry send right, receiver mapping, generation validation and cross-process write visibility. Its macOS CI execution is pending. It does not test the `coreaudiod` sandbox.
 - Define engine crash, plug-in reload, stale-name, timeout and teardown behaviour.
 
 I1 is Orange when the real plug-in can attach to the engine-created region in the target sandbox and safely detach/restart without leaks or stale mappings.
@@ -172,6 +173,7 @@ The HAL shell and transport worker can progress in parallel, but neither can be 
 - `docs/january-8-macbook-test-plan.md`
 - `docs/audio-server-plugin-integration-design-2026-12-23.md`
 - `research/audioserverplugin-sandbox-ipc-and-shared-memory-handoff-2026-12-25.md`
+- `tools/README-mach-memory-entry-xpc-prototype.md`
 - `protocol/include/mbox2/transport_layout.h`
 - `protocol/include/mbox2/hal_audio_bridge.h`
 - `protocol/include/mbox2/usb_packet_ring_adapter.h`
