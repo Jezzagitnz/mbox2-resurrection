@@ -250,6 +250,55 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Unexpected clock-frame duration error")
     }
 
+    do {
+        _ = try Mbox2USBFrameScheduler.advance(
+            Mbox2USBHardwareClockAnchor(
+                usbFrameNumber: 1,
+                sampleTime: UInt64.max,
+                hostTime: 1
+            ),
+            bySampleFrames: 1,
+            ticksPerUSBFrame: 1
+        )
+        fatalError("Sample-time overflow must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.sampleTimeOverflow {
+        // Expected.
+    } catch {
+        fatalError("Unexpected sample-time overflow error")
+    }
+    do {
+        _ = try Mbox2USBFrameScheduler.advance(
+            Mbox2USBHardwareClockAnchor(
+                usbFrameNumber: 1,
+                sampleTime: 1,
+                hostTime: UInt64.max
+            ),
+            bySampleFrames: 1,
+            ticksPerUSBFrame: 1
+        )
+        fatalError("Host-time overflow during clock advance must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.hostTimeOverflow {
+        // Expected.
+    } catch {
+        fatalError("Unexpected host-time overflow error")
+    }
+    do {
+        _ = try Mbox2USBFrameScheduler.advance(
+            Mbox2USBHardwareClockAnchor(
+                usbFrameNumber: UInt64.max,
+                sampleTime: 1,
+                hostTime: 1
+            ),
+            bySampleFrames: 1,
+            ticksPerUSBFrame: 1
+        )
+        fatalError("USB frame-number overflow during clock advance must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.frameNumberOverflow {
+        // Expected.
+    } catch {
+        fatalError("Unexpected frame-number overflow error")
+    }
+
     print("Mbox 2 USB frame scheduler tests passed")
     }
 }
