@@ -2,6 +2,7 @@
 #include <mach/mach_vm.h>
 #include <xpc/xpc.h>
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
