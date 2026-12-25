@@ -4,7 +4,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 LABEL="org.mbox2resurrection.MachMemoryEntryPrototype"
-DOMAIN="user/$(id -u)"
+UID_VALUE="$(id -u)"
+if launchctl print "gui/$UID_VALUE" >/dev/null 2>&1; then
+    DOMAIN="gui/$UID_VALUE"
+else
+    DOMAIN="user/$UID_VALUE"
+fi
 PLIST="$TMP/$LABEL.plist"
 SERVICE="$TMP/mach-memory-entry-xpc-service"
 CLIENT="$TMP/mach-memory-entry-xpc-client"
@@ -46,5 +51,7 @@ PLIST_EOF
 plutil -lint "$PLIST"
 launchctl bootstrap "$DOMAIN" "$PLIST"
 BOOTSTRAPPED=1
+# Force the on-demand MachServices job to start before the client connects.
+launchctl kickstart -k "$DOMAIN/$LABEL"
 launchctl print "$DOMAIN/$LABEL"
 "$CLIENT"
