@@ -76,7 +76,10 @@ int main(void) {
     }
 
     xpc_connection_set_event_handler(connection, ^(xpc_object_t event) {
-        handle_reply(event);
+        if (xpc_get_type(event) == XPC_TYPE_ERROR) {
+            fprintf(stderr, "XPC connection error: %s\\n",
+                    xpc_copy_description(event));
+        }
     });
     xpc_connection_resume(connection);
 
@@ -84,7 +87,9 @@ int main(void) {
     xpc_dictionary_set_uint64(message, "region-bytes", REGION_BYTES);
     xpc_dictionary_set_uint64(message, "generation", generation);
     xpc_dictionary_set_mach_send(message, "memory-entry", memory_entry);
-    xpc_connection_send_message(connection, message);
+    xpc_connection_send_message_with_reply(
+        connection, message, dispatch_get_main_queue(),
+        ^(xpc_object_t reply) { handle_reply(reply); });
     xpc_release(message);
 
     const long wait_result = dispatch_semaphore_wait(
