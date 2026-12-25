@@ -105,8 +105,8 @@ U1 is Green only after all three data endpoints and feedback handling are wired,
 ## 4. Red → Orange and Orange → Green: HAL / engine integration
 
 **Milestone I1 — shared-memory lifecycle (Red → Orange):**
-- Engine alone creates, sizes, initializes and unlinks a private per-session shared-memory region.
-- Plug-in attaches only to an existing region outside the real-time callback and validates ABI, mapping length, offsets and generation.
+- Engine alone creates, sizes, initializes and owns a private per-session Mach VM region; prototype a Mach memory-entry send right transferred over an XPC/Mach service declared in AudioServerPlugIn_MachServices.
+- Plug-in connects to the engine's ordinary per-user LaunchAgent service, receives the memory-entry right, maps it and validates ABI, mapping length, offsets and generation outside the real-time callback. Verify bootstrap lookup and cross-UID mapping under the real coreaudiod sandbox before committing to this path; POSIX shm remains unproven for that sandbox.
 - Define a bounded attach acknowledgement and start/stop handshake; engine must not publish audio until the plug-in is attached.
 - Verify access under the actual coreaudiod sandbox/identity. Existing same-user fork tests do not prove cross-UID sandbox access.
 - Define engine crash, plug-in reload, stale-name, timeout and teardown behaviour.
@@ -170,6 +170,7 @@ The HAL shell and transport worker can progress in parallel, but neither can be 
 - `research/post-handoff-interface-enumeration-and-ordinary-open-probe-2026-12-23.md`
 - `docs/january-8-macbook-test-plan.md`
 - `docs/audio-server-plugin-integration-design-2026-12-23.md`
+- `research/audioserverplugin-sandbox-ipc-and-shared-memory-handoff-2026-12-25.md`
 - `protocol/include/mbox2/transport_layout.h`
 - `protocol/include/mbox2/hal_audio_bridge.h`
 - `protocol/include/mbox2/usb_packet_ring_adapter.h`
