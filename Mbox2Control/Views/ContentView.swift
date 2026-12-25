@@ -341,7 +341,7 @@ struct ContentView: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("READ-ONLY: queries Core Audio device names, stream IDs and stream directions only. It does not start an audio device, create an IOProc, change settings, open USB interfaces or send USB requests.")
+            Text("READ-ONLY: queries Core Audio device names, stream IDs, stream directions and input/output buffer-channel counts. It does not start an audio device, create an IOProc, change settings, open USB interfaces or send USB requests.")
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
