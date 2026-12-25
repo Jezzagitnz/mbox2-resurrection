@@ -1,4 +1,8 @@
 name: Build interface-6 Mac and Linux status probes
+
+concurrency:
+  group: interface-control-probe-build-${{ github.ref }}
+  cancel-in-progress: true
 on:
   pull_request:
     paths:
