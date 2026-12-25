@@ -163,12 +163,14 @@ int main(void) {
         &generationPool, generationSlots, 2, 20));
     uint16_t oldIndex = 0, pendingIndex = 0;
     uint64_t oldRequest = 0, pendingRequest = 0;
+    Mbox2AsyncWriteBatch generationBatch = batch;
+    generationBatch.packets[0].bytes[0] = UINT8_C(0x5a);
     assert(Mbox2AsyncWriteRequestPoolAcquire(
         &generationPool, generationSlots, &oldIndex, &oldRequest) ==
         MBOX2_ASYNC_WRITE_POOL_OK);
     assert(Mbox2AsyncWriteRequestPoolPublish(
-        &generationPool, generationSlots, oldIndex, oldRequest, &batch) ==
-        MBOX2_ASYNC_WRITE_POOL_OK);
+        &generationPool, generationSlots, oldIndex, oldRequest,
+        &generationBatch) == MBOX2_ASYNC_WRITE_POOL_OK);
     assert(Mbox2AsyncWriteRequestPoolMarkSubmitted(
         &generationPool, generationSlots, oldIndex, oldRequest) ==
         MBOX2_ASYNC_WRITE_POOL_OK);
@@ -180,6 +182,19 @@ int main(void) {
     assert(Mbox2AsyncWriteRequestPoolAdvanceGeneration(
         &generationPool, generationSlots, 20) ==
         MBOX2_ASYNC_WRITE_POOL_INVALID);
+    // A corrupt in-flight count must fail closed without changing generation
+    // or clearing any request storage.
+    --generationPool.inFlight;
+    assert(Mbox2AsyncWriteRequestPoolAdvanceGeneration(
+        &generationPool, generationSlots, 21) ==
+        MBOX2_ASYNC_WRITE_POOL_INVALID);
+    assert(generationPool.generation == 20);
+    assert(generationSlots[oldIndex].state ==
+           MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED);
+    assert(generationSlots[oldIndex].batch.packets[0].bytes[0] ==
+           UINT8_C(0x5a));
+    ++generationPool.inFlight;
+
     assert(Mbox2AsyncWriteRequestPoolAdvanceGeneration(
         &generationPool, generationSlots, 21) ==
         MBOX2_ASYNC_WRITE_POOL_OK);
@@ -187,6 +202,8 @@ int main(void) {
     assert(generationPool.inFlight == 1);
     assert(generationSlots[oldIndex].state ==
            MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED);
+    assert(generationSlots[oldIndex].batch.packets[0].bytes[0] ==
+           UINT8_C(0x5a));
     assert(generationSlots[pendingIndex].state ==
            MBOX2_ASYNC_WRITE_REQUEST_FREE);
 
