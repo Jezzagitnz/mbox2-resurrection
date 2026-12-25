@@ -577,8 +577,10 @@ final class Mbox2Device {
                 }
 
                 report.append("  \(scopeName) streams: \(streamCount)")
-                report.append("  \(scopeName) channel configuration: " +
-                              channelConfiguration(deviceID: audioDeviceID, scope: scope))
+                if scopeName != "global" {
+                    report.append("  \(scopeName) channel configuration: " +
+                                  channelConfiguration(deviceID: audioDeviceID, scope: scope))
+                }
                 for streamID in streamIDs {
                     var directionAddress = AudioObjectPropertyAddress(
                         mSelector: kAudioStreamPropertyDirection,
