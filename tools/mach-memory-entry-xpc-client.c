@@ -84,7 +84,7 @@ int main(void) {
         if (xpc_get_type(event) == XPC_TYPE_ERROR) {
             char *description = xpc_copy_description(event);
             if (description) {
-                fprintf(stderr, "XPC connection error: %s\\n", description);
+                fprintf(stderr, "XPC connection error: %s\n", description);
                 free(description);
             }
         }
@@ -113,7 +113,7 @@ int main(void) {
         reply_generation == generation && shared_write;
 
     printf("reply_received=%s\n", reply_received ? "yes" : "no");
-    printf("reply_error=%s\\n", reply_error ? "yes" : "no");
+    printf("reply_error=%s\n", reply_error ? "yes" : "no");
     printf("service_map_result=%lld\n", (long long)reply_map_result);
     printf("generation_match=%s\n",
            reply_generation == generation ? "yes" : "no");
