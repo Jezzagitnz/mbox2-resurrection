@@ -96,6 +96,7 @@ The existing USB packet ring adapter is a worker-side boundary: it accepts a cop
 - Feed playback packets from the absolute-sample-time playback ring to interface 2.
 - Keep explicit feedback endpoint 0x83 separate from audio payload and implement its measured clock/feedback role.
 - Reject stale generations, malformed completions, partial frames and out-of-range offsets without partial ring commits.
+- The fixed AsyncWrite request pool now has an explicit generation-advance path: non-submitted slots are retired immediately, submitted buffers remain reserved until their old completion returns, and that late completion frees the slot as stale without touching new-generation requests. This is a pool-level lifecycle primitive, not yet live IOUSBHost worker wiring.
 - Add tests for the Swift-to-C metadata conversion and worker lifecycle, plus endpoint-level tests using recorded/synthetic completions.
 
 U1 is Green only after all three data endpoints and feedback handling are wired, completion buffers are correctly retained/recycled, clock/sample positions remain coherent through short packets and errors, and the full automated suite passes.
