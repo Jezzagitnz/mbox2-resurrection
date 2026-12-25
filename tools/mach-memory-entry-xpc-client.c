@@ -77,8 +77,11 @@ int main(void) {
 
     xpc_connection_set_event_handler(connection, ^(xpc_object_t event) {
         if (xpc_get_type(event) == XPC_TYPE_ERROR) {
-            fprintf(stderr, "XPC connection error: %s\\n",
-                    xpc_copy_description(event));
+            char *description = xpc_copy_description(event);
+            if (description) {
+                fprintf(stderr, "XPC connection error: %s\\n", description);
+                free(description);
+            }
         }
     });
     xpc_connection_resume(connection);
