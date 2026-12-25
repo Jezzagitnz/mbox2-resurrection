@@ -54,5 +54,5 @@ The last case is particularly important: MboxDIY's virtual AudioServerPlugIn can
 ## Current implementation status
 
 - Standalone C++ inventory: compiled successfully on GitHub Actions macOS runner at commit `d979b8a2ea539d868efed2e0ba58d18a2d7bd8b5`.
-- Companion app: stream configuration channel-count reporting added at commit `9c77ea6d656500312f76429d43ac459475faf8b5`; latest app source parse/type-check is pending.
+- Companion app: stream IDs, directions, and input/output buffer-channel counts are included in the temporary Debug panel and Copy All Diagnostics (latest UI commit `52ee512894b016d19a2d19753c2998af32e4fbfc`; model implementation commit `6b0e25a7fff403bf106ad6ec910b874c44625d31`). The macOS Swift parse/type-check workflow has been triggered and is awaiting a runner.
 - Hardware: not accessed; this diagnostic still needs to be run on the MacBook with the physical Mbox 2 connected and, if installed, MboxDIY present.
