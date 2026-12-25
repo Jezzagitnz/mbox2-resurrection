@@ -158,9 +158,9 @@ int main(void) {
     // Advancing a stream generation must not reuse buffers still owned by
     // outstanding USB requests. Their late completions retire them as stale.
     Mbox2AsyncWriteRequestPool generationPool;
-    Mbox2AsyncWriteRequestSlot generationSlots[3];
+    Mbox2AsyncWriteRequestSlot generationSlots[2];
     assert(Mbox2AsyncWriteRequestPoolInit(
-        &generationPool, generationSlots, 3, 20));
+        &generationPool, generationSlots, 2, 20));
     uint16_t oldIndex = 0, pendingIndex = 0;
     uint64_t oldRequest = 0, pendingRequest = 0;
     assert(Mbox2AsyncWriteRequestPoolAcquire(
