@@ -64,14 +64,6 @@ struct Mbox2AudioInterfaceResult: Identifiable {
     var id: UInt16 { interfaceNumber }
 }
 
-struct Mbox2FirmwareHandshakeResult {
-    let attempts: Int
-    let status: Int32
-    let transferred: UInt32
-    let response: UInt8
-    let retryLimitReached: Bool
-}
-
 final class Mbox2USBService {
     private let expectedVendorID: UInt16 = 0x0DBA
     private let expectedProductID: UInt16 = 0x3000
@@ -211,64 +203,6 @@ final class Mbox2USBService {
         return (result, transferred, response)
     }
 
-    // Manual diagnostic only. Reproduces the documented Mavericks
-    // FirmwareHandshake(false) retry behaviour. Never called automatically.
-    func performFirmwareHandshakePolling() throws
-        -> Mbox2FirmwareHandshakeResult {
-
-        try openDeviceInterface182()
-        defer { closeDeviceInterface182() }
-
-        guard let deviceInterface182 else {
-            throw serviceError("The USB device interface is unavailable.")
-        }
-
-        let maximumAttempts = 31
-
-        for attempt in 1...maximumAttempts {
-            var response: UInt8 = 0
-            var transferred: UInt32 = 0
-
-            let result = withUnsafeMutableBytes(of: &response) { buffer -> Int32 in
-                Mbox2DeviceRequestTO182(
-                    deviceInterface182,
-                    0xC0,
-                    0x85,
-                    0x0001,
-                    0x0001,
-                    1,
-                    buffer.baseAddress,
-                    1000,
-                    1000,
-                    &transferred
-                )
-            }
-
-            let retryLimitReached =
-                attempt == maximumAttempts &&
-                result == kIOReturnSuccess &&
-                transferred == 1 &&
-                response == 1
-
-            if result != kIOReturnSuccess ||
-               transferred != 1 ||
-               response != 1 ||
-               retryLimitReached {
-                return Mbox2FirmwareHandshakeResult(
-                    attempts: attempt,
-                    status: result,
-                    transferred: transferred,
-                    response: response,
-                    retryLimitReached: retryLimitReached
-                )
-            }
-
-            Thread.sleep(forTimeInterval: 0.3)
-        }
-
-        throw serviceError("Firmware handshake polling ended unexpectedly.")
-    }
-
     // Manual diagnostic only. Sends one original-driver handshake request
     // through the already-open interface-6 handle and pipe zero. Unlike
     // performFirmwareHandshakeProbe(), this does not open USBDeviceInterface.
@@ -278,7 +212,9 @@ final class Mbox2USBService {
             status: Int32,
             transferred: UInt32,
             response: UInt8,
-            elapsedMilliseconds: Double
+            elapsedMilliseconds: Double,
+            closeStatus: Int32,
+            releaseStatus: Int32
         ) {
         guard isInterface6Initialised,
               let usbInterface else {
@@ -313,7 +249,19 @@ final class Mbox2USBService {
         let elapsedMilliseconds =
             (ProcessInfo.processInfo.systemUptime - startedAt) * 1000.0
 
-        return (result, transferred, response, elapsedMilliseconds)
+        let closeStatus = Mbox2CloseUSBInterface(usbInterface)
+        let releaseStatus = Mbox2ReleaseUSBInterface(usbInterface)
+        self.usbInterface = nil
+        isInterface6Initialised = false
+
+        return (
+            result,
+            transferred,
+            response,
+            elapsedMilliseconds,
+            closeStatus,
+            releaseStatus
+        )
     }
 
     // One-shot read of the Linux ALSA boot-status form of the request.
