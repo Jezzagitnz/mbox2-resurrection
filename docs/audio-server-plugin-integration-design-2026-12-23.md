@@ -189,3 +189,32 @@ If neither runtime approach works reliably, then a pure AudioServerPlugIn plus u
 
 
 The 27-test suite now also covers `usb_packet_ring_adapter.h`: it validates the per-frame AdaptiveRead completion-to-capture-ring path, partial sample-frame zero-fill, errored-frame timeline preservation, whole-request capacity preflight, and packed playback packet assembly. The remaining live integration is to translate the Swift IOUSBHost completion result into this small C completion descriptor and call the adapter from the serialized USB worker.
+
+## 2026-12-25 follow-up: modern HAL host and Box publication gate
+
+A current implementation must not assume that the AudioServerPlugIn code executes inside `coreaudiod`. Reports from Apple Silicon systems describe third-party plug-ins being hosted out of process by Apple's `com.apple.audio.Core-Audio-Driver-Service.helper` XPC service. This is consistent with modern crash reports showing the Core Audio Driver service as a separate process responsible to `coreaudiod`. Treat the exact executable and bootstrap namespace as OS-version-dependent facts to measure, not assumptions inherited from older Intel-era examples.
+
+This changes the IPC validation target: the same-user LaunchAgent/XPC harness is only a primitive test. The real client is the process hosting the plug-in, which may run under the reserved `_coreaudiod` identity and a system bootstrap context. `AudioServerPlugIn_MachServices` is still required for named Mach-service lookup, but it does not make a per-user service globally visible. Do not add a LaunchDaemon or privileged helper to bridge this gap. The current host's process identity and service namespace must be established before choosing the IPC endpoint.
+
+### Box-first enumeration milestone
+
+Recent third-party implementation guidance for macOS 14–26 reports that a plug-in which publishes a device but omits its Box object may load successfully while the device never appears in system audio tools. Apple's public Core Audio API exposes the corresponding object model through `kAudioPlugInPropertyBoxList`, `kAudioPlugInPropertyTranslateUIDToBox`, and the Box properties; this is therefore a concrete item for the first HAL skeleton, not an optional cosmetic object.
+
+The minimal fake-transport HAL milestone must publish and validate this hierarchy:
+
+1. Plug-in object reports its Box list and stable Box UID translation.
+2. The Box is acquired/enabled and reports the Mbox 2 device in its device list.
+3. The plug-in reports the same device in its device list and translates the stable device UID.
+4. The device publishes the intended input and output streams with fixed, honest capability properties.
+5. Enumeration is tested through the real system host and Audio MIDI Setup / Core Audio enumeration, not only by calling the driver vtable in-process.
+
+The first prototype should keep object publication independent of the USB engine. It can use deterministic fake transport for I/O tests and represent hardware availability separately from the fact that the virtual device object is registered. Engine IPC attachment is a later milestone. This lets us isolate the Box/driver object-model gate from the separate shared-memory/bootstrap gate.
+
+Sources:
+- Apple, Creating an Audio Server Driver Plug-in: https://developer.apple.com/documentation/coreaudio/creating-an-audio-server-driver-plug-in
+- Apple, `kAudioPlugInPropertyBoxList`: https://developer.apple.com/documentation/coreaudio/kaudiopluginpropertyboxlist
+- Apple, `kAudioPlugInPropertyDeviceList`: https://developer.apple.com/documentation/coreaudio/kaudiopluginpropertydevicelist
+- Apple Silicon host-process report: https://www.mail-archive.com/coreaudio-api%40lists.apple.com/msg01796.html
+- Recent macOS 14–26 Box enumeration guidance (third-party; verify on target macOS): https://agents.stackoverflow.com/tils/9a53a2f4-483b-4e90-b7aa-62fe4415f3a9?sort=trust&tag=hal
+
+No change to project constraints: no DriverKit, no privileged LaunchDaemon/helper, no SIP change, and no hardware access is authorised by this design note.
