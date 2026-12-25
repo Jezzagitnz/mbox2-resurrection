@@ -4,6 +4,7 @@ import AppKit
 struct ContentView: View {
 
     @State private var device = Mbox2Device()
+    @State private var showDebugSection = false
     @State private var showInterface6HandshakeConfirmation = false
     @State private var isLinuxBootStatusProbeSelected = false
     @State private var isHostDeviceAccessProbeSelected = false
@@ -36,10 +37,7 @@ struct ContentView: View {
                         clockPanel
                     }
 
-                    diagnosticsPanel
-                    interface6HandshakePanel
-                    audioInterfaceDiagnosticsPanel
-                    pipeDiagnosticsPanel
+                    debugSection
                 }
                 .padding(24)
             }
@@ -74,7 +72,7 @@ struct ContentView: View {
                 )
             } else {
                 Text(
-                    "PLUG IN THE MBOX 2 BEFORE CONTINUING. This sends one vendor-specific IN request (0xC0/0x85), wValue=1, wIndex=1, asking for one byte using the original Mac driver's form. No reset, reconfiguration, polling, or audio-interface open is performed."
+                    "PLUG IN THE MBOX 2 BEFORE CONTINUING. Interface 6 must already be open. This sends exactly one vendor-specific device-recipient IN request on endpoint zero: 0xC0/0x85, wValue=1, wIndex=1, wLength=1. It may change the device's internal readiness state. No retry, reset, reconfiguration, parent-device open, or streaming-interface open follows. Stop if the device/session disappears."
                 )
             }
         }
@@ -247,6 +245,27 @@ struct ContentView: View {
         .background(panelBackground)
     }
 
+    // MARK: - Temporary Debug Section
+
+    private var debugSection: some View {
+        DisclosureGroup(isExpanded: $showDebugSection) {
+            VStack(alignment: .leading, spacing: 20) {
+                diagnosticsPanel
+                interface6HandshakePanel
+                audioInterfaceDiagnosticsPanel
+                pipeDiagnosticsPanel
+            }
+            .padding(.top, 12)
+        } label: {
+            sectionHeading(
+                "Debug (temporary)",
+                subtitle: "Engineering tests and raw diagnostics — intended to disappear before version 1.x"
+            )
+        }
+        .padding(18)
+        .background(panelBackground)
+    }
+
     // MARK: - Diagnostics
 
     private var diagnosticsPanel: some View {
@@ -283,19 +302,6 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
-                device.testFirmwareHandshakePolling()
-            } label: {
-                Label("Poll Firmware Handshake (Up to 31 Requests)", systemImage: "waveform.path")
-            }
-            .buttonStyle(.bordered)
-
-            Text(device.firmwareProbeMessage)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Button {
                 copyAllDiagnostics()
             } label: {
                 Label("Copy All Diagnostics", systemImage: "doc.on.doc")
@@ -311,11 +317,11 @@ struct ContentView: View {
     private var interface6HandshakePanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading(
-                "USB Ownership Diagnostics",
-                subtitle: "Two endpoint-zero status probes and one parent-device access check"
+                "Interface-6 Readiness Experiment",
+                subtitle: "One original Mac-driver request through interface 6; no polling"
             )
 
-            Text("The first two probes use endpoint zero through the already-open interface 6. The third opens and closes an ordinary IOUSBHostDevice session. None opens audio interfaces 2, 4 or 5, resets the device, or changes its configuration.")
+            Text("This experiment uses the already-open IOUSBLib interface-6 handle and ControlRequestTO pipe reference 0 (the device's default control endpoint). It does not open the parent USB device or interfaces 2, 4 or 5. The request is device-recipient (0xC0), even though the existing interface-6 handle supplies the control-request path.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -325,7 +331,12 @@ struct ContentView: View {
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("HARDWARE ACTIONS: the two status probes send one USB control request each; the host-device access check only opens and closes a normal device session. None performs a reset or configuration change.")
+            Text("TEST PROTOCOL: (1) capture a read-only USB/CoreAudio baseline; (2) initialise interface 6 using the normal open path; (3) send exactly one 0xC0/0x85 request with wValue=1, wIndex=1 and wLength=1; (4) record IOReturn, byte count, response, elapsed time, interface/service lifecycle and CoreAudio stream publication; (5) close interface 6 and take a second read-only snapshot. Do not run the Linux 18-byte query in the same pass.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("STOP RULE: no retries or automatic follow-up requests. If the transfer returns kIOReturnNoDevice, the USB session changes, the device disappears, or the interface is lost, stop all USB activity and collect read-only evidence only. A response of 0x01 is the legacy driver's retry condition, not proof of readiness.")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
@@ -336,7 +347,7 @@ struct ContentView: View {
                 showInterface6HandshakeConfirmation = true
             } label: {
                 Label(
-                    "Test Original Mac One-Byte Handshake",
+                    "Send One Original Mac Readiness Request",
                     systemImage: "waveform.path"
                 )
             }
