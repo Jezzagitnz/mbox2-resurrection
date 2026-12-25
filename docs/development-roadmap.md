@@ -12,7 +12,37 @@ Use these labels consistently:
 - **Open question** — not yet answered by available evidence.
 - **Not tested** — no test has yet been performed.
 
-## Current status — 23 November 2026
+## Current authoritative state — 25 December 2026
+
+**Active integration branch:** `integration/consolidated-driver-2026-12-25`.
+
+**Consolidation rule:** this is the sole integration line for current app, USB-engine, and shared-memory/HAL work. Do not add new implementation commits to the source branches for PRs #45, #46 or #47. Preserve those branches and PRs as historical source material until the consolidated PR has been reviewed and accepted.
+
+**Integrated foundations**
+- PR #45 companion-app rebuild and PR #46 corrected topology / asynchronous IOUSBHost transport are the application and USB-engine baseline.
+- PR #47 shared-memory ABI, transport clock, packed-S24/float32 conversion, USB packet-ring adapter, HAL bridge and cross-process tests are integrated as a second parent.
+- The app's front-facing Overview / Audio / Preferences / Diagnostics design is retained. The Core Audio stream-publication inventory is included in Diagnostics; the older duplicate Debug-only UI was not copied over.
+- The redundant parent-device firmware-polling diagnostic was removed during integration. The one-shot interface-6 readiness test remains a separate, unperformed hardware experiment.
+- The separate `docs/implementation-roadmap-2026-12-25.md` and repeated ownership passes 8/9 were not copied into the integration branch. Their non-duplicative findings are represented in the existing research notes and this roadmap.
+
+**Architecture boundary**
+- First priority remains restoring usable stream publication for the physical Mbox device already visible in Audio MIDI Setup.
+- Normal, non-displacing USB access remains the constraint. No seize, forced Apple-service termination, SIP change, privileged helper, kernel extension, DriverKit/dext or firmware write is introduced.
+- Shared-memory and HAL foundations are engineering groundwork, not a completed live driver. The HAL/USB transport is not yet connected end-to-end or verified with hardware.
+- The codeless-dext requirement for a replacement AudioServerPlugIn remains a no-Dext compatibility gate, not permission to add a dext.
+
+**Next engineering gates**
+1. Obtain a clean CI pass for the consolidated branch: Swift/Objective-C compile checks, topology/scheduler tests, protocol CMake/CTest suite, read-only Core Audio inventory build and Mach memory-entry XPC prototype.
+2. Review the merged Swift diagnostic and UI source for type-check and concurrency issues.
+3. Wire the tested USB completion-to-packed-ring adapter into the actual isochronous transport worker.
+4. Implement and validate the Mach memory-entry attachment path in the AudioServerPlugIn lifecycle; POSIX shared-memory access from the sandbox is not assumed.
+5. At the next permitted MacBook session, run the read-only physical Core Audio inventory first. Only after reviewing that baseline should the user decide whether to run the one-shot interface-6 request.
+
+**Hardware status:** no hardware was accessed during this consolidation. No USB requests, interface opens, alternate-setting changes, service termination, resets, or firmware operations were performed.
+
+---
+
+## Historical baseline — 23 November 2026
 
 The project has selected the **Eleven Rack-style user-space architecture** as its sole implementation path. DriverKit and kernel extensions are not fallback options.
 
