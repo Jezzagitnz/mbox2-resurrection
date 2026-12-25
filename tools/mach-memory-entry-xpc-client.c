@@ -113,6 +113,7 @@ int main(void) {
         reply_generation == generation && shared_write;
 
     printf("reply_received=%s\n", reply_received ? "yes" : "no");
+    printf("reply_error=%s\\n", reply_error ? "yes" : "no");
     printf("service_map_result=%lld\n", (long long)reply_map_result);
     printf("generation_match=%s\n",
            reply_generation == generation ? "yes" : "no");
