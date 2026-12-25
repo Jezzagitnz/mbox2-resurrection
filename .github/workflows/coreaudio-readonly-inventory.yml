@@ -1,5 +1,9 @@
 name: Core Audio read-only inventory build
 
+concurrency:
+  group: coreaudio-readonly-inventory-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     paths:
