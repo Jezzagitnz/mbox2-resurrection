@@ -16,14 +16,19 @@
 static dispatch_semaphore_t reply_semaphore;
 static bool reply_received;
 static bool reply_ok;
+static bool reply_error;
 static int64_t reply_map_result;
 static uint64_t reply_generation;
 
 static void handle_reply(xpc_object_t event) {
     if (xpc_get_type(event) == XPC_TYPE_ERROR) {
+        reply_error = true;
+        dispatch_semaphore_signal(reply_semaphore);
         return;
     }
     if (xpc_get_type(event) != XPC_TYPE_DICTIONARY) {
+        reply_error = true;
+        dispatch_semaphore_signal(reply_semaphore);
         return;
     }
     reply_received = true;
@@ -67,7 +72,7 @@ int main(void) {
 
     reply_semaphore = dispatch_semaphore_create(0);
     xpc_connection_t connection = xpc_connection_create_mach_service(
-        SERVICE_NAME, dispatch_get_main_queue(), 0);
+        SERVICE_NAME, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), 0);
     if (!connection) {
         fprintf(stderr, "xpc_connection_create_mach_service failed\n");
         mach_port_deallocate(mach_task_self(), memory_entry);
