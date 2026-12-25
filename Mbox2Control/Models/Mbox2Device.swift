@@ -458,6 +458,59 @@ final class Mbox2Device {
         ]
         var matched = 0
 
+        func channelConfiguration(
+            deviceID: AudioDeviceID,
+            scope: AudioObjectPropertyScope
+        ) -> String {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyStreamConfiguration,
+                mScope: scope,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var byteCount: UInt32 = 0
+            let sizeStatus = AudioObjectGetPropertyDataSize(
+                deviceID, &address, 0, nil, &byteCount
+            )
+            guard sizeStatus == noErr else {
+                return "query error OSStatus \(sizeStatus)"
+            }
+
+            guard let bufferOffset = MemoryLayout<AudioBufferList>.offset(of: \.mBuffers),
+                  Int(byteCount) >= bufferOffset else {
+                return "invalid buffer-list size \(byteCount)"
+            }
+
+            let storage = UnsafeMutableRawPointer.allocate(
+                byteCount: Int(byteCount),
+                alignment: MemoryLayout<AudioBufferList>.alignment
+            )
+            defer { storage.deallocate() }
+
+            let readStatus = AudioObjectGetPropertyData(
+                deviceID, &address, 0, nil, &byteCount, storage
+            )
+            guard readStatus == noErr else {
+                return "read error OSStatus \(readStatus)"
+            }
+
+            let list = storage.assumingMemoryBound(to: AudioBufferList.self)
+            let bufferCount = Int(list.pointee.mNumberBuffers)
+            let bufferSize = MemoryLayout<AudioBuffer>.stride
+            guard bufferCount <= (Int(byteCount) - bufferOffset) / bufferSize else {
+                return "invalid buffer count \(bufferCount) for \(byteCount) bytes"
+            }
+
+            var totalChannels: UInt32 = 0
+            for index in 0..<bufferCount {
+                let bufferPointer = storage
+                    .advanced(by: bufferOffset + index * bufferSize)
+                    .assumingMemoryBound(to: AudioBuffer.self)
+                totalChannels += bufferPointer.pointee.mNumberChannels
+            }
+            return "\(bufferCount) buffer(s), \(totalChannels) channel(s)"
+        }
+
+
         for audioDeviceID in deviceIDs {
             var nameAddress = AudioObjectPropertyAddress(
                 mSelector: kAudioObjectPropertyName,
@@ -524,6 +577,8 @@ final class Mbox2Device {
                 }
 
                 report.append("  \(scopeName) streams: \(streamCount)")
+                report.append("  \(scopeName) channel configuration: " +
+                              channelConfiguration(deviceID: audioDeviceID, scope: scope))
                 for streamID in streamIDs {
                     var directionAddress = AudioObjectPropertyAddress(
                         mSelector: kAudioStreamPropertyDirection,
