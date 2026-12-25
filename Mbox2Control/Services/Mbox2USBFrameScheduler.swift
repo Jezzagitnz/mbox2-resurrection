@@ -161,7 +161,12 @@ nonisolated enum Mbox2USBFrameScheduler {
                 throw ScheduleError.invalidTransactionLayout
             }
             offsets.append(UInt32(nextOffset))
-            nextOffset += UInt64(byteCount)
+            let (advancedOffset, overflow) =
+                nextOffset.addingReportingOverflow(UInt64(byteCount))
+            guard !overflow else {
+                throw ScheduleError.invalidTransactionLayout
+            }
+            nextOffset = advancedOffset
         }
 
         guard nextOffset <= UInt64(UInt32.max) else {
