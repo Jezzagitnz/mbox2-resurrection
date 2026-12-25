@@ -131,42 +131,37 @@ References:
 
 Apple's AudioServerPlugIn documentation is explicit: the plug-in runs in a sandboxed host, must not call the client HAL API, and must declare any Mach services it needs in `AudioServerPlugIn_MachServices` in its bundle Info.plist.
 
-The engine and plug-in therefore have different responsibilities:
+The existing transport ABI, ring structures and offsets remain independent of the operating-system mapping mechanism. The current POSIX shared-memory attachment proposal is not yet validated for the `coreaudiod` sandbox: macOS sandbox documentation describes POSIX shared memory as restricted and generally requiring an application-group entitlement for sandboxed processes. We must not assume the plug-in can open an arbitrary named `shm_open` object.
 
-1. The ordinary user-space engine owns shared-memory creation, sizing, initialization, and final unlink.
-2. The plug-in only attaches to an already-created, validated region during a non-real-time lifecycle/property call.
-3. The mapping and ring pointers are retained for the duration of IO.
-4. The real-time callback never calls `shm_open`, `ftruncate`, `mmap`, `munmap`, or `shm_unlink`.
+**Preferred I1 prototype:** engine-owned Mach VM region plus Mach memory-entry transfer over a declared XPC/Mach service.
 
-Matt Housley's Eleven Rack implementation is direct evidence for this split: `ERAudioRing.h` has the engine create/initialize the POSIX shared-memory object and the plug-in attach to it. It uses mode 0666 because the engine and `_coreaudiod` run under different user IDs. That permission choice must not be copied without review: it grants local users broader access than a private same-user mapping.
+1. The ordinary user-space engine/LaunchAgent owns region allocation, initialization, generation and final teardown.
+2. The engine allocates a page-aligned region and creates a Mach memory-entry handle for it.
+3. The plug-in connects to the engine's named Mach service, declared in `AudioServerPlugIn_MachServices`.
+4. The engine passes the memory-entry send right, ABI version, region byte count, generation and session identity over XPC/Mach IPC.
+5. The plug-in maps the received memory entry and validates the existing ABI outside the real-time callback.
+6. The plug-in acknowledges attachment; the engine publishes audio only after this succeeds.
+7. On stop/reload, the plug-in stops IO, unmaps and acknowledges teardown before the engine releases the backing allocation.
 
-A further sandbox research note reports that `shm_open(O_CREAT)` may be denied from the plug-in process, reinforcing engine-owned creation and plug-in-only attachment. This must be verified against the target macOS version and actual host sandbox; it is not yet treated as a universal guarantee.
+Apple documents `mach_make_memory_entry_64` and `mach_vm_map` for creating and mapping memory entries. XPC provides `xpc_connection_create_mach_service` and `xpc_dictionary_set_mach_send` for connecting to a launchd-advertised service and transferring a Mach send right. This is the preferred prototype because the plug-in does not need to open an arbitrary filesystem-backed shared-memory name.
 
-Potential handoff to investigate before production implementation:
-- Engine creates a per-session, unpredictable shared-memory name and initializes the validated ABI.
-- The app obtains the name from the engine and supplies it to a custom device property through the ordinary client HAL API.
-- The plug-in opens/maps only that existing name outside the real-time callback, validates ABI/version/size/offsets, and acknowledges attachment.
-- Engine starts publishing only after the plug-in attachment is confirmed; on teardown the plug-in detaches before the engine unlinks.
+Open gates: verify that the `coreaudiod` plug-in sandbox can resolve the per-user LaunchAgent's Mach service; confirm the Info.plist allowlist is sufficient; prove writable shared mapping with the exact memory-entry flags; verify cross-UID mapping and safe teardown. These are not yet established. Do not add a privileged helper or app-group entitlement implicitly.
 
-This is a design candidate, not yet implemented. The cross-process tests currently prove same-user POSIX shared-memory attachment; they do not prove access from the sandboxed `_coreaudiod` account or validate the custom-property handoff.
+POSIX shared memory remains a fallback candidate, not a validated production design. Matt Housley's Eleven Rack implementation demonstrates an engine-created POSIX shared-memory ring and plug-in attachment, but its mode 0666 must not be copied without review because it grants broad local access. Our same-user POSIX mapping tests do not prove cross-UID `coreaudiod` sandbox access.
+
+The real-time callback must never call `shm_open`, `ftruncate`, `mmap`, `munmap`, `shm_unlink`, XPC or Mach IPC. All attach, map, validate, detach and teardown work happens outside IO callbacks. The callback retains only validated pointers and performs bounded ring operations.
 
 References:
 - Apple QA1811, sandbox and Mach-service declaration: https://developer.apple.com/library/archive/qa/qa1811/_index.html
+- Apple Mach memory entry: https://developer.apple.com/documentation/kernel/1585405-mach_make_memory_entry_64
+- Apple Mach VM mapping: https://developer.apple.com/documentation/kernel/1402481-mach_vm_map
+- Apple XPC Mach service: https://developer.apple.com/documentation/xpc/xpc_connection_create_mach_service%28_%3A_%3A_%3A%29
+- Apple XPC Mach send right: https://developer.apple.com/documentation/xpc/xpc_dictionary_set_mach_send%28_%3A_%3A_%3A%29
+- macOS sandbox POSIX shared-memory restrictions: https://www.boost.org/doc/libs/latest/doc/html/interprocess/acknowledgements_notes.html
 - Matt Housley engine/plug-in shared ring: https://github.com/Matt-Housley/eleven-rack-driver/blob/719fe18ea88857a1ef06f63190d6d9d762ae6f62/ElevenRackBridge/ERAudioRing.h
 - Matt Housley HAL plugin: https://github.com/Matt-Housley/eleven-rack-driver/blob/719fe18ea88857a1ef06f63190d6d9d762ae6f62/ElevenRackAudioPlugin/ElevenRackAudioPlugin.cpp
-- Sandbox observation to validate: https://opencode.terrychan.org/mauriciomorkun/AudioRouterNow/blob/main/DOKUMENTATION.md
 
-## What remains before a real device can be called orange
-
-- Implement the actual CFPlugIn factory and `AudioServerPlugInDriverInterface` vtable.
-- Publish the device and stream objects with correct channel counts, formats, rates, UIDs, and properties.
-- Implement client-aware StartIO/StopIO and safe host notifications.
-- Implement a stable hardware-disciplined zero timestamp and seed/discontinuity behavior.
-- Implement the custom shared-memory name/attachment handshake and cross-UID access validation.
-- Wire the tested bridge to the real IO callbacks.
-- Add a macOS SDK compile target and callback-level tests before any installation attempt.
-
-Until these pieces exist, the AudioServerPlugIn itself remains unimplemented. The HAL bridge and shared-memory transport foundation are now separately tested building blocks.
+This is a design candidate, not yet implemented. The cross-process tests currently prove same-user POSIX shared-memory attachment; they do not prove the Mach-service bootstrap lookup, memory-entry transfer, or mapping from the sandboxed `coreaudiod` process.
 
 ## Critical Apple USB class-driver inhibition requirement
 
