@@ -1,5 +1,8 @@
 # DriverKit prototype preparation
 
+> **Historical contingency plan — not approved for execution.** As of 21 December 2026, DriverKit is retained only as a last resort after the preferred user-space ownership route and firmware options are exhausted. Do not spend time implementing this plan now. Reconsider only after a separate review of feasibility, entitlements, signing and distribution; do not assume the user will purchase a paid Apple Developer membership.
+
+
 **Status:** Next-step plan for the existing compile/package scaffold. The separate `driverkit-foundation` branch (PR #14) contains a minimal DriverKit target and host app; its recorded Xcode 27.2 build validates compilation and packaging only. It has not been signed with approved entitlements, activated, or shown to open/match the physical Mbox 2.  
 **Target:** Original full-size Digidesign Mbox 2, USB VID `0x0dba`, PID `0x3000`.  
 **Target Mac:** Apple M1 Pro, macOS 27.0.1 ("Golden Gate"), Xcode 27.2.

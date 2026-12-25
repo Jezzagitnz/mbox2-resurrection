@@ -1,0 +1,635 @@
+
+import Foundation
+import IOKit
+import CoreFoundation
+
+struct Mbox2USBInterfaceInfo {
+    let vendorID: UInt16
+    let productID: UInt16
+    let interfaceNumber: UInt16
+}
+
+struct Mbox2USBPipeInfo: Identifiable {
+    let pipeReference: UInt8
+    let direction: UInt8
+    let endpointNumber: UInt8
+    let transferType: UInt8
+    let maxPacketSize: UInt16
+    let interval: UInt8
+
+    var id: UInt8 { pipeReference }
+
+    var endpointAddress: UInt8? {
+        switch direction {
+        case 0: return endpointNumber
+        case 1: return endpointNumber | 0x80
+        default: return nil
+        }
+    }
+
+    var endpointAddressDescription: String {
+        guard let address = endpointAddress else {
+            return "Unknown (direction \(direction))"
+        }
+        return String(format: "0x%02X", Int(address))
+    }
+
+    var directionDescription: String {
+        switch direction {
+        case 0: return "OUT"
+        case 1: return "IN"
+        case 2: return "Unknown"
+        default: return "Unrecognised (\(direction))"
+        }
+    }
+
+    var transferTypeDescription: String {
+        switch transferType & 0x03 {
+        case 0: return "Control"
+        case 1: return "Isochronous"
+        case 2: return "Bulk"
+        case 3: return "Interrupt"
+        default: return "Unknown"
+        }
+    }
+}
+
+struct Mbox2AudioInterfaceResult: Identifiable {
+    let interfaceNumber: UInt16
+    let isOpen: Bool
+    let message: String
+
+    var id: UInt16 { interfaceNumber }
+}
+
+final class Mbox2USBService {
+    private let expectedVendorID: UInt16 = 0x0DBA
+    private let expectedProductID: UInt16 = 0x3000
+    private let expectedInterfaceNumber: UInt16 = 6
+    private let audioInterfaceNumbers: [UInt16] = [2, 4, 5]
+
+    private var usbInterface: UnsafeMutableRawPointer?
+    private var audioInterfaces: [UInt16: UnsafeMutableRawPointer] = [:]
+
+    private(set) var isInterface6Initialised = false
+
+    private let deviceUserClientUUID =
+        "9DC7B780-9EC0-11D4-A54F-000A27052861"
+
+    private let interfaceUserClientUUID =
+        "2D9786C6-9EF3-11D4-AD51-000A27052861"
+
+    private let deviceInterface100UUID =
+        "5C8187D0-9EF3-11D4-8B45-000A27052861"
+
+    private let interfaceInterface500UUID =
+        "6C0D38C3-B093-4EA7-809B-09FB5DDDAC16"
+
+    // MARK: - Device Discovery
+
+    func initialiseInterface6() throws -> Mbox2USBInterfaceInfo {
+        close()
+
+        try withMbox2Device { deviceService in
+            try findAndOpenInterface6(on: deviceService)
+        }
+
+        return Mbox2USBInterfaceInfo(
+            vendorID: expectedVendorID,
+            productID: expectedProductID,
+            interfaceNumber: expectedInterfaceNumber
+        )
+    }
+
+    // MARK: - Audio Interface Initialisation
+
+    func initialiseAudioInterfaces() throws -> [Mbox2AudioInterfaceResult] {
+        closeAudioInterfaces()
+
+        do {
+            return try withMbox2Device { deviceService in
+                try findAndOpenAudioInterfaces(on: deviceService)
+            }
+        } catch {
+            closeAudioInterfaces()
+            throw error
+        }
+    }
+
+    private func withMbox2Device<T>(
+        _ operation: (io_service_t) throws -> T
+    ) throws -> T {
+        guard let matching = IOServiceMatching("IOUSBDevice") else {
+            throw serviceError(
+                "Could not create USB device matching dictionary."
+            )
+        }
+
+        var deviceIterator: io_iterator_t = 0
+
+        let matchingResult = IOServiceGetMatchingServices(
+            kIOMainPortDefault,
+            matching,
+            &deviceIterator
+        )
+
+        guard matchingResult == KERN_SUCCESS else {
+            throw systemError(
+                matchingResult,
+                description: "Could not search for USB devices."
+            )
+        }
+
+        defer {
+            _ = IOObjectRelease(deviceIterator)
+        }
+
+        while true {
+            let deviceService = IOIteratorNext(deviceIterator)
+
+            if deviceService == 0 {
+                break
+            }
+
+            defer {
+                _ = IOObjectRelease(deviceService)
+            }
+
+            guard
+                numberProperty("idVendor", from: deviceService)
+                    == expectedVendorID,
+                numberProperty("idProduct", from: deviceService)
+                    == expectedProductID
+            else {
+                continue
+            }
+
+            return try operation(deviceService)
+        }
+
+        throw serviceError(
+            "Digidesign Mbox 2 was not found. Check that it is connected."
+        )
+    }
+
+    // MARK: - Interface 6
+
+    private func findAndOpenInterface6(
+        on deviceService: io_service_t
+    ) throws {
+        try withInterfaceIterator(on: deviceService) { interfaceService in
+            guard numberProperty(
+                "bInterfaceNumber",
+                from: interfaceService
+            ) == expectedInterfaceNumber else {
+                return false
+            }
+
+            let rawInterface = try createAndOpenInterface(
+                interfaceService,
+                interfaceNumber: expectedInterfaceNumber
+            )
+
+            usbInterface = rawInterface
+            isInterface6Initialised = true
+            return true
+        }
+
+        if !isInterface6Initialised {
+            throw serviceError(
+                "The Mbox 2 was found, but interface 6 was not present."
+            )
+        }
+    }
+
+    // MARK: - Audio Interfaces 2, 4 and 5
+
+    private func findAndOpenAudioInterfaces(
+        on deviceService: io_service_t
+    ) throws -> [Mbox2AudioInterfaceResult] {
+        var results: [UInt16: Mbox2AudioInterfaceResult] = [:]
+
+        try withInterfaceIterator(on: deviceService) { interfaceService in
+            guard let interfaceNumber = numberProperty(
+                "bInterfaceNumber",
+                from: interfaceService
+            ),
+            audioInterfaceNumbers.contains(interfaceNumber) else {
+                return false
+            }
+
+            guard results[interfaceNumber] == nil else {
+                return false
+            }
+
+            do {
+                let rawInterface = try createAndOpenInterface(
+                    interfaceService,
+                    interfaceNumber: interfaceNumber
+                )
+
+                audioInterfaces[interfaceNumber] = rawInterface
+
+                results[interfaceNumber] = Mbox2AudioInterfaceResult(
+                    interfaceNumber: interfaceNumber,
+                    isOpen: true,
+                    message: "Successfully opened."
+                )
+            } catch {
+                results[interfaceNumber] = Mbox2AudioInterfaceResult(
+                    interfaceNumber: interfaceNumber,
+                    isOpen: false,
+                    message: error.localizedDescription
+                )
+            }
+
+            return false
+        }
+
+        for number in audioInterfaceNumbers where results[number] == nil {
+            results[number] = Mbox2AudioInterfaceResult(
+                interfaceNumber: number,
+                isOpen: false,
+                message: "Interface was not found."
+            )
+        }
+
+        return audioInterfaceNumbers.compactMap { results[$0] }
+    }
+
+    // MARK: - Interface Enumeration
+
+    private func withInterfaceIterator(
+        on deviceService: io_service_t,
+        _ operation: (io_service_t) throws -> Bool
+    ) throws {
+        var rawDeviceInterface: UnsafeMutableRawPointer?
+
+        let queryResult = Mbox2CreateUSBInterface(
+            deviceService,
+            deviceUserClientUUID as CFString,
+            deviceInterface100UUID as CFString,
+            &rawDeviceInterface
+        )
+
+        guard queryResult == 0,
+              let rawDeviceInterface else {
+            throw serviceError(
+                "Could not obtain the USB device interface. QueryInterface returned \(queryResult) (\(hexadecimalCode(queryResult)))."
+            )
+        }
+
+        defer {
+            _ = Mbox2ReleaseUSBDeviceInterface(rawDeviceInterface)
+        }
+
+        var interfaceIterator: io_iterator_t = 0
+
+        let iteratorResult = Mbox2CreateInterfaceIterator(
+            rawDeviceInterface,
+            &interfaceIterator
+        )
+
+        guard iteratorResult == kIOReturnSuccess else {
+            throw systemError(
+                iteratorResult,
+                description: "Could not enumerate the Mbox 2 interfaces."
+            )
+        }
+
+        defer {
+            _ = IOObjectRelease(interfaceIterator)
+        }
+
+        while true {
+            let interfaceService = IOIteratorNext(interfaceIterator)
+
+            if interfaceService == 0 {
+                break
+            }
+
+            defer {
+                _ = IOObjectRelease(interfaceService)
+            }
+
+            if try operation(interfaceService) {
+                return
+            }
+        }
+    }
+
+    // MARK: - Open Interface
+
+    private func createAndOpenInterface(
+        _ service: io_service_t,
+        interfaceNumber: UInt16
+    ) throws -> UnsafeMutableRawPointer {
+        var rawInterface: UnsafeMutableRawPointer?
+
+        let queryResult = Mbox2CreateUSBInterface(
+            service,
+            interfaceUserClientUUID as CFString,
+            interfaceInterface500UUID as CFString,
+            &rawInterface
+        )
+
+        guard queryResult == 0,
+              let rawInterface else {
+            throw serviceError(
+                "Could not obtain IOUSBInterfaceInterface500 for interface \(interfaceNumber). QueryInterface returned \(queryResult) (\(hexadecimalCode(queryResult)))."
+            )
+        }
+
+        let openResult = Mbox2OpenUSBInterface(rawInterface)
+
+        guard openResult == kIOReturnSuccess else {
+            _ = Mbox2ReleaseUSBInterface(rawInterface)
+
+            throw systemError(
+                openResult,
+                description: "Could not open USB interface \(interfaceNumber). Another service or application may already own it."
+            )
+        }
+
+        return rawInterface
+    }
+
+    // MARK: - Interface 6 Pipe Inspection
+
+    func inspectInterface6Pipes() throws -> [Mbox2USBPipeInfo] {
+        guard isInterface6Initialised,
+              let usbInterface else {
+            throw serviceError(
+                "Interface 6 must be initialised before inspecting its pipes."
+            )
+        }
+
+        var endpointCount: UInt8 = 0
+
+        let countResult = Mbox2GetNumEndpoints(
+            usbInterface,
+            &endpointCount
+        )
+
+        guard countResult == kIOReturnSuccess else {
+            throw systemError(
+                countResult,
+                description: "Could not read the number of interface 6 endpoints."
+            )
+        }
+
+        var pipes: [Mbox2USBPipeInfo] = []
+
+        guard endpointCount > 0 else {
+            return pipes
+        }
+
+        for pipeReference in UInt8(1)...endpointCount {
+            var direction: UInt8 = 0
+            var endpointNumber: UInt8 = 0
+            var transferType: UInt8 = 0
+            var maxPacketSize: UInt16 = 0
+            var interval: UInt8 = 0
+
+            let propertiesResult = Mbox2GetPipeProperties(
+                usbInterface,
+                pipeReference,
+                &direction,
+                &endpointNumber,
+                &transferType,
+                &maxPacketSize,
+                &interval
+            )
+
+            guard propertiesResult == kIOReturnSuccess else {
+                throw systemError(
+                    propertiesResult,
+                    description: "Could not read properties for interface 6 pipe \(pipeReference)."
+                )
+            }
+
+            pipes.append(
+                Mbox2USBPipeInfo(
+                    pipeReference: pipeReference,
+                    direction: direction,
+                    endpointNumber: endpointNumber,
+                    transferType: transferType,
+                    maxPacketSize: maxPacketSize,
+                    interval: interval
+                )
+            )
+        }
+
+        return pipes
+    }
+
+    // MARK: - Controlled USB Bulk Transfers
+
+    func writeBulkData(
+        to pipe: Mbox2USBPipeInfo,
+        data: Data,
+        timeoutMilliseconds: UInt32 = 1000
+    ) throws -> Int {
+        guard isInterface6Initialised,
+              let usbInterface else {
+            throw serviceError("Interface 6 is not initialised.")
+        }
+
+        guard !data.isEmpty, data.count <= 4096 else {
+            throw serviceError(
+                "Bulk OUT data must contain between 1 and 4096 bytes."
+            )
+        }
+
+        guard (1...10000).contains(timeoutMilliseconds) else {
+            throw serviceError(
+                "USB timeout must be between 1 and 10000 milliseconds."
+            )
+        }
+
+        let currentPipes = try inspectInterface6Pipes()
+
+        guard let currentPipe = currentPipes.first(
+            where: { $0.pipeReference == pipe.pipeReference }
+        ),
+        currentPipe.direction == 0,
+        (currentPipe.transferType & 0x03) == 2,
+        currentPipe.maxPacketSize > 0 else {
+            throw serviceError(
+                "The selected pipe is not a valid bulk OUT endpoint."
+            )
+        }
+
+        var transferred: UInt32 = 0
+
+        let result = data.withUnsafeBytes { buffer -> Int32 in
+            guard let baseAddress = buffer.baseAddress else {
+                return kIOReturnBadArgument
+            }
+
+            return Mbox2WriteBulkPipe(
+                usbInterface,
+                currentPipe.pipeReference,
+                baseAddress,
+                UInt32(buffer.count),
+                timeoutMilliseconds,
+                &transferred
+            )
+        }
+
+        guard result == kIOReturnSuccess else {
+            throw systemError(
+                result,
+                description: "USB bulk OUT transfer failed."
+            )
+        }
+
+        return Int(transferred)
+    }
+
+    func readBulkData(
+        from pipe: Mbox2USBPipeInfo,
+        maximumBytes: Int = 64,
+        timeoutMilliseconds: UInt32 = 1000
+    ) throws -> Data {
+        guard isInterface6Initialised,
+              let usbInterface else {
+            throw serviceError("Interface 6 is not initialised.")
+        }
+
+        guard (1...4096).contains(maximumBytes) else {
+            throw serviceError(
+                "Bulk IN capacity must be between 1 and 4096 bytes."
+            )
+        }
+
+        guard (1...10000).contains(timeoutMilliseconds) else {
+            throw serviceError(
+                "USB timeout must be between 1 and 10000 milliseconds."
+            )
+        }
+
+        let currentPipes = try inspectInterface6Pipes()
+
+        guard let currentPipe = currentPipes.first(
+            where: { $0.pipeReference == pipe.pipeReference }
+        ),
+        currentPipe.direction == 1,
+        (currentPipe.transferType & 0x03) == 2,
+        currentPipe.maxPacketSize > 0 else {
+            throw serviceError(
+                "The selected pipe is not a valid bulk IN endpoint."
+            )
+        }
+
+        var data = Data(count: maximumBytes)
+        var transferred: UInt32 = 0
+
+        let result = data.withUnsafeMutableBytes { buffer -> Int32 in
+            guard let baseAddress = buffer.baseAddress else {
+                return kIOReturnBadArgument
+            }
+
+            return Mbox2ReadBulkPipe(
+                usbInterface,
+                currentPipe.pipeReference,
+                baseAddress,
+                UInt32(buffer.count),
+                timeoutMilliseconds,
+                &transferred
+            )
+        }
+
+        guard result == kIOReturnSuccess else {
+            throw systemError(
+                result,
+                description: "USB bulk IN transfer failed."
+            )
+        }
+
+        guard transferred <= UInt32(maximumBytes) else {
+            throw serviceError(
+                "USB returned an invalid transferred-byte count."
+            )
+        }
+
+        data.count = Int(transferred)
+        return data
+    }
+
+    // MARK: - Cleanup
+
+    func closeAudioInterfaces() {
+        for (_, interface) in audioInterfaces {
+            _ = Mbox2CloseUSBInterface(interface)
+            _ = Mbox2ReleaseUSBInterface(interface)
+        }
+
+        audioInterfaces.removeAll()
+    }
+
+    func close() {
+        closeAudioInterfaces()
+
+        if let usbInterface {
+            _ = Mbox2CloseUSBInterface(usbInterface)
+            _ = Mbox2ReleaseUSBInterface(usbInterface)
+        }
+
+        usbInterface = nil
+        isInterface6Initialised = false
+    }
+
+    // MARK: - Registry Properties
+
+    private func numberProperty(
+        _ key: String,
+        from service: io_service_t
+    ) -> UInt16? {
+        guard let property = IORegistryEntryCreateCFProperty(
+            service,
+            key as CFString,
+            kCFAllocatorDefault,
+            0
+        )?.takeRetainedValue() as? NSNumber else {
+            return nil
+        }
+
+        return property.uint16Value
+    }
+
+    // MARK: - Errors
+
+    private func hexadecimalCode(_ code: Int32) -> String {
+        let value = String(
+            UInt32(bitPattern: code),
+            radix: 16,
+            uppercase: true
+        )
+        return "0x" + String(repeating: "0", count: max(0, 8 - value.count)) + value
+    }
+
+    private func systemError(
+        _ code: Int32,
+        description: String
+    ) -> NSError {
+        NSError(
+            domain: NSMachErrorDomain,
+            code: Int(code),
+            userInfo: [
+                NSLocalizedDescriptionKey:
+                    "\(description)\nReturn code: \(code) (\(hexadecimalCode(code)))"
+            ]
+        )
+    }
+
+    private func serviceError(_ description: String) -> NSError {
+        NSError(
+            domain: "org.mbox2control.usb",
+            code: 1,
+            userInfo: [
+                NSLocalizedDescriptionKey: description
+            ]
+        )
+    }
+}

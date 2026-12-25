@@ -1,5 +1,8 @@
 # DriverKit scaffold status
 
+> **Current project decision (21 December 2026): last-resort research only.** This scaffold is preserved as historical technical work, not an active implementation task. Do not resume DriverKit development unless the preferred non-seizing user-space route and the stock/custom firmware options have both been ruled out. Any future reconsideration must first resolve entitlement, signing and distribution feasibility without assuming a paid Apple Developer membership.
+
+
 **Updated:** 17 November 2026  
 **Project target:** Original full-size Digidesign Mbox 2 (USB VID `0x0dba`, PID `0x3000`)  
 **Status:** Minimal DriverKit extension builds successfully and is embedded in the host app; AudioDriverKit and USBDriverKit APIs are present in the active SDK. Audio-device implementation and USB-audio feasibility remain unverified.
