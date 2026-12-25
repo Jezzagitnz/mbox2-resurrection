@@ -2,7 +2,7 @@
 
 **An open-source effort to bring the original Digidesign mBox 2 USB audio interface back to life on modern macOS.**
 
-**Project status: User-space implementation selected; USB discovery and interface-6 access demonstrated; device initialisation is the next milestone.**
+**Project status: Consolidated driver foundation in review; physical Core Audio stream publication and USB ownership remain unresolved; no working audio driver yet.**
 
 ## About the project
 
