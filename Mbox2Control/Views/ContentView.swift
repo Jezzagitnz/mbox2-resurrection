@@ -331,6 +331,11 @@ struct ContentView: View {
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Text("PLUG IN THE MBOX 2 BEFORE CONTINUING. This is not a read-only check: it sends one vendor-specific USB control request to the connected Mbox 2. It does not write firmware, reset the device, change its configuration, or open the streaming interfaces.")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+
             Text("TEST PROTOCOL: (1) capture a read-only USB/CoreAudio baseline; (2) initialise interface 6 using the normal open path; (3) send exactly one 0xC0/0x85 request with wValue=1, wIndex=1 and wLength=1; (4) record IOReturn, byte count, response, elapsed time, interface/service lifecycle and CoreAudio stream publication; (5) close interface 6 and take a second read-only snapshot. Do not run the Linux 18-byte query in the same pass.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
