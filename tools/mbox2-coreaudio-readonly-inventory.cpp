@@ -116,6 +116,15 @@ static void PrintStreamConfiguration(AudioObjectID device,
         return;
     }
 
+    const size_t headerSize = offsetof(AudioBufferList, mBuffers);
+    const size_t bufferSize = sizeof(AudioBuffer);
+    if (size < headerSize ||
+        list->mNumberBuffers > (size - headerSize) / bufferSize) {
+        std::printf("  %s stream configuration: <invalid buffer-list size %u>\\n",
+                    ScopeName(scope), size);
+        return;
+    }
+
     UInt32 channels = 0;
     for (UInt32 i = 0; i < list->mNumberBuffers; ++i) {
         channels += list->mBuffers[i].mNumberChannels;
