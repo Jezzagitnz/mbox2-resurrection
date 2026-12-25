@@ -326,7 +326,7 @@ int main() {
     }
 
     if (size % sizeof(AudioDeviceID) != 0) {
-        std::fprintf(stderr, "Unexpected Core Audio device-list size: %u bytes.\\n", size);
+        std::fprintf(stderr, "Unexpected Core Audio device-list size: %u bytes.\n", size);
         return 1;
     }
     std::vector<AudioDeviceID> devices(size / sizeof(AudioDeviceID));
