@@ -94,3 +94,65 @@ add_test(NAME mbox2_capture_ring_stress_tests COMMAND mbox2_capture_ring_stress_
 add_executable(mbox2_playback_ring_stress_tests tests/playback_ring_stress_tests.cpp)
 target_link_libraries(mbox2_playback_ring_stress_tests PRIVATE mbox2_protocol Threads::Threads)
 add_test(NAME mbox2_playback_ring_stress_tests COMMAND mbox2_playback_ring_stress_tests)
+
+add_executable(mbox2_transport_shared_memory_process_test
+    tests/transport_shared_memory_process_test.c)
+target_include_directories(mbox2_transport_shared_memory_process_test PRIVATE include)
+set_target_properties(mbox2_transport_shared_memory_process_test
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_shared_memory_process_test
+    COMMAND mbox2_transport_shared_memory_process_test)
+
+add_executable(mbox2_transport_layout_tests tests/transport_layout_tests.c)
+target_include_directories(mbox2_transport_layout_tests PRIVATE include)
+set_target_properties(mbox2_transport_layout_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_layout_tests COMMAND mbox2_transport_layout_tests)
+
+add_executable(mbox2_transport_layout_cpp_compatibility_test
+    tests/transport_layout_cpp_compatibility_test.cpp)
+target_link_libraries(mbox2_transport_layout_cpp_compatibility_test
+    PRIVATE mbox2_protocol)
+add_test(NAME mbox2_transport_layout_cpp_compatibility_test
+    COMMAND mbox2_transport_layout_cpp_compatibility_test)
+
+add_executable(mbox2_hal_audio_bridge_tests tests/hal_audio_bridge_tests.c)
+target_include_directories(mbox2_hal_audio_bridge_tests PRIVATE include)
+set_target_properties(mbox2_hal_audio_bridge_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_hal_audio_bridge_tests COMMAND mbox2_hal_audio_bridge_tests)
+
+add_executable(mbox2_transport_clock_tests tests/transport_clock_tests.c)
+target_include_directories(mbox2_transport_clock_tests PRIVATE include)
+set_target_properties(mbox2_transport_clock_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_clock_tests COMMAND mbox2_transport_clock_tests)
+
+add_executable(mbox2_transport_clock_concurrency_tests
+    tests/transport_clock_concurrency_tests.c)
+target_include_directories(mbox2_transport_clock_concurrency_tests PRIVATE include)
+target_link_libraries(mbox2_transport_clock_concurrency_tests PRIVATE Threads::Threads)
+set_target_properties(mbox2_transport_clock_concurrency_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_transport_clock_concurrency_tests
+    COMMAND mbox2_transport_clock_concurrency_tests)
+
+add_executable(mbox2_pcm_conversion_tests tests/pcm_conversion_tests.c)
+target_include_directories(mbox2_pcm_conversion_tests PRIVATE include)
+set_target_properties(mbox2_pcm_conversion_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_pcm_conversion_tests COMMAND mbox2_pcm_conversion_tests)
+
+add_executable(mbox2_pcm_ring_bridge_tests tests/pcm_ring_bridge_tests.c)
+target_include_directories(mbox2_pcm_ring_bridge_tests PRIVATE include)
+set_target_properties(mbox2_pcm_ring_bridge_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_pcm_ring_bridge_tests COMMAND mbox2_pcm_ring_bridge_tests)
+
+add_executable(mbox2_usb_packet_ring_adapter_tests
+    tests/usb_packet_ring_adapter_tests.c)
+target_include_directories(mbox2_usb_packet_ring_adapter_tests PRIVATE include)
+set_target_properties(mbox2_usb_packet_ring_adapter_tests
+    PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+add_test(NAME mbox2_usb_packet_ring_adapter_tests
+    COMMAND mbox2_usb_packet_ring_adapter_tests)

@@ -16,7 +16,7 @@ extern "C" {
 #endif
 
 #define MBOX2_TRANSPORT_MAGIC UINT32_C(0x3242584D) /* "MXB2" little-endian */
-#define MBOX2_TRANSPORT_ABI_VERSION UINT16_C(1)
+#define MBOX2_TRANSPORT_ABI_VERSION UINT16_C(2)
 #define MBOX2_TRANSPORT_MAX_CAPTURE_CHANNELS UINT16_C(4)
 #define MBOX2_TRANSPORT_MAX_PLAYBACK_CHANNELS UINT16_C(2)
 #define MBOX2_TRANSPORT_DEFAULT_RING_CAPACITY_FRAMES UINT32_C(256)
@@ -41,7 +41,18 @@ typedef struct Mbox2TransportRegion {
     /* Monotonic frame counters; never wrap intentionally within a generation. */
     uint64_t capture_write_frame;
     uint64_t capture_read_frame;
+
+    /* Absolute sample frame corresponding to the host-time anchor below. */
     uint64_t hardware_sample_time;
+
+    /*
+     * Coherent hardware-clock snapshot. The engine publishes these fields under
+     * hardware_clock_sequence; readers accept only matching even sequence values.
+     * hardware_host_time uses the host's absolute-time tick domain.
+     */
+    uint64_t hardware_clock_sequence;
+    uint64_t hardware_clock_generation;
+    uint64_t hardware_host_time;
 
     /* Byte offsets from mapping base; zero means that ring is not configured. */
     uint32_t capture_ring_offset;
@@ -80,8 +91,14 @@ static_assert(offsetof(Mbox2TransportRegion, generation) == 16,
 static_assert(offsetof(Mbox2TransportRegion, capture_write_frame) == 40,
               "Unexpected capture counter offset");
 static_assert(offsetof(Mbox2TransportRegion, hardware_sample_time) == 56,
-              "Unexpected hardware clock offset");
-static_assert(sizeof(Mbox2TransportRegion) == 104,
+              "Unexpected hardware sample-time offset");
+static_assert(offsetof(Mbox2TransportRegion, hardware_clock_sequence) == 64,
+              "Unexpected hardware clock sequence offset");
+static_assert(offsetof(Mbox2TransportRegion, hardware_clock_generation) == 72,
+              "Unexpected hardware clock generation offset");
+static_assert(offsetof(Mbox2TransportRegion, hardware_host_time) == 80,
+              "Unexpected hardware host-time offset");
+static_assert(sizeof(Mbox2TransportRegion) == 128,
               "Transport header size changed; bump ABI version");
 static_assert(sizeof(Mbox2CaptureFrame) == sizeof(float) * 4,
               "Capture frame layout changed");
@@ -103,6 +120,19 @@ inline void Mbox2AtomicStoreRelease(uint64_t* value, uint64_t next) noexcept {
 
 inline bool Mbox2TransportAtomicsAreLockFree() noexcept {
     alignas(8) uint64_t probe = 0;
+    return __atomic_is_lock_free(sizeof(probe), &probe);
+}
+#else
+static inline uint64_t Mbox2AtomicLoadAcquire(const uint64_t* value) {
+    return __atomic_load_n(value, __ATOMIC_ACQUIRE);
+}
+
+static inline void Mbox2AtomicStoreRelease(uint64_t* value, uint64_t next) {
+    __atomic_store_n(value, next, __ATOMIC_RELEASE);
+}
+
+static inline int Mbox2TransportAtomicsAreLockFree(void) {
+    _Alignas(8) uint64_t probe = 0;
     return __atomic_is_lock_free(sizeof(probe), &probe);
 }
 #endif

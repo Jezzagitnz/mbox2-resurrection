@@ -7,7 +7,15 @@ _Static_assert(offsetof(Mbox2TransportRegion, generation) == 16,
                "C ABI generation offset changed");
 _Static_assert(offsetof(Mbox2TransportRegion, capture_write_frame) == 40,
                "C ABI capture counter offset changed");
-_Static_assert(sizeof(Mbox2TransportRegion) == 104,
+_Static_assert(offsetof(Mbox2TransportRegion, hardware_sample_time) == 56,
+               "C ABI hardware sample-time offset changed");
+_Static_assert(offsetof(Mbox2TransportRegion, hardware_clock_sequence) == 64,
+               "C ABI hardware clock sequence offset changed");
+_Static_assert(offsetof(Mbox2TransportRegion, hardware_clock_generation) == 72,
+               "C ABI hardware clock generation offset changed");
+_Static_assert(offsetof(Mbox2TransportRegion, hardware_host_time) == 80,
+               "C ABI hardware host-time offset changed");
+_Static_assert(sizeof(Mbox2TransportRegion) == 128,
                "C ABI header size changed");
 
 int main(void) {

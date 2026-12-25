@@ -46,7 +46,9 @@ static bool GetCFString(AudioObjectID object,
 }
 
 static const char *ScopeName(AudioObjectPropertyScope scope) {
-    return scope == kAudioObjectPropertyScopeInput ? "input" : "output";
+    if (scope == kAudioObjectPropertyScopeInput) return "input";
+    if (scope == kAudioObjectPropertyScopeOutput) return "output";
+    return "global";
 }
 
 static void PrintStringProperty(AudioObjectID object,
@@ -75,6 +77,10 @@ static void PrintAvailableSampleRates(AudioObjectID device) {
         return;
     }
 
+    if (size % sizeof(AudioValueRange) != 0) {
+        std::printf("  available nominal sample rates: <unexpected property size %u>\n", size);
+        return;
+    }
     std::vector<AudioValueRange> ranges(size / sizeof(AudioValueRange));
     AudioObjectPropertyAddress address{kAudioDevicePropertyAvailableNominalSampleRates,
                                         kAudioObjectPropertyScopeGlobal,
@@ -107,6 +113,15 @@ static void PrintStreamConfiguration(AudioObjectID device,
                                         scope, kAudioObjectPropertyElementMain};
     if (AudioObjectGetPropertyData(device, &address, 0, nullptr, &size, list) != noErr) {
         std::printf("  %s stream configuration: <query failed>\n", ScopeName(scope));
+        return;
+    }
+
+    const size_t headerSize = offsetof(AudioBufferList, mBuffers);
+    const size_t bufferSize = sizeof(AudioBuffer);
+    if (size < headerSize ||
+        list->mNumberBuffers > (size - headerSize) / bufferSize) {
+        std::printf("  %s stream configuration: <invalid buffer-list size %u>\n",
+                    ScopeName(scope), size);
         return;
     }
 
@@ -175,6 +190,8 @@ static void PrintAvailableFormats(AudioStreamID stream,
     }
 }
 
+static void PrintStreamIdentity(AudioStreamID stream);
+
 static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
     UInt32 size = 0;
     if (!GetPropertySize(device, kAudioDevicePropertyStreams, scope, size)) {
@@ -186,6 +203,10 @@ static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
         return;
     }
 
+    if (size % sizeof(AudioStreamID) != 0) {
+        std::printf("  %s streams: <unexpected property size %u>\n", ScopeName(scope), size);
+        return;
+    }
     std::vector<AudioStreamID> streams(size / sizeof(AudioStreamID));
     AudioObjectPropertyAddress address{kAudioDevicePropertyStreams,
                                         scope, kAudioObjectPropertyElementMain};
@@ -203,12 +224,90 @@ static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
                                            kAudioObjectPropertyScopeGlobal, active);
         std::printf("    stream %zu (object %u), active: %s\n", i,
                     streams[i], hasActive ? (active ? "yes" : "no") : "unknown");
+        PrintStreamIdentity(streams[i]);
         PrintASBD(streams[i], kAudioStreamPropertyPhysicalFormat, "current physical");
         PrintASBD(streams[i], kAudioStreamPropertyVirtualFormat, "current virtual");
         PrintAvailableFormats(streams[i], kAudioStreamPropertyAvailablePhysicalFormats,
                               "available physical formats");
         PrintAvailableFormats(streams[i], kAudioStreamPropertyAvailableVirtualFormats,
                               "available virtual formats");
+    }
+}
+
+static void PrintOwnedStreamObjects(AudioObjectID device,
+                                      AudioObjectPropertyScope scope) {
+    AudioObjectPropertyAddress address{kAudioObjectPropertyOwnedObjects,
+                                        scope, kAudioObjectPropertyElementMain};
+    AudioClassID streamClass = kAudioStreamClassID;
+    UInt32 size = 0;
+    OSStatus status = AudioObjectGetPropertyDataSize(
+        device, &address, sizeof(streamClass), &streamClass, &size);
+    std::printf("  %s owned stream objects: ", ScopeName(scope));
+    if (status != noErr) {
+        std::printf("<error 0x%08x>\n", (unsigned)status);
+        return;
+    }
+    if (size == 0) {
+        std::printf("0\n");
+        return;
+    }
+    if (size % sizeof(AudioObjectID) != 0) {
+        std::printf("<unexpected byte count %u>\n", size);
+        return;
+    }
+
+    std::vector<AudioObjectID> objects(size / sizeof(AudioObjectID));
+    status = AudioObjectGetPropertyData(
+        device, &address, sizeof(streamClass), &streamClass, &size,
+        objects.data());
+    if (status != noErr) {
+        std::printf("<read error 0x%08x>\n", (unsigned)status);
+        return;
+    }
+    std::printf("%zu\n", size / sizeof(AudioObjectID));
+    for (const auto object : objects) {
+        std::printf("    object %u\n", object);
+    }
+}
+
+static void PrintStreamIdentity(AudioStreamID stream) {
+    AudioClassID classID = 0;
+    AudioObjectID owner = 0;
+    UInt32 direction = 0;
+    UInt32 terminalType = 0;
+    UInt32 startingChannel = 0;
+
+    if (GetProperty(stream, kAudioObjectPropertyClass,
+                    kAudioObjectPropertyScopeGlobal, classID)) {
+        std::printf("      class: 0x%08x\n", (unsigned)classID);
+    } else {
+        std::printf("      class: <unavailable>\n");
+    }
+    if (GetProperty(stream, kAudioObjectPropertyOwner,
+                    kAudioObjectPropertyScopeGlobal, owner)) {
+        std::printf("      owner device: %u\n", owner);
+    } else {
+        std::printf("      owner device: <unavailable>\n");
+    }
+    if (GetProperty(stream, kAudioStreamPropertyDirection,
+                    kAudioObjectPropertyScopeGlobal, direction)) {
+        std::printf("      direction: %s (raw %u)\n",
+                    direction == 1 ? "input" : direction == 0 ? "output" : "other",
+                    direction);
+    } else {
+        std::printf("      direction: <unavailable>\n");
+    }
+    if (GetProperty(stream, kAudioStreamPropertyTerminalType,
+                    kAudioObjectPropertyScopeGlobal, terminalType)) {
+        std::printf("      terminal type: 0x%08x\n", (unsigned)terminalType);
+    } else {
+        std::printf("      terminal type: <unavailable>\n");
+    }
+    if (GetProperty(stream, kAudioStreamPropertyStartingChannel,
+                    kAudioObjectPropertyScopeGlobal, startingChannel)) {
+        std::printf("      starting channel: %u\n", startingChannel);
+    } else {
+        std::printf("      starting channel: <unavailable>\n");
     }
 }
 
@@ -226,6 +325,10 @@ int main() {
         return 1;
     }
 
+    if (size % sizeof(AudioDeviceID) != 0) {
+        std::fprintf(stderr, "Unexpected Core Audio device-list size: %u bytes.\n", size);
+        return 1;
+    }
     std::vector<AudioDeviceID> devices(size / sizeof(AudioDeviceID));
     AudioObjectPropertyAddress address{kAudioHardwarePropertyDevices,
                                         kAudioObjectPropertyScopeGlobal,
@@ -252,7 +355,13 @@ int main() {
 
         if (!IsMboxName(name)) continue;
 
-        std::printf("\nMBOX-LIKE DEVICE: %s (AudioDeviceID %u)\n", name, devices[i]);
+        const bool isDIY = std::strstr(name, "DIY") != nullptr;
+        const bool isDigidesign = std::strstr(name, "Digidesign") != nullptr;
+        const char *deviceKind = isDIY ? "MBOXDIY VIRTUAL CONTROL DEVICE"
+                                      : isDigidesign ? "PHYSICAL DIGIDESIGN DEVICE"
+                                                     : "MBOX-LIKE DEVICE";
+        std::printf("\n%s: %s (AudioDeviceID %u)\n",
+                    deviceKind, name, devices[i]);
         PrintStringProperty(devices[i], kAudioDevicePropertyDeviceUID, "UID");
 
         UInt32 transport = 0;
@@ -271,9 +380,31 @@ int main() {
             std::printf("  nominal sample rate: <unavailable>\n");
         }
 
+        PrintStringProperty(devices[i], kAudioDevicePropertyModelUID, "model UID");
+
+        UInt32 alive = 0;
+        if (GetProperty(devices[i], kAudioDevicePropertyDeviceIsAlive,
+                        kAudioObjectPropertyScopeGlobal, alive)) {
+            std::printf("  device alive: %s\n", alive ? "yes" : "no");
+        } else {
+            std::printf("  device alive: <unavailable>\n");
+        }
+
+        UInt32 running = 0;
+        if (GetProperty(devices[i], kAudioDevicePropertyDeviceIsRunning,
+                        kAudioObjectPropertyScopeGlobal, running)) {
+            std::printf("  running somewhere: %s\n", running ? "yes" : "no");
+        } else {
+            std::printf("  running somewhere: <unavailable>\n");
+        }
+
         PrintAvailableSampleRates(devices[i]);
+        PrintOwnedStreamObjects(devices[i], kAudioObjectPropertyScopeGlobal);
+        PrintOwnedStreamObjects(devices[i], kAudioObjectPropertyScopeInput);
+        PrintOwnedStreamObjects(devices[i], kAudioObjectPropertyScopeOutput);
         PrintStreamConfiguration(devices[i], kAudioObjectPropertyScopeInput);
         PrintStreamConfiguration(devices[i], kAudioObjectPropertyScopeOutput);
+        PrintStreams(devices[i], kAudioObjectPropertyScopeGlobal);
         PrintStreams(devices[i], kAudioObjectPropertyScopeInput);
         PrintStreams(devices[i], kAudioObjectPropertyScopeOutput);
 

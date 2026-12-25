@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import CoreAudio
 
 struct Mbox2Identity {
     let name = "Digidesign Mbox 2"
@@ -73,6 +74,7 @@ final class Mbox2Device {
     var bulkReadMessage = "Bulk IN test has not been run."
 
     var audioInterfaceResults: [Mbox2AudioInterfaceResult] = []
+    var coreAudioInventoryMessage = "Core Audio stream inventory has not been run."
     var audioInterfaceMessage = "Audio interface inspection has not been run."
 
     var driverState: Mbox2DriverState = .notInstalled
@@ -145,8 +147,6 @@ final class Mbox2Device {
         }
     }
 
-    var firmwareProbeMessage = "Firmware handshake probe has not been run."
-    var firmwareProbeInProgress = false
     var interface6HandshakeMessage = "Interface-6 handshake test has not been run."
     var interface6HandshakeInProgress = false
     var linuxBootStatusMessage = "Linux boot-status probe has not been run."
@@ -169,67 +169,6 @@ final class Mbox2Device {
     var directInterfaceSnapshotInProgress = false
 
     // Manual test only: follows the original driver's bounded retry loop.
-    func testFirmwareHandshakePolling() {
-        guard !firmwareProbeInProgress,
-              !cooperativeInterfaceOpenInProgress else { return }
-
-        firmwareProbeInProgress = true
-        firmwareProbeMessage = "Polling the original firmware handshake sequence..."
-
-        let service = usbService
-
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let result: Result<Mbox2FirmwareHandshakeResult, Error>
-
-            do {
-                result = .success(
-                    try service.performFirmwareHandshakePolling()
-                )
-            } catch {
-                result = .failure(error)
-            }
-
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-
-                self.firmwareProbeInProgress = false
-
-                switch result {
-                case .success(let result):
-                    let status = String(
-                        format: "0x%08X",
-                        UInt32(bitPattern: result.status)
-                    )
-                    let byte = String(format: "0x%02X", result.response)
-
-                    let outcome: String
-                    if result.retryLimitReached {
-                        outcome = "Retry limit reached; initialisation remains unconfirmed."
-                    } else if result.status != kIOReturnSuccess {
-                        outcome = "USB request failed; initialisation remains unconfirmed."
-                    } else if result.transferred != 1 {
-                        outcome = "Incomplete reply; initialisation remains unconfirmed."
-                    } else if result.response == 1 {
-                        outcome = "Polling stopped; initialisation remains unconfirmed."
-                    } else {
-                        outcome = "Polling stopped; initialisation remains unconfirmed."
-                    }
-
-                    self.firmwareProbeMessage =
-                        "Attempts: \(result.attempts); return: \(result.status) (\(status)); " +
-                        "transferred: \(result.transferred); response: \(byte). " +
-                        outcome
-
-                case .failure(let error):
-                    self.firmwareProbeMessage = error.localizedDescription
-                }
-            }
-        }
-    }
-
-    // Sends exactly one original vendor request through the already-open
-    // interface-6 handle. It does not open the device object, poll, reset,
-    // change configuration, or open audio interfaces 2, 4 or 5.
     func testInterface6FirmwareHandshake() {
         guard !interface6HandshakeInProgress,
               !cooperativeInterfaceOpenInProgress else { return }
@@ -762,6 +701,257 @@ final class Mbox2Device {
         } catch {
             bulkReadMessage = "Read failed: \(error.localizedDescription)"
         }
+    }
+
+    var coreAudioInventoryMessage = "Core Audio stream inventory has not been run."
+
+    func inspectCoreAudioStreamPublication() {
+        coreAudioInventoryMessage = "Querying Core Audio device and stream properties (read-only)..."
+
+        var deviceAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var deviceBytes: UInt32 = 0
+        let sizeStatus = AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject), &deviceAddress, 0, nil, &deviceBytes
+        )
+        guard sizeStatus == noErr else {
+            coreAudioInventoryMessage = "Could not size the Core Audio device list: OSStatus \(sizeStatus)."
+            return
+        }
+        guard deviceBytes % UInt32(MemoryLayout<AudioDeviceID>.stride) == 0 else {
+            coreAudioInventoryMessage = "Core Audio returned an invalid device-list byte count: \(deviceBytes)."
+            return
+        }
+
+        let deviceCount = Int(deviceBytes) / MemoryLayout<AudioDeviceID>.stride
+        var deviceIDs = [AudioDeviceID](repeating: 0, count: deviceCount)
+        if deviceCount > 0 {
+            let readStatus = deviceIDs.withUnsafeMutableBufferPointer { buffer -> OSStatus in
+                var actualBytes = deviceBytes
+                return AudioObjectGetPropertyData(
+                    AudioObjectID(kAudioObjectSystemObject), &deviceAddress, 0, nil,
+                    &actualBytes, buffer.baseAddress!
+                )
+            }
+            guard readStatus == noErr else {
+                coreAudioInventoryMessage = "Could not read the Core Audio device list: OSStatus \(readStatus)."
+                return
+            }
+        }
+
+        var report: [String] = [
+            "READ-ONLY CORE AUDIO STREAM PUBLICATION CHECK",
+            "No IOProc/device start, settings change, USB open or USB request is performed."
+        ]
+        var matched = 0
+
+        func channelConfiguration(
+            deviceID: AudioDeviceID,
+            scope: AudioObjectPropertyScope
+        ) -> String {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyStreamConfiguration,
+                mScope: scope,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var byteCount: UInt32 = 0
+            let sizeStatus = AudioObjectGetPropertyDataSize(
+                deviceID, &address, 0, nil, &byteCount
+            )
+            guard sizeStatus == noErr else {
+                return "query error OSStatus \(sizeStatus)"
+            }
+
+            guard let bufferOffset = MemoryLayout<AudioBufferList>.offset(of: \.mBuffers),
+                  Int(byteCount) >= bufferOffset else {
+                return "invalid buffer-list size \(byteCount)"
+            }
+
+            let storage = UnsafeMutableRawPointer.allocate(
+                byteCount: Int(byteCount),
+                alignment: MemoryLayout<AudioBufferList>.alignment
+            )
+            defer { storage.deallocate() }
+
+            let readStatus = AudioObjectGetPropertyData(
+                deviceID, &address, 0, nil, &byteCount, storage
+            )
+            guard readStatus == noErr else {
+                return "read error OSStatus \(readStatus)"
+            }
+
+            let list = storage.assumingMemoryBound(to: AudioBufferList.self)
+            let bufferCount = Int(list.pointee.mNumberBuffers)
+            let bufferSize = MemoryLayout<AudioBuffer>.stride
+            guard bufferCount <= (Int(byteCount) - bufferOffset) / bufferSize else {
+                return "invalid buffer count \(bufferCount) for \(byteCount) bytes"
+            }
+
+            var totalChannels: UInt32 = 0
+            for index in 0..<bufferCount {
+                let bufferPointer = storage
+                    .advanced(by: bufferOffset + index * bufferSize)
+                    .assumingMemoryBound(to: AudioBuffer.self)
+                totalChannels += bufferPointer.pointee.mNumberChannels
+            }
+            return "\(bufferCount) buffer(s), \(totalChannels) channel(s)"
+        }
+
+
+        for audioDeviceID in deviceIDs {
+            var nameAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioObjectPropertyName,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var deviceName: CFString = "" as CFString
+            var nameBytes = UInt32(MemoryLayout<CFString>.size)
+            let nameStatus = AudioObjectGetPropertyData(
+                audioDeviceID, &nameAddress, 0, nil, &nameBytes, &deviceName
+            )
+            let name = nameStatus == noErr ? (deviceName as String) : "<name unavailable>"
+            let foldedName = name.lowercased()
+            guard foldedName.contains("mbox") ||
+                  foldedName.contains("digidesign") ||
+                  foldedName.contains("avid") else { continue }
+
+            matched += 1
+            let kind = foldedName.contains("diy")
+                ? "MboxDIY virtual control"
+                : foldedName.contains("digidesign")
+                    ? "Physical Digidesign device"
+                    : "Other Mbox-like device"
+            report.append("")
+            report.append("\(kind): \(name) [AudioDeviceID \(audioDeviceID)]")
+
+            func readStringProperty(_ selector: AudioObjectPropertySelector) -> String {
+                var address = AudioObjectPropertyAddress(
+                    mSelector: selector,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var value: CFString = "" as CFString
+                var bytes = UInt32(MemoryLayout<CFString>.size)
+                let status = AudioObjectGetPropertyData(
+                    audioDeviceID, &address, 0, nil, &bytes, &value
+                )
+                return status == noErr ? (value as String) : "<unavailable: OSStatus \(status)>"
+            }
+
+            func readUInt32Property(_ selector: AudioObjectPropertySelector) -> String {
+                var address = AudioObjectPropertyAddress(
+                    mSelector: selector,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var value: UInt32 = 0
+                var bytes = UInt32(MemoryLayout<UInt32>.size)
+                let status = AudioObjectGetPropertyData(
+                    audioDeviceID, &address, 0, nil, &bytes, &value
+                )
+                return status == noErr ? String(value) : "<unavailable: OSStatus \(status)>"
+            }
+
+            func readFloat64Property(_ selector: AudioObjectPropertySelector) -> String {
+                var address = AudioObjectPropertyAddress(
+                    mSelector: selector,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var value: Float64 = 0
+                var bytes = UInt32(MemoryLayout<Float64>.size)
+                let status = AudioObjectGetPropertyData(
+                    audioDeviceID, &address, 0, nil, &bytes, &value
+                )
+                return status == noErr ? String(format: "%.0f Hz", value) : "<unavailable: OSStatus \(status)>"
+            }
+
+            report.append("  UID: " + readStringProperty(kAudioDevicePropertyDeviceUID))
+            report.append("  model UID: " + readStringProperty(kAudioDevicePropertyModelUID))
+            report.append("  transport type: " + readUInt32Property(kAudioDevicePropertyTransportType))
+            report.append("  nominal sample rate: " + readFloat64Property(kAudioDevicePropertyNominalSampleRate))
+            report.append("  alive: " + readUInt32Property(kAudioDevicePropertyDeviceIsAlive))
+            report.append("  running: " + readUInt32Property(kAudioDevicePropertyDeviceIsRunning))
+
+            for (scopeName, scope) in [
+                ("global", kAudioObjectPropertyScopeGlobal),
+                ("input", kAudioObjectPropertyScopeInput),
+                ("output", kAudioObjectPropertyScopeOutput)
+            ] {
+                var streamsAddress = AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyStreams,
+                    mScope: scope,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var streamBytes: UInt32 = 0
+                let streamSizeStatus = AudioObjectGetPropertyDataSize(
+                    audioDeviceID, &streamsAddress, 0, nil, &streamBytes
+                )
+                guard streamSizeStatus == noErr else {
+                    report.append("  \(scopeName) streams: query error OSStatus \(streamSizeStatus)")
+                    continue
+                }
+                guard streamBytes % UInt32(MemoryLayout<AudioStreamID>.stride) == 0 else {
+                    report.append("  \(scopeName) streams: invalid byte count \(streamBytes)")
+                    continue
+                }
+
+                let streamCount = Int(streamBytes) / MemoryLayout<AudioStreamID>.stride
+                var streamIDs = [AudioStreamID](repeating: 0, count: streamCount)
+                if streamCount > 0 {
+                    let streamReadStatus = streamIDs.withUnsafeMutableBufferPointer { buffer -> OSStatus in
+                        var actualBytes = streamBytes
+                        return AudioObjectGetPropertyData(
+                            audioDeviceID, &streamsAddress, 0, nil,
+                            &actualBytes, buffer.baseAddress!
+                        )
+                    }
+                    guard streamReadStatus == noErr else {
+                        report.append("  \(scopeName) streams: read error OSStatus \(streamReadStatus)")
+                        continue
+                    }
+                }
+
+                report.append("  \(scopeName) streams: \(streamCount)")
+                if scopeName != "global" {
+                    report.append("  \(scopeName) channel configuration: " +
+                                  channelConfiguration(deviceID: audioDeviceID, scope: scope))
+                }
+                for streamID in streamIDs {
+                    var directionAddress = AudioObjectPropertyAddress(
+                        mSelector: kAudioStreamPropertyDirection,
+                        mScope: kAudioObjectPropertyScopeGlobal,
+                        mElement: kAudioObjectPropertyElementMain
+                    )
+                    var direction: UInt32 = 99
+                    var directionBytes = UInt32(MemoryLayout<UInt32>.size)
+                    let directionStatus = AudioObjectGetPropertyData(
+                        streamID, &directionAddress, 0, nil,
+                        &directionBytes, &direction
+                    )
+                    let directionText: String
+                    if directionStatus != noErr {
+                        directionText = "direction unavailable (OSStatus \(directionStatus))"
+                    } else if direction == 1 {
+                        directionText = "input"
+                    } else if direction == 0 {
+                        directionText = "output"
+                    } else {
+                        directionText = "unknown direction \(direction)"
+                    }
+                    report.append("    stream object \(streamID): \(directionText)")
+                }
+            }
+        }
+
+        if matched == 0 {
+            report.append("")
+            report.append("No Mbox-, Digidesign- or Avid-named Core Audio devices were found.")
+        }
+        coreAudioInventoryMessage = report.joined(separator: "\n")
     }
 
     func initialiseAudioInterfaces() {

@@ -359,6 +359,34 @@ struct ContentView: View {
                 ownershipDiagnostics
 
                 VStack(alignment: .leading, spacing: 12) {
+                    sectionHeading(
+                        "Core Audio stream publication",
+                        subtitle: "Read-only inspection of the physical Mbox and any MboxDIY virtual device."
+                    )
+                    Text("The physical Digidesign Mbox 2 already appears in Audio MIDI Setup. This check determines whether Core Audio has published usable stream objects and channel configurations. It does not open USB interfaces or start audio.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        device.inspectCoreAudioStreamPublication()
+                    } label: {
+                        Label("Inspect Core Audio Streams", systemImage: "waveform.path.ecg")
+                    }
+                    .buttonStyle(.bordered)
+                    Text(device.coreAudioInventoryMessage)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("READ-ONLY: Core Audio property queries only. No IOProc, device start, format change, USB open, or USB request.")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(18)
+                .background(panelBackground, in: RoundedRectangle(cornerRadius: 12))
+
+
+                VStack(alignment: .leading, spacing: 12) {
                     sectionHeading("USB observations", subtitle: "Manual, non-seizing access checks.")
                     diagnosticAction(
                         title: "Direct interface-child registry snapshot",
@@ -752,7 +780,8 @@ struct ContentView: View {
             "Connection: \(device.connectionState.rawValue)",
             "USB: \(device.usbState.rawValue)",
             "Driver: \(device.driverState.rawValue)",
-            "CoreAudio streams: not verified",
+            "Core Audio stream inventory:",
+            device.coreAudioInventoryMessage,
             device.usbCheckMessage,
             "",
             "OWNERSHIP PATH A — INTERFACE 6",

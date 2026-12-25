@@ -91,6 +91,58 @@ Mbox2AsyncWriteRequestPoolSetMaxInFlight(Mbox2AsyncWriteRequestPool *pool,
     return true;
 }
 
+/*
+ * Advance the pool to a new USB/stream generation without reusing storage
+ * still owned by submitted asynchronous USB requests.
+ *
+ * Non-submitted slots are discarded immediately. Submitted slots retain
+ * their request buffers and remain unavailable until their old-generation
+ * completion arrives. That completion is retired by Complete() as STALE,
+ * decrementing inFlight and freeing the slot only after the USB callback has
+ * returned ownership.
+ *
+ * Call on the serialized engine control/event thread after beginning stream
+ * teardown. This does not cancel USB requests; the transport layer must still
+ * cancel or drain them and deliver their completion callbacks.
+ */
+static inline Mbox2AsyncWriteRequestPoolResult
+Mbox2AsyncWriteRequestPoolAdvanceGeneration(
+    Mbox2AsyncWriteRequestPool *pool,
+    Mbox2AsyncWriteRequestSlot *slots,
+    uint32_t newGeneration) {
+    if (!pool || !slots || pool->capacity == 0 ||
+        pool->capacity > MBOX2_ASYNC_WRITE_REQUEST_POOL_MAX ||
+        newGeneration == pool->generation) {
+        return MBOX2_ASYNC_WRITE_POOL_INVALID;
+    }
+
+    uint16_t submitted = 0;
+    for (uint16_t i = 0; i < pool->capacity; ++i) {
+        const int state = (int)slots[i].state;
+        if (state == (int)MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED) {
+            ++submitted;
+        } else if (state < (int)MBOX2_ASYNC_WRITE_REQUEST_FREE ||
+                   state > (int)MBOX2_ASYNC_WRITE_REQUEST_FAILED) {
+            return MBOX2_ASYNC_WRITE_POOL_INVALID;
+        }
+    }
+    if (submitted != pool->inFlight) {
+        return MBOX2_ASYNC_WRITE_POOL_INVALID;
+    }
+
+    for (uint16_t i = 0; i < pool->capacity; ++i) {
+        Mbox2AsyncWriteRequestSlot *slot = &slots[i];
+        if (slot->state == MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED) {
+            continue;
+        }
+        memset(slot, 0, sizeof(*slot));
+    }
+
+    pool->generation = newGeneration;
+    pool->nextScanIndex = 0;
+    return MBOX2_ASYNC_WRITE_POOL_OK;
+}
+
 static inline Mbox2AsyncWriteRequestPoolResult
 Mbox2AsyncWriteRequestPoolAcquire(Mbox2AsyncWriteRequestPool *pool,
                                   Mbox2AsyncWriteRequestSlot *slots,
@@ -201,14 +253,24 @@ Mbox2AsyncWriteRequestPoolComplete(
         return MBOX2_ASYNC_WRITE_POOL_INVALID;
     }
     Mbox2AsyncWriteRequestSlot *slot = &slots[slotIndex];
-    if (generation != pool->generation ||
-        slot->generation != generation ||
+    if (slot->generation != generation ||
         slot->requestId != requestId) {
         return MBOX2_ASYNC_WRITE_POOL_STALE;
     }
     if (slot->state != MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED ||
         pool->inFlight == 0) {
         return MBOX2_ASYNC_WRITE_POOL_INVALID;
+    }
+
+    if (generation != pool->generation) {
+        /*
+         * This callback belongs to a retired generation. The request buffer
+         * remained reserved until this completion arrived, so it is now safe
+         * to release without publishing old audio into the new stream.
+         */
+        --pool->inFlight;
+        memset(slot, 0, sizeof(*slot));
+        return MBOX2_ASYNC_WRITE_POOL_STALE;
     }
 
     slot->transferStatus = transferStatus;
