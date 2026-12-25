@@ -548,7 +548,7 @@ final class Mbox2Device {
                 let status = AudioObjectGetPropertyData(
                     audioDeviceID, &address, 0, nil, &bytes, &value
                 )
-                return status == noErr ? (value as String) : "<unavailable: OSStatus \\(status)>"
+                return status == noErr ? (value as String) : "<unavailable: OSStatus \(status)>"
             }
 
             func readUInt32Property(_ selector: AudioObjectPropertySelector) -> String {
@@ -562,7 +562,7 @@ final class Mbox2Device {
                 let status = AudioObjectGetPropertyData(
                     audioDeviceID, &address, 0, nil, &bytes, &value
                 )
-                return status == noErr ? String(value) : "<unavailable: OSStatus \\(status)>"
+                return status == noErr ? String(value) : "<unavailable: OSStatus \(status)>"
             }
 
             func readFloat64Property(_ selector: AudioObjectPropertySelector) -> String {
@@ -576,7 +576,7 @@ final class Mbox2Device {
                 let status = AudioObjectGetPropertyData(
                     audioDeviceID, &address, 0, nil, &bytes, &value
                 )
-                return status == noErr ? String(format: "%.0f Hz", value) : "<unavailable: OSStatus \\(status)>"
+                return status == noErr ? String(format: "%.0f Hz", value) : "<unavailable: OSStatus \(status)>"
             }
 
             report.append("  UID: " + readStringProperty(kAudioDevicePropertyDeviceUID))
