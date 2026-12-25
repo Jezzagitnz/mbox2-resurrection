@@ -251,6 +251,7 @@ struct ContentView: View {
         DisclosureGroup(isExpanded: $showDebugSection) {
             VStack(alignment: .leading, spacing: 20) {
                 diagnosticsPanel
+                coreAudioStreamInventoryPanel
                 interface6HandshakePanel
                 audioInterfaceDiagnosticsPanel
                 pipeDiagnosticsPanel
@@ -307,6 +308,43 @@ struct ContentView: View {
                 Label("Copy All Diagnostics", systemImage: "doc.on.doc")
             }
             .buttonStyle(.bordered)
+        }
+        .padding(18)
+        .background(panelBackground)
+    }
+
+
+    // MARK: - Core Audio Stream Publication
+
+    private var coreAudioStreamInventoryPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeading(
+                "Core Audio Stream Publication",
+                subtitle: "Read-only comparison of the physical device and MboxDIY"
+            )
+
+            Text("The physical Digidesign Mbox 2 already appears in Audio MIDI Setup. This check determines whether Core Audio has actually published stream objects for it, and compares any MboxDIY virtual device separately.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                device.inspectCoreAudioStreamPublication()
+            } label: {
+                Label("Inspect Core Audio Streams", systemImage: "waveform.path.ecg")
+            }
+            .buttonStyle(.bordered)
+
+            Text(device.coreAudioInventoryMessage)
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("READ-ONLY: queries Core Audio device names, stream IDs and stream directions only. It does not start an audio device, create an IOProc, change settings, open USB interfaces or send USB requests.")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
         .background(panelBackground)
