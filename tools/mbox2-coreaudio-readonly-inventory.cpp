@@ -181,6 +181,8 @@ static void PrintAvailableFormats(AudioStreamID stream,
     }
 }
 
+static void PrintStreamIdentity(AudioStreamID stream);
+
 static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
     UInt32 size = 0;
     if (!GetPropertySize(device, kAudioDevicePropertyStreams, scope, size)) {
