@@ -359,7 +359,7 @@ int main() {
         }
 
         UInt32 running = 0;
-        if (GetProperty(devices[i], kAudioDevicePropertyDeviceIsRunningSomewhere,
+        if (GetProperty(devices[i], kAudioDevicePropertyDeviceIsRunning,
                         kAudioObjectPropertyScopeGlobal, running)) {
             std::printf("  running somewhere: %s\\n", running ? "yes" : "no");
         } else {
