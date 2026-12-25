@@ -4,7 +4,7 @@ This is a two-process macOS proof of concept for the proposed HAL/engine shared-
 
 ## What it tests
 
-- A normal per-user launchd Mach service is registered in the GUI bootstrap domain.
+- A normal per-user launchd Mach service is registered in the per-user bootstrap domain (`user/<uid>`), which is available on headless macOS runners.
 - The client allocates a page-aligned Mach VM region and creates a memory-entry send right with read/write permission.
 - The client transfers that right through an XPC dictionary using `xpc_dictionary_set_mach_send`.
 - The service obtains its own send right with `xpc_dictionary_copy_mach_send`, maps the entry with `mach_vm_map(copy=FALSE)`, validates a magic value and generation, and writes a response into the mapped region.
