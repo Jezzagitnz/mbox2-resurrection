@@ -703,7 +703,6 @@ final class Mbox2Device {
         }
     }
 
-    var coreAudioInventoryMessage = "Core Audio stream inventory has not been run."
 
     func inspectCoreAudioStreamPublication() {
         coreAudioInventoryMessage = "Querying Core Audio device and stream properties (read-only)..."
