@@ -73,7 +73,7 @@ Software signing, notarisation, permissions and installation risks must be asses
 - Respect the original licences and permissions of all third-party material.
 - Keep the original full-size Mbox 2 as the sole initial hardware target.
 
-## Current status — 23 November 2026
+## Historical status baseline — 23 November 2026
 
 The user-space architecture remains the sole active path. Ordinary USB discovery, interface-6 access and standard read-only descriptor transfers have already been demonstrated on the modern Mac; the transport-independent protocol core and its hardware-independent tests are in place.
 
