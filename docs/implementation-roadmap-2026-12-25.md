@@ -111,6 +111,7 @@ U1 is Green only after all three data endpoints and feedback handling are wired,
 - Define a bounded attach acknowledgement and start/stop handshake; engine must not publish audio until the plug-in is attached.
 - Verify access under the actual coreaudiod sandbox/identity. Existing same-user fork tests do not prove cross-UID sandbox access.
 - A same-user launchd/XPC Mach memory-entry test harness now exists under `tools/`; it exercises transfer of a read/write memory-entry send right, receiver mapping, generation validation and cross-process write visibility. Its macOS CI execution is pending. It does not test the `coreaudiod` sandbox.
+- New deployment blocker: third-party AudioServerPlugIn evidence reports that `coreaudiod` may use the global bootstrap namespace and cannot resolve a Mach service registered by a per-user LaunchAgent. A system LaunchDaemon may be required, but that conflicts with the no-privileged-helper rule. The per-user XPC service design is therefore conditional and must not be treated as production viable until the actual host namespace is tested; if a system daemon is mandatory, pivot to a permitted alternative or native Apple audio transport.
 - Define engine crash, plug-in reload, stale-name, timeout and teardown behaviour.
 
 I1 is Orange when the real plug-in can attach to the engine-created region in the target sandbox and safely detach/restart without leaks or stale mappings.
