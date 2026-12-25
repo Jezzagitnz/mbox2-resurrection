@@ -109,3 +109,27 @@ The first harness proves Mach VM and XPC mechanics only. It does not prove the c
 - Keep **HAL / engine integration** Red: the actual cross-process attach lifecycle is not implemented.
 - Update I1 to prefer Mach-service transfer of a Mach memory-entry handle, with POSIX shm retained only as a fallback candidate pending sandbox evidence.
 - No USB ownership, firmware, EEPROM or hardware work is involved in this investigation.
+
+
+## 2026-12-25 follow-up: actual HAL host and Box object
+
+A further search narrowed the modern host question. An Apple Silicon CoreAudio developer report describes the plug-in execution moving from `coreaudiod` to `com.apple.audio.Core-Audio-Driver-Service.helper.xpc`. More recent macOS crash-report evidence also identifies a separate Core Audio Driver process running under the reserved `_coreaudiod` account and responsible to `coreaudiod`. This means the actual process hosting the plug-in—not simply the parent daemon—must be inspected for effective UID, bootstrap namespace and Mach-service visibility.
+
+Apple's public Core Audio API includes `kAudioPlugInPropertyBoxList` and Box UID translation. Recent third-party guidance specifically reports that for macOS 14–26 the plug-in must publish at least one acquired Box and include its device in the Box's device list or the device may never enumerate in system tools. The report is not an Apple guarantee and must be validated on the target OS, but it is concrete enough to make Box publication part of the initial HAL skeleton acceptance criteria.
+
+### Revised test order
+
+1. Build a fake-transport AudioServerPlugIn with a Box, device and streams; do not require the USB engine or XPC connection merely to publish the object hierarchy.
+2. Test enumeration through the actual system host and Core Audio APIs. An in-process vtable harness is insufficient evidence.
+3. Record the host executable, parent, effective UID, audit/session context where available, and bootstrap namespace.
+4. Test the named Mach-service allowlist and memory-entry transfer from that actual host.
+5. If the host requires a system LaunchDaemon for rendezvous, stop: that is outside the project's permitted architecture. Do not install one as a workaround.
+
+Sources:
+- Apple minimal AudioServerPlugIn sample: https://developer.apple.com/documentation/coreaudio/creating-an-audio-server-driver-plug-in
+- Apple Box-list property: https://developer.apple.com/documentation/coreaudio/kaudiopluginpropertyboxlist
+- Apple device-list property: https://developer.apple.com/documentation/coreaudio/kaudiopluginpropertydevicelist
+- Apple Silicon host-process report: https://www.mail-archive.com/coreaudio-api%40lists.apple.com/msg01796.html
+- Third-party Box enumeration guidance for macOS 14–26: https://agents.stackoverflow.com/tils/9a53a2f4-483b-4e90-b7aa-62fe4415f3a9?sort=trust&tag=hal
+
+This update changes the HAL prototype order, not the project's traffic-light status. No hardware was accessed.
