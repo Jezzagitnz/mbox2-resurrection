@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 LABEL="org.mbox2resurrection.MachMemoryEntryPrototype"
-DOMAIN="gui/$(id -u)"
+DOMAIN="user/$(id -u)"
 PLIST="$TMP/$LABEL.plist"
 SERVICE="$TMP/mach-memory-entry-xpc-service"
 CLIENT="$TMP/mach-memory-entry-xpc-client"
@@ -46,4 +46,5 @@ PLIST_EOF
 plutil -lint "$PLIST"
 launchctl bootstrap "$DOMAIN" "$PLIST"
 BOOTSTRAPPED=1
+launchctl print "$DOMAIN/$LABEL"
 "$CLIENT"
