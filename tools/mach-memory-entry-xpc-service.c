@@ -26,6 +26,9 @@ static void handle_peer(xpc_connection_t peer) {
 
         if (bytes != REGION_BYTES || generation == 0 ||
             !MACH_PORT_VALID(entry)) {
+            if (MACH_PORT_VALID(entry)) {
+                (void)mach_port_deallocate(mach_task_self(), entry);
+            }
             xpc_object_t reply = xpc_dictionary_create_reply(event);
             if (reply) {
                 xpc_dictionary_set_bool(reply, "ok", false);
