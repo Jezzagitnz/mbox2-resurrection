@@ -73,7 +73,7 @@ The narrow Mbox 2 hypothesis is to preserve its endpoint addresses and packed-S2
 The shared-memory and callback helpers are not a HAL driver. The first HAL milestone should be a minimal, compilable AudioServerPlugIn skeleton, independent of real USB hardware.
 
 **Milestone H1 — plug-in shell (Red → Orange):**
-- Create a standard-C AudioServerPlugIn bundle using Apple's documented sample as the object-model reference.
+- Create a standard-C AudioServerPlugIn bundle using Apple's documented sample as the object-model reference. Include the Box object hierarchy from the outset: plug-in Box list and UID translation, an acquired/enabled Box containing the device, and device-list/UID translation. Recent macOS 14–26 reports identify missing Box publication as a cause of a loaded plug-in not enumerating; validate through the real out-of-process host, not only an in-process vtable test.
 - Implement the CFPlugIn factory and AudioServerPlugInDriverInterface vtable.
 - Publish one device, one four-channel input stream, and one two-channel output stream.
 - Advertise only verified 44.1/48 kHz formats and the intended packed-PCM-to-float32 boundary; never claim active hardware when the engine is absent.
@@ -111,7 +111,7 @@ U1 is Green only after all three data endpoints and feedback handling are wired,
 - Define a bounded attach acknowledgement and start/stop handshake; engine must not publish audio until the plug-in is attached.
 - Verify access under the actual coreaudiod sandbox/identity. Existing same-user fork tests do not prove cross-UID sandbox access.
 - A same-user launchd/XPC Mach memory-entry test harness now exists under `tools/`; it exercises transfer of a read/write memory-entry send right, receiver mapping, generation validation and cross-process write visibility. Its macOS CI execution is pending. It does not test the `coreaudiod` sandbox.
-- New deployment blocker: third-party AudioServerPlugIn evidence reports that `coreaudiod` may use the global bootstrap namespace and cannot resolve a Mach service registered by a per-user LaunchAgent. A system LaunchDaemon may be required, but that conflicts with the no-privileged-helper rule. The per-user XPC service design is therefore conditional and must not be treated as production viable until the actual host namespace is tested; if a system daemon is mandatory, pivot to a permitted alternative or native Apple audio transport.
+- New deployment blocker: third-party AudioServerPlugIn evidence reports that the plug-in may run in the separate `com.apple.audio.Core-Audio-Driver-Service.helper` process and that system-hosted audio processes may not resolve a Mach service registered by a per-user LaunchAgent. A system LaunchDaemon may be required, but that conflicts with the no-privileged-helper rule. The per-user XPC service design is therefore conditional and must not be treated as production viable until the actual host process, identity and bootstrap namespace are tested; if a system daemon is mandatory, pivot to a permitted alternative or native Apple audio transport.
 - Define engine crash, plug-in reload, stale-name, timeout and teardown behaviour.
 
 I1 is Orange when the real plug-in can attach to the engine-created region in the target sandbox and safely detach/restart without leaks or stale mappings.
@@ -180,3 +180,24 @@ The HAL shell and transport worker can progress in parallel, but neither can be 
 - `protocol/include/mbox2/usb_packet_ring_adapter.h`
 
 No hardware was accessed in preparing this roadmap. It authorises no configuration change, USB request, reset, firmware write or EEPROM access.
+
+
+## 8. HAL enumeration and host-process follow-up (2026-12-25)
+
+The first HAL shell must be **Box-first**, not merely device-first. Apple exposes `kAudioPlugInPropertyBoxList` and Box UID translation in the public Core Audio object model. Recent third-party guidance reports that on macOS 14–26 a plug-in can load but fail to enumerate if it does not publish an acquired Box containing the device. This is a concrete H1 acceptance criterion; verify it on the target OS rather than assuming the report applies identically to every release.
+
+Also treat the plug-in host as a separate process. Apple Silicon reports and modern crash reports identify `com.apple.audio.Core-Audio-Driver-Service.helper` as the out-of-process host, with `coreaudiod` responsible for it. The real IPC test must inspect that host's effective identity and bootstrap namespace. A LaunchAgent service passing a same-user XPC test is not evidence that the host can resolve it. A privileged LaunchDaemon remains excluded; if the host cannot reach an allowed non-privileged endpoint, the current IPC design must be replaced rather than quietly introducing a helper.
+
+The immediate HAL sequence is therefore:
+1. Build a Box + device + stream object shell with no engine dependency.
+2. Verify actual system enumeration through the macOS host process.
+3. Run fake-transport property and callback tests.
+4. Separately establish host process identity and bootstrap namespace.
+5. Only then resume Mach memory-entry/XPC attachment work.
+
+References:
+- https://developer.apple.com/documentation/coreaudio/creating-an-audio-server-driver-plug-in
+- https://developer.apple.com/documentation/coreaudio/kaudiopluginpropertyboxlist
+- https://developer.apple.com/documentation/coreaudio/kaudiopluginpropertydevicelist
+- https://www.mail-archive.com/coreaudio-api%40lists.apple.com/msg01796.html
+- https://agents.stackoverflow.com/tils/9a53a2f4-483b-4e90-b7aa-62fe4415f3a9?sort=trust&tag=hal
