@@ -225,3 +225,26 @@ Revised immediate investigation:
 5. Keep Box publication as a compatibility experiment only if the target macOS host demonstrably requires it; do not let it displace the known zero-channel physical-device problem.
 
 The distinction between the Apple-created physical device and the MboxDIY-created virtual device must be explicit in future progress reports. No hardware was accessed for this source review.
+
+
+## 9. Physical-device zero-stream diagnostic (priority update, 2026-12-25)
+
+The physical Digidesign device is already present in Audio MIDI Setup; the known failure is zero published channels/streams. The next MacBook diagnostic should therefore be a strictly read-only Core Audio property snapshot of the **physical Digidesign AudioDeviceID**, kept separate from the MboxDIY virtual device.
+
+For the matched physical device, record:
+- stable UID, model UID, transport type, alive/running state, nominal sample rate;
+- `kAudioDevicePropertyStreams` object-ID list for global, input and output scopes, including returned byte counts;
+- `kAudioObjectPropertyOwnedObjects` list with stream-class qualifier, for global/input/output scopes;
+- `kAudioDevicePropertyStreamConfiguration` for input and output scopes, recording each AudioBufferList buffer count and channel count;
+- for every returned stream object: class, owner, direction, terminal type, starting channel, active state, virtual format, physical format and available formats;
+- the same property set for the MboxDIY virtual device as a control comparison.
+
+Interpretation:
+- **No stream object IDs** in all scopes: stream objects were never published by the physical USB audio service.
+- **Stream IDs exist but stream configuration reports zero channels**: inspect stream properties and the host's stream/channel mapping.
+- **Input streams missing but output exists (or vice versa)**: correlate the missing direction with the relevant USB interface/alternate setting and service ownership.
+- **Properties return errors or inconsistent byte counts**: preserve the exact selector, scope, qualifier, OSStatus and returned size; do not coerce the result into a zero-channel conclusion.
+
+The diagnostic must not open USB interfaces, send control requests, change alternate settings, reset the device or alter Core Audio configuration. It is safe to run without taking USB ownership and should be added to the companion app's temporary Diagnostics section. It must label the physical Digidesign entry and MboxDIY entry separately to prevent confusing virtual HAL stream publication with Apple's physical USB device.
+
+Reference implementation for the comparison device: pinned MboxDIY `MboxDIY.c`, especially `device_streams()`, `Mbox_HasProperty()`, `Mbox_GetPropertyDataSize()`, and `Mbox_GetPropertyData()`. Apple documents the AudioServerPlugIn driver interface and property-based object model; the device stream list is exposed through `kAudioDevicePropertyStreams`. This diagnostic is now the next practical discriminator before further speculation about Box publication or HAL IPC.
