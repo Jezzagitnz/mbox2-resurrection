@@ -425,7 +425,7 @@ final class Mbox2Device {
         )
         var deviceBytes: UInt32 = 0
         let sizeStatus = AudioObjectGetPropertyDataSize(
-            kAudioObjectSystemObject, &deviceAddress, 0, nil, &deviceBytes
+            AudioObjectID(kAudioObjectSystemObject), &deviceAddress, 0, nil, &deviceBytes
         )
         guard sizeStatus == noErr else {
             coreAudioInventoryMessage = "Could not size the Core Audio device list: OSStatus \(sizeStatus)."
@@ -442,7 +442,7 @@ final class Mbox2Device {
             let readStatus = deviceIDs.withUnsafeMutableBufferPointer { buffer -> OSStatus in
                 var actualBytes = deviceBytes
                 return AudioObjectGetPropertyData(
-                    kAudioObjectSystemObject, &deviceAddress, 0, nil,
+                    AudioObjectID(kAudioObjectSystemObject), &deviceAddress, 0, nil,
                     &actualBytes, buffer.baseAddress!
                 )
             }
