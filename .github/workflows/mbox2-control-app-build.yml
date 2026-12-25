@@ -5,6 +5,13 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  push:
+    branches:
+      - integration/consolidated-driver-2026-12-25
+    paths:
+      - "Mbox2Control/**"
+      - "Mbox2Control.xcodeproj/**"
+      - ".github/workflows/mbox2-control-app-build.yml"
   pull_request:
     paths:
       - "Mbox2Control/**"
