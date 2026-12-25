@@ -941,7 +941,47 @@ final class Mbox2Device {
                     } else {
                         directionText = "unknown direction \(direction)"
                     }
-                    report.append("    stream object \(streamID): \(directionText)")
+                    var activeAddress = AudioObjectPropertyAddress(
+                        mSelector: kAudioStreamPropertyIsActive,
+                        mScope: kAudioObjectPropertyScopeGlobal,
+                        mElement: kAudioObjectPropertyElementMain
+                    )
+                    var isActive: UInt32 = 0
+                    var activeBytes = UInt32(MemoryLayout<UInt32>.size)
+                    let activeStatus = AudioObjectGetPropertyData(
+                        streamID, &activeAddress, 0, nil, &activeBytes, &isActive
+                    )
+                    let activeText = activeStatus == noErr
+                        ? (isActive == 0 ? "inactive" : "active")
+                        : "active state unavailable (OSStatus \\(activeStatus))"
+
+                    func streamFormat(_ selector: AudioObjectPropertySelector) -> String {
+                        var address = AudioObjectPropertyAddress(
+                            mSelector: selector,
+                            mScope: kAudioObjectPropertyScopeGlobal,
+                            mElement: kAudioObjectPropertyElementMain
+                        )
+                        var format = AudioStreamBasicDescription()
+                        var bytes = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+                        let status = AudioObjectGetPropertyData(
+                            streamID, &address, 0, nil, &bytes, &format
+                        )
+                        guard status == noErr else {
+                            return "unavailable (OSStatus \\(status))"
+                        }
+                        return String(
+                            format: "%.0f Hz, format 0x%08X, %u-bit, %u ch, %u bytes/frame",
+                            format.mSampleRate,
+                            format.mFormatID,
+                            format.mBitsPerChannel,
+                            format.mChannelsPerFrame,
+                            format.mBytesPerFrame
+                        )
+                    }
+
+                    report.append("    stream object \\(streamID): \\(directionText), \\(activeText)")
+                    report.append("      virtual format: " + streamFormat(kAudioStreamPropertyVirtualFormat))
+                    report.append("      physical format: " + streamFormat(kAudioStreamPropertyPhysicalFormat))
                 }
             }
         }
