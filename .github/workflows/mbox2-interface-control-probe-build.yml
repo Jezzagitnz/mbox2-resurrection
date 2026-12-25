@@ -17,6 +17,7 @@ on:
   push:
     branches:
       - design/mbox2-integrated-replacement
+      - engine/shared-audio-transport-foundation-2026-12-23
     paths:
       - "Mbox2Control/Mbox2USBPluginBridge.m"
       - "Mbox2Control/Mbox2Control-Bridging-Header.h"
