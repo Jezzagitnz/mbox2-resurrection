@@ -56,10 +56,10 @@ Do not interpret device detection or Audio MIDI Setup visibility as working audi
 This is an ad-hoc signed development build. It is not notarised or intended for
 production deployment. Keep the original app and system configuration backed up.
 EOF
-          hdiutil create \\
-            -volname "mBox 2 Control Development Build" \\
-            -srcfolder "$RUNNER_TEMP/mbox2-dmg-root" \\
-            -ov -format UDZO \\
+          hdiutil create \
+            -volname "mBox 2 Control Development Build" \
+            -srcfolder "$RUNNER_TEMP/mbox2-dmg-root" \
+            -ov -format UDZO \
             "dist/mBox2-Control-0.1-build-$GITHUB_RUN_NUMBER.dmg"
       - uses: actions/upload-artifact@v4
         with:
