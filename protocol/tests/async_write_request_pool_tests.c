@@ -154,5 +154,91 @@ int main(void) {
         &limitedPool, limitedSlots, second, secondId) ==
         MBOX2_ASYNC_WRITE_POOL_OK);
 
+
+    // Advancing a stream generation must not reuse buffers still owned by
+    // outstanding USB requests. Their late completions retire them as stale.
+    Mbox2AsyncWriteRequestPool generationPool;
+    Mbox2AsyncWriteRequestSlot generationSlots[3];
+    assert(Mbox2AsyncWriteRequestPoolInit(
+        &generationPool, generationSlots, 3, 20));
+    uint16_t oldIndex = 0, pendingIndex = 0;
+    uint64_t oldRequest = 0, pendingRequest = 0;
+    assert(Mbox2AsyncWriteRequestPoolAcquire(
+        &generationPool, generationSlots, &oldIndex, &oldRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolPublish(
+        &generationPool, generationSlots, oldIndex, oldRequest, &batch) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolMarkSubmitted(
+        &generationPool, generationSlots, oldIndex, oldRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolAcquire(
+        &generationPool, generationSlots, &pendingIndex, &pendingRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(generationSlots[oldIndex].state ==
+           MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED);
+    assert(Mbox2AsyncWriteRequestPoolAdvanceGeneration(
+        &generationPool, generationSlots, 20) ==
+        MBOX2_ASYNC_WRITE_POOL_INVALID);
+    assert(Mbox2AsyncWriteRequestPoolAdvanceGeneration(
+        &generationPool, generationSlots, 21) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(generationPool.generation == 21);
+    assert(generationPool.inFlight == 1);
+    assert(generationSlots[oldIndex].state ==
+           MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED);
+    assert(generationSlots[pendingIndex].state ==
+           MBOX2_ASYNC_WRITE_REQUEST_FREE);
+
+    uint16_t newIndex = 0;
+    uint64_t newRequest = 0;
+    assert(Mbox2AsyncWriteRequestPoolAcquire(
+        &generationPool, generationSlots, &newIndex, &newRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(newIndex == pendingIndex);
+    assert(newRequest > oldRequest);
+    assert(Mbox2AsyncWriteRequestPoolPublish(
+        &generationPool, generationSlots, newIndex, newRequest, &batch) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolMarkSubmitted(
+        &generationPool, generationSlots, newIndex, newRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(generationPool.inFlight == 2);
+
+    // The old callback releases only its own old-generation slot.
+    assert(Mbox2AsyncWriteRequestPoolComplete(
+        &generationPool, generationSlots, oldIndex, oldRequest,
+        20, 0, fullBytes) == MBOX2_ASYNC_WRITE_POOL_STALE);
+    assert(generationPool.inFlight == 1);
+    assert(generationSlots[oldIndex].state == MBOX2_ASYNC_WRITE_REQUEST_FREE);
+    assert(generationSlots[newIndex].state ==
+           MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED);
+
+    // A duplicate old callback cannot affect a subsequently reused slot.
+    uint16_t reusedIndex = 0;
+    uint64_t reusedRequest = 0;
+    assert(Mbox2AsyncWriteRequestPoolAcquire(
+        &generationPool, generationSlots, &reusedIndex, &reusedRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(reusedIndex == oldIndex && reusedRequest > newRequest);
+    assert(Mbox2AsyncWriteRequestPoolComplete(
+        &generationPool, generationSlots, oldIndex, oldRequest,
+        20, 0, fullBytes) == MBOX2_ASYNC_WRITE_POOL_STALE);
+    assert(generationSlots[oldIndex].requestId == reusedRequest);
+    assert(generationSlots[oldIndex].state ==
+           MBOX2_ASYNC_WRITE_REQUEST_COMPOSING);
+    assert(generationPool.inFlight == 1);
+
+    assert(Mbox2AsyncWriteRequestPoolComplete(
+        &generationPool, generationSlots, newIndex, newRequest,
+        21, 0, fullBytes) == MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(generationPool.inFlight == 0);
+    assert(Mbox2AsyncWriteRequestPoolRelease(
+        &generationPool, generationSlots, newIndex, newRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+    assert(Mbox2AsyncWriteRequestPoolCancel(
+        &generationPool, generationSlots, reusedIndex, reusedRequest) ==
+        MBOX2_ASYNC_WRITE_POOL_OK);
+
     return 0;
 }
