@@ -95,9 +95,25 @@ nonisolated struct Mbox2USBControllerClockSample: Sendable {
             return nil
         }
 
-        let offsetNanoseconds = microframeOffsetWithinFrame * 125_000
-        let offsetTicks = offsetNanoseconds * UInt64(timebase.denom) /
-            UInt64(timebase.numer)
+        let (offsetNanoseconds, nanosecondOverflow) =
+            microframeOffsetWithinFrame.multipliedReportingOverflow(
+                by: 125_000
+            )
+        guard !nanosecondOverflow else {
+            return nil
+        }
+
+        // Convert nanoseconds to Mach absolute-time ticks without allowing
+        // an intermediate UInt64 multiplication to wrap. A failed conversion
+        // invalidates this clock sample; it must never produce a false anchor.
+        let (scaledOffset, tickOverflow) =
+            offsetNanoseconds.multipliedReportingOverflow(
+                by: UInt64(timebase.denom)
+            )
+        guard !tickOverflow else {
+            return nil
+        }
+        let offsetTicks = scaledOffset / UInt64(timebase.numer)
         guard hostTime >= offsetTicks else {
             return nil
         }
