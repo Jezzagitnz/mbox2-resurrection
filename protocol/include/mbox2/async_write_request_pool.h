@@ -118,11 +118,11 @@ Mbox2AsyncWriteRequestPoolAdvanceGeneration(
 
     uint16_t submitted = 0;
     for (uint16_t i = 0; i < pool->capacity; ++i) {
-        const Mbox2AsyncWriteRequestState state = slots[i].state;
-        if (state == MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED) {
+        const int state = (int)slots[i].state;
+        if (state == (int)MBOX2_ASYNC_WRITE_REQUEST_SUBMITTED) {
             ++submitted;
-        } else if (state < MBOX2_ASYNC_WRITE_REQUEST_FREE ||
-                   state > MBOX2_ASYNC_WRITE_REQUEST_FAILED) {
+        } else if (state < (int)MBOX2_ASYNC_WRITE_REQUEST_FREE ||
+                   state > (int)MBOX2_ASYNC_WRITE_REQUEST_FAILED) {
             return MBOX2_ASYNC_WRITE_POOL_INVALID;
         }
     }
