@@ -120,7 +120,7 @@ static void PrintStreamConfiguration(AudioObjectID device,
     const size_t bufferSize = sizeof(AudioBuffer);
     if (size < headerSize ||
         list->mNumberBuffers > (size - headerSize) / bufferSize) {
-        std::printf("  %s stream configuration: <invalid buffer-list size %u>\\n",
+        std::printf("  %s stream configuration: <invalid buffer-list size %u>\n",
                     ScopeName(scope), size);
         return;
     }
@@ -351,7 +351,13 @@ int main() {
 
         if (!IsMboxName(name)) continue;
 
-        std::printf("\nMBOX-LIKE DEVICE: %s (AudioDeviceID %u)\n", name, devices[i]);
+        const bool isDIY = std::strstr(name, "DIY") != nullptr;
+        const bool isDigidesign = std::strstr(name, "Digidesign") != nullptr;
+        const char *deviceKind = isDIY ? "MBOXDIY VIRTUAL CONTROL DEVICE"
+                                      : isDigidesign ? "PHYSICAL DIGIDESIGN DEVICE"
+                                                     : "MBOX-LIKE DEVICE";
+        std::printf("\n%s: %s (AudioDeviceID %u)\n",
+                    deviceKind, name, devices[i]);
         PrintStringProperty(devices[i], kAudioDevicePropertyDeviceUID, "UID");
 
         UInt32 transport = 0;
