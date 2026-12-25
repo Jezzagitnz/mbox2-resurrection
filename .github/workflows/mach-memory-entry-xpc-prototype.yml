@@ -1,5 +1,9 @@
 name: Mach memory-entry XPC prototype
 
+concurrency:
+  group: mach-memory-entry-xpc-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     paths:
