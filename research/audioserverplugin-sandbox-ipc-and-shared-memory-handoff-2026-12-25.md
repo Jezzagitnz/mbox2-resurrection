@@ -59,6 +59,20 @@ References:
 
 The ring data structures, offsets and sample formats do not need to change merely because the OS-level mapping mechanism changes. The transport ABI remains independent of POSIX shm, Mach VM and XPC.
 
+## Critical bootstrap namespace risk
+
+The Mach memory-entry/XPC mechanism does not solve service discovery by itself. A third-party AudioServerPlugIn developer reported that the plug-in host `coreaudiod` used the global bootstrap namespace while their LaunchAgent registered its Mach service in the per-user namespace. The plug-in could not resolve the service even after adding the QA1811 plist key. The reported workaround was to register the service as a system LaunchDaemon.
+
+Sources:
+- Apple QA1811 documents the plug-in's `AudioServerPlugIn_MachServices` allowlist, but does not state that this makes a per-user service visible across bootstrap namespaces: https://developer.apple.com/library/archive/qa/qa1811/_index.html
+- Third-party report and accepted answer describing the global-vs-user bootstrap namespace issue: https://stackoverflow.com/questions/33138275/core-audio-user-space-plug-in-driver-sandbox-preventing-data-interaction-from
+- Apple's launchctl manual distinguishes system-wide LaunchDaemons from per-user LaunchAgents and documents bootstrap namespaces: https://github.com/apple-oss-distributions/launchd/blob/main/man/launchctl.1
+- Apple's Service Management overview describes LaunchAgents as user-context processes and LaunchDaemons as system-wide root-managed processes: https://developer.apple.com/documentation/servicemanagement
+
+This is a deployment gate, not a small implementation detail. The current same-user harness runs both processes in the GUI user's namespace and therefore does **not** test the namespace relationship between the real AudioServerPlugIn host and the engine. The next sandbox-stage test must establish which process actually hosts the plug-in on the supported macOS release, what bootstrap namespace it uses, and whether the declared allowlist permits the chosen service endpoint.
+
+A system LaunchDaemon would require privileged installation, even if configured to drop privileges to a normal user. That conflicts with the explicit no-privileged-helper constraint. Do not adopt it as a workaround. If the modern host still requires a global service, the per-user XPC design is not viable under the current project rules; pause it and investigate a non-privileged communication path or return to native Apple USB/CoreAudio transport if the interface-6 readiness experiment exposes streams.
+
 ## Why this is preferable to simply opening named POSIX shared memory
 
 - The plug-in uses the Mach service channel that Apple explicitly documents for cross-process communication.
