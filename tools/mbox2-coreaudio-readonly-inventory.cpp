@@ -325,6 +325,10 @@ int main() {
         return 1;
     }
 
+    if (size % sizeof(AudioDeviceID) != 0) {
+        std::fprintf(stderr, "Unexpected Core Audio device-list size: %u bytes.\\n", size);
+        return 1;
+    }
     std::vector<AudioDeviceID> devices(size / sizeof(AudioDeviceID));
     AudioObjectPropertyAddress address{kAudioHardwarePropertyDevices,
                                         kAudioObjectPropertyScopeGlobal,
