@@ -243,3 +243,7 @@ A separate source audit corrected the Linux boot-poll parameter order: Linux cal
 - Research note: [Apple USB audio guidance and no-Dext architecture boundary](../research/apple-usb-audio-guidance-no-dext-boundary-2026-12-25.md).
 - The Swift Core Audio diagnostic was corrected for the `AudioObjectID` system-object type mismatch (commit `4cad549`). The macOS CI rerun is queued; no passing result yet.
 - No hardware access or USB operation occurred.
+
+
+- Extended the app's temporary Debug Core Audio inventory to include physical-device UID, model UID, transport type, nominal sample rate, alive state and running state, alongside stream IDs, directions and channel configuration. This helps correlate the AudioDeviceID with Apple's USB audio service identity on OS versions where the documented UID form is available. The standalone C++ inventory already reports these identity/state fields.
+- Corrected three status-string interpolation escapes in that Swift diagnostic immediately after source review. The latest type-check still needs a clean CI run; the prior run was cancelled by subsequent pushes before validation completed.
