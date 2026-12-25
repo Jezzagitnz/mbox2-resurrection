@@ -46,7 +46,9 @@ static bool GetCFString(AudioObjectID object,
 }
 
 static const char *ScopeName(AudioObjectPropertyScope scope) {
-    return scope == kAudioObjectPropertyScopeInput ? "input" : "output";
+    if (scope == kAudioObjectPropertyScopeInput) return "input";
+    if (scope == kAudioObjectPropertyScopeOutput) return "output";
+    return "global";
 }
 
 static void PrintStringProperty(AudioObjectID object,
@@ -75,6 +77,10 @@ static void PrintAvailableSampleRates(AudioObjectID device) {
         return;
     }
 
+    if (size % sizeof(AudioValueRange) != 0) {
+        std::printf("  available nominal sample rates: <unexpected property size %u>\\n", size);
+        return;
+    }
     std::vector<AudioValueRange> ranges(size / sizeof(AudioValueRange));
     AudioObjectPropertyAddress address{kAudioDevicePropertyAvailableNominalSampleRates,
                                         kAudioObjectPropertyScopeGlobal,
@@ -186,6 +192,10 @@ static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
         return;
     }
 
+    if (size % sizeof(AudioStreamID) != 0) {
+        std::printf("  %s streams: <unexpected property size %u>\\n", ScopeName(scope), size);
+        return;
+    }
     std::vector<AudioStreamID> streams(size / sizeof(AudioStreamID));
     AudioObjectPropertyAddress address{kAudioDevicePropertyStreams,
                                         scope, kAudioObjectPropertyElementMain};
@@ -203,6 +213,7 @@ static void PrintStreams(AudioObjectID device, AudioObjectPropertyScope scope) {
                                            kAudioObjectPropertyScopeGlobal, active);
         std::printf("    stream %zu (object %u), active: %s\n", i,
                     streams[i], hasActive ? (active ? "yes" : "no") : "unknown");
+        PrintStreamIdentity(streams[i]);
         PrintASBD(streams[i], kAudioStreamPropertyPhysicalFormat, "current physical");
         PrintASBD(streams[i], kAudioStreamPropertyVirtualFormat, "current virtual");
         PrintAvailableFormats(streams[i], kAudioStreamPropertyAvailablePhysicalFormats,
