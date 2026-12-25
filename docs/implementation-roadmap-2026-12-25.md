@@ -11,7 +11,7 @@ This roadmap turns the current traffic-light status into evidence-based transiti
 | USB topology and endpoint mapping | Green | Default Internal profile and the roles of interfaces 2, 4 and 5 / endpoints 0x03, 0x85 and 0x86 are represented in the current profile and regression tests. |
 | 24-bit PCM conversion | Green | Packed S24_3BE and float32 conversion helpers and tests exist. |
 | Shared-memory transport foundations | Green | ABI validation, cross-process mapping test, bounded clock snapshot, HAL callback bridge and ring adapters are present in the protocol branch; the truncated-header guard and regression assertion are included. |
-| USB ownership workaround | Orange | Two bounded, non-seizing routes are implemented as diagnostics, but neither has yet proved reliable access to interfaces 2, 4 and 5 on the target Mac. |
+| USB ownership workaround | Orange | The companion app now has a one-shot interface-6 endpoint-zero readiness experiment using an already-open IOUSBLib interface handle. Earlier parent-device polling ended in kIOReturnNoDevice/session change; the interface-6 route is not yet tested and native CoreAudio streams remain unproven. |
 | Live asynchronous USB transport | Orange | IOUSBHost request/session and scheduling foundations exist; the completion worker is not yet wired to the packed rings and live endpoints have not been exercised. |
 | AudioServerPlugIn implementation | Red | The callback bridge is not a plug-in. The actual CFPlugIn factory, driver vtable, object/property publication and lifecycle are not implemented. |
 | HAL / engine integration | Red | The shared-memory design is documented and tested in-process/cross-process, but the production engine-to-plug-in attach/start/stop path is not implemented. |
@@ -144,13 +144,13 @@ The main app remains a user-facing control surface: Overview, Audio and Preferen
 
 - Keep target capabilities distinct from measured active state.
 - Present the two ownership routes separately with explicit confirmation and stop/restore instructions.
-- Keep advanced probes and raw logs out of the normal Audio experience.
-- Once the driver reaches beta, move temporary engineering-only probes behind a build flag or remove them; retain only diagnostics that are useful for support.
+- Keep advanced probes and raw logs inside the collapsed temporary Debug disclosure, separate from the normal Hardware and Audio experience.
+- Remove the temporary Debug disclosure and its engineering-only probes before version 1.x; retain only diagnostics that are useful for support.
 - Add a single health/status view backed by real engine/HAL state rather than inferred UI state.
 
 ## 7. Dependency order
 
-1. Run the read-only baseline and, with separate explicit approval, test the single interface-6 readiness request described in the pass-8 note. This may allow Apple to retain its streaming-interface ownership while publishing native streams.
+1. Run the read-only baseline and, with separate explicit approval, test the single interface-6 readiness request described in pass 9. The app sends it through IOUSBInterfaceInterface500::ControlRequestTO(pipeRef=0) on the already-open interface-6 handle, then closes/releases that handle. The earlier Build 2/3 parent-device request/poll results are not the same API path; do not repeat the polling sequence.
 2. If native Apple streams still do not appear, complete the bounded cooperative-open experiment, then the separately confirmed no-match handoff. This remains the principal project-owned USB architecture gate.
 3. If project ownership succeeds, validate retained interface sessions and endpoint pipes.
 4. Wire the live USB completion worker to the already-tested packed rings.
@@ -165,6 +165,7 @@ The HAL shell and transport worker can progress in parallel, but neither can be 
 ## Evidence references
 
 - `research/ownership-investigation-pass-8-interface6-readiness-and-native-audio-fork-2026-12-25.md`
+- `research/ownership-investigation-pass-9-interface6-iousblib-control-request-2026-12-25.md`
 - `research/ordinary-open-cooperative-handoff-2026-12-23.md`
 - `research/post-handoff-interface-enumeration-and-ordinary-open-probe-2026-12-23.md`
 - `docs/january-8-macbook-test-plan.md`
