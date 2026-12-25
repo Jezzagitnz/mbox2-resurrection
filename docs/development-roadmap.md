@@ -233,3 +233,13 @@ A separate source audit corrected the Linux boot-poll parameter order: Linux cal
 - **New research note:** [Physical Mbox 2 zero-channel diagnostic interpretation](../research/physical-mbox-zero-channel-diagnostic-interpretation-2026-12-25.md) records the layers, evidence limits and revised read-only investigation order.
 - **Next:** run the app's physical-device Core Audio inventory when the MacBook is available. If no stream IDs exist, focus on AudioControl/AudioStreaming descriptor acceptance and startup state. If IDs exist, inspect direction, stream properties, formats and channel configuration. Do not change alternate settings or compete with Apple's service as a diagnostic shortcut.
 - **No hardware access or USB operation occurred in this pass.**
+
+
+### 25 December 2026 — Apple TN3190 and no-Dext boundary
+
+- Reviewed Apple's current TN3190 USB audio guidance. On macOS Tahoe 26 and later, legacy IOAudioFamily registry services (`AppleUSBAudioEngine`, `AppleUSBAudioDevice`, `AppleUSBAudioStream`) are no longer published; use Core Audio properties directly for physical device and stream diagnosis.
+- Apple also states that an `AudioServerPlugIn` without a DriverKit extension needs a codeless dext to inhibit Apple's built-in USB audio class driver. This is incompatible with our current no-DriverKit/no-Dext constraint for a replacement-driver architecture.
+- This strengthens the priority of recovering the already-enumerated physical Mbox Core Audio device. Keep the independent HAL/USB transport as a constrained fallback/prototype, not a production path assumed to coexist with Apple's USB audio service.
+- Research note: [Apple USB audio guidance and no-Dext architecture boundary](../research/apple-usb-audio-guidance-no-dext-boundary-2026-12-25.md).
+- The Swift Core Audio diagnostic was corrected for the `AudioObjectID` system-object type mismatch (commit `4cad549`). The macOS CI rerun is queued; no passing result yet.
+- No hardware access or USB operation occurred.
