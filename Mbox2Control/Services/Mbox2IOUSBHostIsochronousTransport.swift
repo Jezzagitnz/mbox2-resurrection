@@ -213,6 +213,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
     private let completionQueue: DispatchQueue
     private let lock = NSLock()
     private var nextRequestID: UInt64 = 1
+    private var acceptsRequests = true
     private var pending: [UInt64: PendingRequest] = [:]
 
     init(
@@ -267,6 +268,17 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
             currentFrame: currentFrame,
             alignToFourFrameBoundary: alignToFourFrameBoundary
         )
+    }
+
+    /// Stops accepting new requests. Requests already accepted remain retained
+    /// until IOUSBHost invokes their completion handlers. This method does not
+    /// abort transfers, destroy the pipe, or claim that a device-removal path
+    /// has drained; the owner must keep the interface session alive until its
+    /// own teardown policy has accounted for every accepted request.
+    func stopAcceptingRequests() {
+        lock.lock()
+        acceptsRequests = false
+        lock.unlock()
     }
 
     /// Enqueues an isochronous transfer on the supplied pipe.
@@ -334,6 +346,12 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
 
         let requestID: UInt64
         lock.lock()
+        guard acceptsRequests else {
+            lock.unlock()
+            transactions.deinitialize(count: transactionByteCounts.count)
+            transactions.deallocate()
+            throw TransportError.transportStopped
+        }
         guard nextRequestID != UInt64.max else {
             lock.unlock()
             transactions.deinitialize(count: transactionByteCounts.count)
@@ -432,6 +450,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         case payloadLengthMismatch
         case bufferAllocationFailed
         case requestIDExhausted
+        case transportStopped
 
         var errorDescription: String? {
             switch self {
@@ -449,6 +468,8 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
                 return "Could not allocate the isochronous receive buffer."
             case .requestIDExhausted:
                 return "The isochronous request identifier space is exhausted."
+            case .transportStopped:
+                return "The isochronous transport has stopped accepting new requests."
             }
         }
     }
