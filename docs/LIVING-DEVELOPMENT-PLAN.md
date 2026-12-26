@@ -393,3 +393,13 @@ The push should trigger a fresh PR workflow run for the corrected head. Recheck 
 No hardware was accessed in this recheck. The next app packaging step is to establish a single reconciled source head and verify its own build artifact before describing it as the latest complete companion app.
 
 The standalone Swift audio buffer-pool, stream-lifecycle and topology tests and the C HAL audio bridge test were compiled and passed locally on arm64 from PR #58 head `9ccd7d9`. These are offline model/bridge checks and do not validate a loaded production AudioServerPlugIn.
+
+
+### Companion app artifact and static probe audit — 26 December 2026, evening (NZ)
+
+- Corrected-head companion app workflow `51904183443` completed successfully. Build, strict signature/bundle verification and artifact upload all passed. Artifact `mbox2-control-local-app-macos`, ID `17895315825`, SHA-256 `e1618961f40fdee30cfb63ce3de536368290ecb36c446969a8719f172418540a`, expires 9 January 2027. Download via Actions run: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51904183443. This is the companion app only, not a driver.
+- Corrected-head protocol core workflow `51904183440` remains fully green (Build + Run tests success).
+- Re-polled CoreAudio-host/ACL workflow `51904183421`: still pending and jobs endpoint returns no jobs. This is a queue/no-assignment state, not a test result. Keep PR #58 unchanged until the runner starts to avoid replacing the pending concurrency slot.
+- Static source audit confirms the test AudioServerPlugIn Info.plist factory/type UUIDs and internal bundle ID now agree with the compiled sample. The disposable host probe still uses a mode-0666 test record, checks a generation-bound marker, and records actual host PID/effective UID. It is not a production security design and does not test the full ABI-v2 layout or observable detach.
+- Next work: obtain actual host/ACL runner execution; if queued for an extended period, inspect workflow-level concurrency/runner queue and consider separating the host/ACL tests into an independent workflow without adding another competing roadmap. Once executed, inspect logs before drawing conclusions. If host attach passes, extend harness to full ABI-v2 validator and an observable detach/unmap marker; if it fails, establish whether plugin loading succeeded before diagnosing sandbox permissions.
+- No Mbox hardware was accessed.
