@@ -133,7 +133,7 @@ int main(void) {
 
     Mbox2TransportRegion *region = (Mbox2TransportRegion *)mapping;
     if (initialize_region(region) != 0) {
-        fprintf(stderr, "playback ring initialisation failed\n");
+        fprintf(stderr, "capture ring initialisation failed\n");
         munmap(mapping, REGION_BYTES);
         shm_unlink(name);
         return 5;
@@ -160,26 +160,25 @@ int main(void) {
         return 7;
     }
 
-    Mbox2CaptureFrame captured = {0};
-    Mbox2CaptureFrame *capture_slots =
-        (Mbox2CaptureFrame *)((uint8_t *)region + CAPTURE_OFFSET);
-    const Mbox2CaptureRingResult capture_read = Mbox2CaptureRingPop(
-        region, capture_slots, &captured, GENERATION);
-    const bool capture_visible =
+    Mbox2PlaybackSlot *playback_slots =
+        (Mbox2PlaybackSlot *)((uint8_t *)region + PLAYBACK_OFFSET);
+    Mbox2PlaybackFrame playback = {0};
+    const Mbox2PlaybackRingResult playback_read = Mbox2PlaybackRingRead(
+        region, playback_slots, PLAYBACK_SAMPLE_TIME, GENERATION, &playback);
+    const bool playback_visible =
         WIFEXITED(status) && WEXITSTATUS(status) == 0 &&
-        capture_read == MBOX2_CAPTURE_RING_OK &&
-        captured.samples[0] == 0.125f &&
-        captured.samples[1] == -0.25f &&
-        captured.samples[2] == 0.5f &&
-        captured.samples[3] == -0.75f;
+        playback_read == MBOX2_PLAYBACK_RING_OK &&
+        playback.sample_time == PLAYBACK_SAMPLE_TIME &&
+        playback.samples[0] == 0.25f &&
+        playback.samples[1] == -0.5f;
 
-    printf("posix_shm_reopen=%s\n",
+    printf("engine_created_region=yes\n");
+    printf("hal_plugin_reopen=%s\n",
            WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "yes" : "no");
-    printf("shared_playback_read=%s\n",
+    printf("hal_plugin_read_capture=%s\n",
            WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "yes" : "no");
-    printf("shared_capture_ring_visible=%s\n",
-           capture_visible ? "yes" : "no");
-    printf("result=%s\n", capture_visible ? "PASS" : "FAIL");
+    printf("engine_read_playback=%s\n", playback_visible ? "yes" : "no");
+    printf("result=%s\n", playback_visible ? "PASS" : "FAIL");
 
     munmap(mapping, REGION_BYTES);
     shm_unlink(name);
