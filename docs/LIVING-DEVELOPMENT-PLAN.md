@@ -354,3 +354,12 @@ PR #58 implementation update: a disposable actual-host smoke-test harness has be
 Static review found that the vendored NullAudio sample still declared its upstream bundle identifier `com.apple.audio.NullAudio`, while the test bundle's Info.plist correctly declares `org.mbox2.hostprobe.ci`. The mismatch could make the sample's bundle-resource lookup fail (including its device-icon property). Corrected the internal constant to match the test bundle in PR #58 commit `058c3154dfaa6b30fe2f90ade196c091c7103673`, and recorded the correction in the probe plan. This is a source-level correctness fix only; it does not establish that the host loads the plug-in or that POSIX shm access succeeds.
 
 The push should trigger a fresh PR workflow run for the corrected head. Recheck the run and wait for actual job assignment before interpreting any result. The prior host/ACL run remained pending with no job records at the last poll. No Mbox hardware was accessed.
+
+
+### Corrected-head workflow scheduling — 26 December 2026, evening (NZ)
+
+- The first workflow run after the bundle-identity correction (`51904168318`) was cancelled when a second commit landed on the same PR branch before its pending workflow had started. This is consistent with GitHub concurrency allowing only one pending run per group; `cancel-in-progress: false` does not preserve multiple pending runs. Avoid stacking rapid commits on PR #58 while its runner is queued.
+- The latest consolidated PR #58 head is the probe-plan documentation correction commit `9ccd7d905fd8c22ffbe0b370df9d6ba035efe062`. Its workflow run `51904183421` is pending; the jobs endpoint currently returns no job records, so the CoreAudio-host and ACL jobs have not started.
+- On the same head, protocol core run `51904183440` has built and passed its test step; the job is still finalising. Companion app build run `51904183443` is executing on `xcode-27-arm64` and has passed checkout, toolchain reporting and read-only CoreAudio/sandbox inspection; project target listing is in progress. No new app artifact should be claimed until upload completes.
+- Next: leave PR #58 implementation branch untouched until run `51904183421` gets its runner and completes; poll the host/ACL jobs and inspect logs before making further commits. The corrected NullAudio bundle identity is included in the PR head under test.
+- No Mbox hardware was accessed.
