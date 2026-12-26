@@ -403,3 +403,11 @@ The standalone Swift audio buffer-pool, stream-lifecycle and topology tests and 
 - Static source audit confirms the test AudioServerPlugIn Info.plist factory/type UUIDs and internal bundle ID now agree with the compiled sample. The disposable host probe still uses a mode-0666 test record, checks a generation-bound marker, and records actual host PID/effective UID. It is not a production security design and does not test the full ABI-v2 layout or observable detach.
 - Next work: obtain actual host/ACL runner execution; if queued for an extended period, inspect workflow-level concurrency/runner queue and consider separating the host/ACL tests into an independent workflow without adding another competing roadmap. Once executed, inspect logs before drawing conclusions. If host attach passes, extend harness to full ABI-v2 validator and an observable detach/unmap marker; if it fails, establish whether plugin loading succeeded before diagnosing sandbox permissions.
 - No Mbox hardware was accessed.
+
+
+### Queue root-cause clarification — 26 December 2026, evening (NZ)
+
+- The no-jobs state on newer run `51904183421` is explained by an older PR workflow, `51902937498`, which already has a completed `same-user-memory-entry-handoff` job (success) but still has both `coreaudio-host-posix-shm-attach` and `posix-shm-acl-cross-uid` jobs queued. Those queued jobs hold the workflow's concurrency group for this PR ref; subsequent runs `51903083410` and `51904183421` are pending behind it. This is not a test failure and not evidence the tests have run.
+- Keep the oldest run's queued host/ACL jobs alive; do not cancel it just to force newer runs. The same-user/XPC/ABI-v2 job already passed in run `51902937498`; the missing evidence is specifically actual CoreAudio-host attachment and mode-0600 ACL access.
+- Companion app run `51904183443` has now completed successfully and uploaded artifact ID `17895315825` (SHA-256 `e1618961f40fdee30cfb63ce3de536368290ecb36c446969a8719f172418540a`).
+- Next: poll jobs `160470405246` (CoreAudio host) and `160470405326` (ACL) on run `51902937498`; when either starts, capture full logs and record exact outcome. Once the older workflow completes, the latest corrected-head run can proceed if needed.
