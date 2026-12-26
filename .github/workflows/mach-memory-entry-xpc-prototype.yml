@@ -21,7 +21,6 @@ on:
     branches:
       - engine/shared-audio-transport-foundation-2026-12-23
       - integration/consolidated-driver-2026-12-25
-      - integration/pcm24-reconciled-2026-12-26
     paths:
       - "tools/mach-memory-entry-xpc-*.c"
       - "tools/test-mach-memory-entry-xpc.sh"
