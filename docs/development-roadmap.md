@@ -285,4 +285,6 @@ A separate source audit corrected the Linux boot-poll parameter order: Linux cal
 
 The PCM conversion test now round-trips all 16,777,216 signed 24-bit sample values through float32 and packed S24_3BE. The test passed locally with C11, optimization enabled, and assertions enabled. This validates the conversion's full integer domain, including its low bits. It does not establish that the physical interface supplies valid 24-bit audio.
 
-Hardware remains disconnected for this check. Live capture, playback, clock stability and Core Audio publication still require separate validation.
+No hardware was accessed for this check. Live capture, playback, clock stability and Core Audio publication still require separate validation.
+
+The fractional PCM cadence test also passed locally at 44.1 kHz over 8,000 hypothetical 125 µs intervals, checking the cumulative sample count at every interval. This arithmetic test makes no claim about the device's endpoint configuration.
