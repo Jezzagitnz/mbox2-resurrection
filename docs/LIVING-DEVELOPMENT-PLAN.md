@@ -464,3 +464,11 @@ No PR was merged. PR #59 remains the sole shared work queue.
 - The app artifact is now confirmed and can be treated as current for PR #58 commit `509b9de`. Do not confuse it with the earlier artifact from `9ccd7d9`.
 - Queue interpretation: the older run's two xcode-27-arm64 jobs are waiting for runner assignment; the successful macos-15 job does not satisfy either check. Keep both outstanding until their own logs show completion. Avoid changing paths in the host-probe workflow while these jobs are queued, since that can supersede/cancel the pending run.
 - No Mbox hardware was accessed. No PR was merged. PR #59 remains the sole shared Work/Codex queue.
+
+### MacBook companion app installation and checks — 26 December 2026
+
+- Installed companion build #255 from [run 51907923562](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51907923562), artifact `mbox2-control-local-app-macos` ID `17896671351`, source `509b9de29c72d06ec20794ff36341d2a064ae6f7`. The previous app was preserved locally for rollback. The installed arm64 app launched and its process was observed running.
+- Compiled and ran the standalone audio tests from that source head on Apple Silicon. All 13 passed, covering Swift buffer pool, lifecycle and topology, PCM conversion, signal fidelity, level meter, cadence, buffer timing, capture/playback ring unit and stress tests, and the HAL audio bridge. Synthetic fidelity measured 142.07 dB SNR.
+- Read-only host inventory found the connected Mbox 2 in USB and Core Audio at 48 kHz with **0 input and 0 output channels**. No device settings were changed and no audio was streamed.
+- System-ownership, USB state-changing and system-access tests were not run. The basic app launch does not establish driver installation or working audio.
+- Next: retain the read-only findings and keep live audio acceptance open. PR #59 remains the shared plan.
