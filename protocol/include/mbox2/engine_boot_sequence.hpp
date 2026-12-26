@@ -57,23 +57,153 @@ constexpr InterfaceOpenDecision decideInterfaceOpen(InterfaceOpenResult result) 
     return InterfaceOpenDecision::stopOtherError;
 }
 
+enum class IsochronousSynchronizationType : std::uint8_t {
+    none = 0,
+    asynchronous = 1,
+    adaptive = 2,
+    synchronous = 3,
+};
+
+enum class IsochronousUsageType : std::uint8_t {
+    data = 0,
+    feedback = 1,
+    implicitFeedbackData = 2,
+    reserved = 3,
+};
+
 struct IsochronousEndpoint {
     std::uint8_t interfaceNumber;
     std::uint8_t alternateSetting;
     std::uint8_t address;
     UsbDirection direction;
     std::uint16_t maxPacketBytes;
+    IsochronousSynchronizationType synchronizationType;
+    IsochronousUsageType usageType;
+    std::uint8_t interval;
+    std::uint8_t refresh;
+    std::uint8_t synchronizationAddress;
+    // This is the endpoint's role in the original driver's topology. For
+    // 0x83 it is established by endpoint 0x03's bSynchAddress link; its own
+    // raw bmAttributes usage bits are still recorded as data (zero).
     bool feedback;
 };
 
-// Parsed from the previously captured 646-byte configuration descriptor.
-// These are the active standard-Mbox-2 default alt-3 endpoints. The 0x83
-// endpoint is the playback feedback endpoint, not an audio data channel.
+// The original kAltInfo record's InterfaceType selects the concrete class.
+// CreateAudioInterface passes EndianType into InitStruct; the original
+// conversion helpers select BE for zero and LE for one.
+enum class SampleEndianType : std::uint8_t {
+    bigEndian = 0,
+    littleEndian = 1,
+};
+
+enum class TransferImplementation : std::uint8_t {
+    adaptiveRead = 3,
+    adaptiveWrite = 4,
+    asyncRead = 5,
+    asyncWrite = 6,
+};
+
+struct DefaultAlt3Interface {
+    std::uint8_t interfaceNumber;
+    std::uint8_t alternateSetting;
+    TransferImplementation implementation;
+    SampleEndianType endianType;
+};
+
+// Decoded original kAltInfo facts for the enabled standard Internal-clock
+// profile: interface 2 is AsyncWrite; interfaces 4 and 5 are AdaptiveRead.
+inline constexpr std::array<DefaultAlt3Interface, 3> kDefaultAlt3Interfaces{{
+    {2, 3, TransferImplementation::asyncWrite, SampleEndianType::bigEndian},
+    {4, 3, TransferImplementation::adaptiveRead, SampleEndianType::bigEndian},
+    {5, 3, TransferImplementation::adaptiveRead, SampleEndianType::bigEndian},
+}};
+
+enum class CapturePairSource : std::uint8_t {
+    analog,
+    spdif,
+};
+
+struct DefaultAlt3CapturePair {
+    std::uint8_t interfaceNumber;
+    std::uint8_t firstCoreAudioChannel; // One-based channel number.
+    std::uint8_t channelCount;
+    CapturePairSource source;
+};
+
+/* The original engine appends interface 4 before interface 5. The Mbox 2
+ * Getting Started Guide labels the first stereo input path Analog 1–2 and
+ * the second S/PDIF L–R 3–4. Together these establish the default channel map.
+ */
+inline constexpr std::array<DefaultAlt3CapturePair, 2> kDefaultAlt3CapturePairs{{
+    {4, 1, 2, CapturePairSource::analog},
+    {5, 3, 2, CapturePairSource::spdif},
+}};
+
+// The PCM format descriptor advertises Type I, two channels per endpoint,
+// three-byte subframes, 24-bit resolution and a continuous 8–48 kHz range.
+// This is descriptor capability metadata, not proof every rate is operational.
+struct AdvertisedPcmFormat {
+    std::uint8_t channelsPerEndpoint;
+    std::uint8_t subframeBytes;
+    std::uint8_t bitResolution;
+    std::uint32_t minimumSampleRate;
+    std::uint32_t maximumSampleRate;
+};
+
+inline constexpr AdvertisedPcmFormat kDefaultAlt3AdvertisedPcmFormat{
+    2, 3, 24, 8'000, 48'000
+};
+
+inline constexpr std::uint16_t kDefaultAlt3BytesPerSampleFrame =
+    kDefaultAlt3AdvertisedPcmFormat.channelsPerEndpoint *
+    kDefaultAlt3AdvertisedPcmFormat.subframeBytes;
+
+inline constexpr std::uint8_t kAdaptiveReadFramesPerFrameList = 2;
+
+struct AdaptiveCaptureTransferProfile {
+    std::uint8_t framesPerFrameList;
+    std::uint16_t endpointMaximumPacketBytes;
+    std::uint16_t bytesPerSampleFrame;
+};
+
+inline constexpr AdaptiveCaptureTransferProfile kDefaultAlt3CaptureTransfer{
+    kAdaptiveReadFramesPerFrameList, 296, kDefaultAlt3BytesPerSampleFrame
+};
+
+// Mirrors the original AdaptiveRead buffer sizing: one USB frame carries
+// floor(rate/1000) sample frames; a fractional rate needs room for one extra.
+constexpr std::uint16_t Mbox2CaptureBytesPerUsbFrame(
+    std::uint32_t sampleRate,
+    std::uint16_t bytesPerSampleFrame) {
+    return static_cast<std::uint16_t>(
+        (sampleRate / 1'000) * bytesPerSampleFrame);
+}
+
+constexpr std::uint16_t Mbox2CaptureMaximumBytesPerUsbFrame(
+    std::uint32_t sampleRate,
+    std::uint16_t bytesPerSampleFrame) {
+    const auto nominal =
+        Mbox2CaptureBytesPerUsbFrame(sampleRate, bytesPerSampleFrame);
+    return static_cast<std::uint16_t>(
+        nominal + ((sampleRate % 1'000) ? bytesPerSampleFrame : 0));
+}
+
+// Parsed from the captured 646-byte configuration descriptor. The playback
+// data endpoint links to 0x83 via bSynchAddress. The descriptor's own usage
+// bits for 0x83 are retained literally rather than rewritten as "feedback".
 inline constexpr std::array<IsochronousEndpoint, 4> kDefaultAlt3Endpoints{{
-    {2, 3, 0x03, UsbDirection::out, 296, false},
-    {2, 3, 0x83, UsbDirection::in, 3, true},
-    {4, 3, 0x85, UsbDirection::in, 296, false},
-    {5, 3, 0x86, UsbDirection::in, 296, false},
+    {2, 3, 0x03, UsbDirection::out, 296,
+     IsochronousSynchronizationType::asynchronous, IsochronousUsageType::data,
+     1, 1, 0x83, false},
+    {2, 3, 0x83, UsbDirection::in, 3,
+     IsochronousSynchronizationType::none, IsochronousUsageType::data,
+     1, 2, 0x00, true},
+    {4, 3, 0x85, UsbDirection::in, 296,
+     IsochronousSynchronizationType::synchronous, IsochronousUsageType::data,
+     1, 0, 0x00, false},
+    {5, 3, 0x86, UsbDirection::in, 296,
+     IsochronousSynchronizationType::synchronous, IsochronousUsageType::data,
+     1, 0, 0x00, false},
 }};
 
 inline constexpr std::array<std::uint8_t, 3> kDefaultAlt3DataEndpointAddresses{{
@@ -81,6 +211,66 @@ inline constexpr std::array<std::uint8_t, 3> kDefaultAlt3DataEndpointAddresses{{
 }};
 
 inline constexpr std::uint8_t kDefaultAlt3FeedbackEndpointAddress = 0x83;
+
+// USB Audio Class 1.0 full-speed explicit feedback profile. bRefresh=2
+// means the feedback value is refreshed every 4 ms; the original driver
+// nevertheless polls the three-byte endpoint once per 1 ms USB frame.
+// The wire value is little-endian 10.14 samples per USB frame. The original
+// ProcessFeedbackData shifts it left two bits to a 10.16 scheduler value.
+struct ExplicitFeedbackProfile {
+    std::uint8_t interfaceNumber;
+    std::uint8_t endpointAddress;
+    std::uint8_t payloadBytes;
+    std::uint8_t refreshExponent;
+    std::uint8_t refreshIntervalMilliseconds;
+    std::uint8_t pollIntervalMilliseconds;
+    std::uint8_t requestSlots;
+    std::uint8_t integerBits;
+    std::uint8_t fractionalBits;
+    std::uint8_t schedulerFractionalBits;
+    SampleEndianType wireEndian;
+    std::uint32_t nominal10_14Value;
+    std::uint32_t nominal10_16Value;
+};
+
+inline constexpr ExplicitFeedbackProfile kDefaultAlt3Feedback{
+    2, 0x83, 3, 2, 4, 1, 25, 10, 14, 16,
+    SampleEndianType::littleEndian, 0x000C0000, 0x00300000
+};
+
+/* AsyncFeedback::Start computes 0x100 / GetFeedbackFrequency(). The getter
+ * reads the endpoint bRefresh value (2 here), yielding 128 observations.
+ * This is separate from the 25-entry isochronous feedback request pool.
+ */
+inline constexpr std::uint16_t kDefaultAlt3FeedbackStabilityWindowCallbacks =
+    static_cast<std::uint16_t>(
+        0x100 / kDefaultAlt3Feedback.refreshExponent);
+
+inline constexpr std::uint8_t kAsyncWriteFramesPerFrameList = 4;
+
+// Original AsyncWrite::FinalizeBuffers rounds the 296-byte endpoint
+// maximum down to a whole S24 stereo sample frame: 294 bytes per USB frame.
+// It allocates 100 four-frame buffers (1176 bytes each) and 400 frame records.
+constexpr std::uint16_t Mbox2AlignPacketToSampleFrame(
+    std::uint16_t endpointMaximumPacketBytes,
+    std::uint16_t bytesPerSampleFrame) {
+    return bytesPerSampleFrame == 0
+        ? 0
+        : static_cast<std::uint16_t>(
+              endpointMaximumPacketBytes -
+              (endpointMaximumPacketBytes % bytesPerSampleFrame));
+}
+
+inline constexpr std::uint16_t kDefaultAlt3AlignedPlaybackPacketBytes =
+    Mbox2AlignPacketToSampleFrame(
+        kDefaultAlt3Endpoints[0].maxPacketBytes,
+        kDefaultAlt3BytesPerSampleFrame);
+inline constexpr std::uint16_t kAsyncWriteRequestCount = 100;
+inline constexpr std::uint16_t kAsyncWriteFrameListCount =
+    kAsyncWriteRequestCount * kAsyncWriteFramesPerFrameList;
+inline constexpr std::uint16_t kAsyncWriteBufferBytesPerRequest =
+    kDefaultAlt3AlignedPlaybackPacketBytes *
+    kAsyncWriteFramesPerFrameList;
 
 inline constexpr std::uint32_t kDefaultSampleRate = 48'000;
 inline constexpr std::uint8_t kDefaultClockSource = 0; // Internal

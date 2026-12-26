@@ -12,7 +12,37 @@ Use these labels consistently:
 - **Open question** — not yet answered by available evidence.
 - **Not tested** — no test has yet been performed.
 
-## Current status — 23 November 2026
+## Current authoritative state — 25 December 2026
+
+**Active integration branch:** `integration/consolidated-driver-2026-12-25`.
+
+**Consolidation rule:** this is the sole integration line for current app, USB-engine, and shared-memory/HAL work. Do not add new implementation commits to the source branches for PRs #45, #46 or #47. Preserve those branches and PRs as historical source material until the consolidated PR has been reviewed and accepted.
+
+**Integrated foundations**
+- PR #45 companion-app rebuild and PR #46 corrected topology / asynchronous IOUSBHost transport are the application and USB-engine baseline.
+- PR #47 shared-memory ABI, transport clock, packed-S24/float32 conversion, USB packet-ring adapter, HAL bridge and cross-process tests are integrated as a second parent.
+- The app's front-facing Overview / Audio / Preferences / Diagnostics design is retained. The Core Audio stream-publication inventory is included in Diagnostics; the older duplicate Debug-only UI was not copied over.
+- The redundant parent-device firmware-polling diagnostic was removed during integration. The one-shot interface-6 readiness test remains a separate, unperformed hardware experiment.
+- The separate `docs/implementation-roadmap-2026-12-25.md` and repeated ownership passes 8/9 were not copied into the integration branch. Their non-duplicative findings are represented in the existing research notes and this roadmap.
+
+**Architecture boundary**
+- First priority remains restoring usable stream publication for the physical Mbox device already visible in Audio MIDI Setup.
+- Normal, non-displacing USB access remains the constraint. No seize, forced Apple-service termination, SIP change, privileged helper, kernel extension, DriverKit/dext or firmware write is introduced.
+- Shared-memory and HAL foundations are engineering groundwork, not a completed live driver. The HAL/USB transport is not yet connected end-to-end or verified with hardware.
+- The codeless-dext requirement for a replacement AudioServerPlugIn remains a no-Dext compatibility gate, not permission to add a dext.
+
+**Next engineering gates**
+1. Obtain a clean CI pass for the consolidated branch: Swift/Objective-C compile checks, topology/scheduler tests, protocol CMake/CTest suite, read-only Core Audio inventory build and Mach memory-entry XPC prototype.
+2. Review the merged Swift diagnostic and UI source for type-check and concurrency issues.
+3. Wire the tested USB completion-to-packed-ring adapter into the actual isochronous transport worker.
+4. Implement and validate the Mach memory-entry attachment path in the AudioServerPlugIn lifecycle; POSIX shared-memory access from the sandbox is not assumed.
+5. At the next permitted MacBook session, run the read-only physical Core Audio inventory first. Only after reviewing that baseline should the user decide whether to run the one-shot interface-6 request.
+
+**Hardware status:** no hardware was accessed during this consolidation. No USB requests, interface opens, alternate-setting changes, service termination, resets, or firmware operations were performed.
+
+---
+
+## Historical baseline — 23 November 2026
 
 The project has selected the **Eleven Rack-style user-space architecture** as its sole implementation path. DriverKit and kernel extensions are not fallback options.
 
@@ -221,3 +251,31 @@ The no-dext architecture gate is now explicit: a custom AudioServerPlugIn cannot
 A focused read-only ownership probe has been added and compile-verified in GitHub Actions. It reports current `UsbExclusiveOwner` values for interfaces 2/4/5/6 and performs one ordinary device-level open/close. It does not open interfaces or issue requests. This remains unrun on the target Mac because that machine is unavailable.
 
 A separate source audit corrected the Linux boot-poll parameter order: Linux calls `snd_usb_ctl_msg(request=0x85, requesttype=0xC0, value=1, index=0, length=18)`. This shares the same request pair as the Mavericks one-byte handshake (`0xC0/0x85`) but differs in index and length. The next static investigation is the meaning of index 0 versus 1 and whether the Linux pre-audio boot poll can explain why macOS sees attached AudioStreaming interfaces but no usable Core Audio formats. No further USB requests are authorised or planned in this pass.
+
+
+### 25 December 2026 — physical zero-channel diagnosis refined
+
+- **Clarification:** the physical Mbox 2 already appears in Audio MIDI Setup. Device discovery is not the blocker; it is present with no valid formats / zero published audio channels.
+- **USB Audio specification cross-check:** alternate setting 0 is the expected zero-bandwidth idle setting for AudioStreaming interfaces. The modern IORegistry observation that interfaces 2–5 currently show alternate setting 0 is therefore not, by itself, evidence of a malformed descriptor or failed stream setup.
+- **Confirmed from the complete hardware descriptor:** interfaces 2 and 3 expose isochronous OUT endpoints and small IN endpoints on alternate settings 2 and 3; interfaces 4 and 5 expose isochronous IN endpoints on alternate settings 2 and 3. Interface 3 also has alternate setting 6 for a distinct output path.
+- **Confirmed from Mavericks static analysis:** the original engine selects alternate setting 6 when AC-3 is enabled; otherwise it selects setting 2 when the clock-source preference byte is 1, or setting 3 for other values. The byte's meaning remains unresolved. Linux's use of interface 2 alt 2 and interface 4 alt 2 at 24-bit/48 kHz is a separate reference, not proof of the Apple driver's desired mapping.
+- **Diagnostic distinction:** the key symptom remains absence of Core Audio stream IDs / channel configuration, not the idle alternate-setting state. An interface's `AppleUSBAudioStreamPropertiesReady` property and attached `usbaudiod` client do not prove that Core Audio published a stream object or valid formats.
+- **New research note:** [Physical Mbox 2 zero-channel diagnostic interpretation](../research/physical-mbox-zero-channel-diagnostic-interpretation-2026-12-25.md) records the layers, evidence limits and revised read-only investigation order.
+- **Next:** run the app's physical-device Core Audio inventory when the MacBook is available. If no stream IDs exist, focus on AudioControl/AudioStreaming descriptor acceptance and startup state. If IDs exist, inspect direction, stream properties, formats and channel configuration. Do not change alternate settings or compete with Apple's service as a diagnostic shortcut.
+- **No hardware access or USB operation occurred in this pass.**
+
+
+### 25 December 2026 — Apple TN3190 and no-Dext boundary
+
+- Reviewed Apple's current TN3190 USB audio guidance. On macOS Tahoe 26 and later, legacy IOAudioFamily registry services (`AppleUSBAudioEngine`, `AppleUSBAudioDevice`, `AppleUSBAudioStream`) are no longer published; use Core Audio properties directly for physical device and stream diagnosis.
+- Apple also states that an `AudioServerPlugIn` without a DriverKit extension needs a codeless dext to inhibit Apple's built-in USB audio class driver. This is incompatible with our current no-DriverKit/no-Dext constraint for a replacement-driver architecture.
+- This strengthens the priority of recovering the already-enumerated physical Mbox Core Audio device. Keep the independent HAL/USB transport as a constrained fallback/prototype, not a production path assumed to coexist with Apple's USB audio service.
+- Research note: [Apple USB audio guidance and no-Dext architecture boundary](../research/apple-usb-audio-guidance-no-dext-boundary-2026-12-25.md).
+- The Swift Core Audio diagnostic was corrected for the `AudioObjectID` system-object type mismatch (commit `4cad549`). The macOS CI rerun is queued; no passing result yet.
+- No hardware access or USB operation occurred.
+
+
+- Extended the app's temporary Debug Core Audio inventory to include physical-device UID, model UID, transport type, nominal sample rate, alive state and running state, alongside stream IDs, directions and channel configuration. This helps correlate the AudioDeviceID with Apple's USB audio service identity on OS versions where the documented UID form is available. The standalone C++ inventory already reports these identity/state fields.
+- Corrected three status-string interpolation escapes in that Swift diagnostic immediately after source review. The latest type-check still needs a clean CI run; the prior run was cancelled by subsequent pushes before validation completed.
+
+- **Consolidation follow-up:** the repository cleanup material has now been carried into this branch: the 15 pre-change source snapshots and historical progress RTF are retained under `research/archive/`, and the canonical 646-byte descriptor fixture is restored at `research/usb/mbox2_configuration_descriptor.bin`. The README and project goals now reflect the 25 December status and mandatory genuine 24-bit capture. DriverKit preparation/status documents are explicitly marked historical last-resort material.

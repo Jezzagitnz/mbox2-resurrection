@@ -4,6 +4,16 @@
 
 #include <stdint.h>
 
+/* Read the controller's current microframe through the Objective-C IOUSBHost
+ * API. This avoids a Swift importer gap in some macOS SDKs. The object is
+ * borrowed for the duration of this synchronous call; no ownership is taken.
+ */
+int32_t Mbox2IOUSBHostReadCurrentMicroframe(
+    void *hostObject,
+    uint64_t *outMicroframe,
+    uint64_t *outHostTime
+);
+
 int32_t Mbox2CreateUSBInterface(
     io_service_t service,
     CFStringRef userClientUUID,
@@ -75,4 +85,43 @@ int32_t Mbox2DeviceRequestTO182(
     uint32_t noDataTimeoutMilliseconds,
     uint32_t completionTimeoutMilliseconds,
     uint32_t *outTransferred
+);
+
+/* Sends a device-recipient control request through an already-open
+ * IOUSBInterfaceInterface500 handle. pipeRef=0 is the default control pipe.
+ * This function does not open the device or any additional interface.
+ */
+int32_t Mbox2InterfaceControlRequestTO500(
+    void *interfacePointer,
+    uint8_t bmRequestType,
+    uint8_t bRequest,
+    uint16_t wValue,
+    uint16_t wIndex,
+    uint16_t wLength,
+    void *data,
+    uint32_t noDataTimeoutMilliseconds,
+    uint32_t completionTimeoutMilliseconds,
+    uint32_t *outTransferred
+);
+
+/* Explicitly approved configuration handoff diagnostics.
+ * matchInterfaces=0 skips interface matching; matchInterfaces=1 restores
+ * normal macOS matching. Both operations send SET_CONFIGURATION and can
+ * terminate/recreate child interface services.
+ */
+int32_t Mbox2ConfigureMbox2Configuration(
+    io_service_t deviceService,
+    uint8_t matchInterfaces,
+    uint32_t *outBeforeInterfaceMask,
+    uint32_t *outBeforeChildCount,
+    uint32_t *outAfterInterfaceMask,
+    uint32_t *outAfterChildCount,
+    uint32_t *outStage
+);
+
+/* Read-only direct-child IOUSBHostInterface registry snapshot. */
+int32_t Mbox2ReadMbox2DirectInterfaceSnapshot(
+    io_service_t deviceService,
+    uint32_t *outInterfaceMask,
+    uint32_t *outChildCount
 );

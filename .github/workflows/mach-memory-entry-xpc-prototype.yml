@@ -1,0 +1,28 @@
+name: Mach memory-entry XPC prototype
+
+concurrency:
+  group: mach-memory-entry-xpc-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    paths:
+      - "tools/mach-memory-entry-xpc-*.c"
+      - "tools/test-mach-memory-entry-xpc.sh"
+      - ".github/workflows/mach-memory-entry-xpc-prototype.yml"
+  push:
+    branches:
+      - engine/shared-audio-transport-foundation-2026-12-23
+      - integration/consolidated-driver-2026-12-25
+    paths:
+      - "tools/mach-memory-entry-xpc-*.c"
+      - "tools/test-mach-memory-entry-xpc.sh"
+      - ".github/workflows/mach-memory-entry-xpc-prototype.yml"
+
+jobs:
+  same-user-memory-entry-handoff:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and exercise Mach memory-entry transfer over launchd XPC
+        run: bash tools/test-mach-memory-entry-xpc.sh

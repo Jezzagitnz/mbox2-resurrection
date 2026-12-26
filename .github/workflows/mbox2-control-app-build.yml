@@ -1,0 +1,76 @@
+name: Build mBox 2 Control app
+
+concurrency:
+  group: mbox2-control-app-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - integration/consolidated-driver-2026-12-25
+    paths:
+      - "Mbox2Control/**"
+      - "Mbox2Control.xcodeproj/**"
+      - ".github/workflows/mbox2-control-app-build.yml"
+  pull_request:
+    paths:
+      - "Mbox2Control/**"
+      - "Mbox2Control.xcodeproj/**"
+      - ".github/workflows/mbox2-control-app-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-macos-app:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode project targets
+        run: xcodebuild -list -project Mbox2Control.xcodeproj
+      - name: Build ad-hoc signed, unsandboxed local app
+        run: |
+          xcodebuild \
+            -project Mbox2Control.xcodeproj \
+            -scheme Mbox2Control \
+            -configuration Debug \
+            -sdk macosx \
+            -derivedDataPath "$RUNNER_TEMP/Mbox2ControlDerivedData" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=YES \
+            CODE_SIGNING_ALLOWED=YES \
+            ENABLE_APP_SANDBOX=NO \
+            build
+      - name: Verify app signature and bundle
+        run: |
+          APP="$RUNNER_TEMP/Mbox2ControlDerivedData/Build/Products/Debug/mBox 2 Control.app"
+          test -d "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist"
+          mkdir -p dist
+          ditto "$APP" "dist/mBox 2 Control.app"
+          mkdir -p "$RUNNER_TEMP/mbox2-dmg-root"
+          ditto "$APP" "$RUNNER_TEMP/mbox2-dmg-root/mBox 2 Control.app"
+          cat > "$RUNNER_TEMP/mbox2-dmg-root/READ-ME-FIRST.txt" <<'EOF'
+          mBox 2 Control — development test build
+          
+          This disk image contains the companion application only. It is not an audio-driver
+          installer and does not install an AudioServerPlugIn or enable Mbox 2 audio I/O.
+          
+          The app can be used to inspect its current interface and available diagnostics.
+          The physical Mbox 2 stream-publication and USB ownership issues remain unresolved.
+          Do not interpret device detection or Audio MIDI Setup visibility as working audio.
+          
+          This is an ad-hoc signed development build. It is not notarised or intended for
+          production deployment. Keep the original app and system configuration backed up.
+          EOF
+          hdiutil create \
+            -volname "mBox 2 Control Development Build" \
+            -srcfolder "$RUNNER_TEMP/mbox2-dmg-root" \
+            -ov -format UDZO \
+            "dist/mBox2-Control-0.1-build-$GITHUB_RUN_NUMBER.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mbox2-control-local-app-macos
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
