@@ -652,3 +652,26 @@ All 13 standalone audio tests passed again on native arm64, including Swift audi
 - The script's failure log predicate only explicitly includes `coreaudiod` and `com.apple.audio.Core-Audio-Driver-Service`; it may miss the actual helper process variant. The plug-in also needs to log its own PID/EUID/EGID/ASID and executable path at XPC creation, and log detailed XPC error/reply state. The service should log its own UID, bootstrap domain, and all peer identities with `proc_pidpath` and parent PID/path. Capture logs for both `com.apple.audio.Core-Audio-Driver-Service` and `com.apple.audio.Core-Audio-Driver-Service.helper` (and any actual observed host name).
 - Do not change the UID authorization check based on PID 1240; that peer was the intended negative-test client. Do not broaden the service namespace or permissions blindly. First prove the actual host process identity and bootstrap domain, then test whether the declared `AudioServerPlugIn_MachServices` key permits the per-user service lookup from that context.
 - The prior section's claim that the peer UID mismatch itself was the primary failure is superseded by this correction. The local MacBook Work permissions are still unrelated to this hosted CI run.
+
+
+### XPC host identity instrumentation and Work-session handover — 27 December 2026
+
+**PR #58 instrumentation commits (implementation only; not yet runtime evidence):**
+- Plug-in process identity and XPC reply/error instrumentation: c30895ab4c0507b6df9bf22b4bdcb7a3202aaf81.
+- LaunchAgent service/peer identity instrumentation: 85666f2441279f03a9101418b87f47c1c87c9fc1, followed by log-line-ending correction d519a5c3356f1949b437f8a2b0815eecf34411b4.
+- Broader CoreAudio/driver-helper unified-log capture: d00f2708acb16a6a99d33714dd52a19ae12e5299.
+- Current PR #58 head at this update: d519a5c3356f1949b437f8a2b0815eecf34411b4.
+
+The probe now records the plug-in process PID/EUID/EGID, parent PID and executable path immediately before named-service XPC creation; it logs connection event errors, reply object type/status, memory-entry validity and timeout result. The LaunchAgent records its own process identity and the PID/EUID/EGID/ASID/executable path of each peer. On failure, the script captures a wider CoreAudio/driver-helper unified-log window and a process listing. The existing _coreaudiod UID authorization gate is unchanged. This is diagnostic instrumentation, not a fix and not proof that the host can connect.
+
+**Next hosted validation:** verify that PR #58's coreaudio-host-launchagent-memory-entry job runs on the new head and inspect the full job log. Expected decisive evidence is either (a) the real plug-in host's process identity plus a matching service peer identity and successful memory-entry map, or (b) an explicit XPC error/reply outcome proving where the request fails. If the workflow does not start, investigate the PR event/check state; do not assume the code compiled. No run result is claimed yet for these instrumentation commits.
+
+**Instructions for the MacBook Work/Codex session — avoid duplicated work:**
+1. Read this PR #59 plan and inspect PR #58 at the current head above before editing. Do not redo the XPC instrumentation or create another competing probe.
+2. Check the PR #58 Actions result for the instrumentation head. If it has not run, report that as pending; do not mark the XPC path green.
+3. Keep the main physical Mbox blocker moving independently. If the Mbox is connected and the prepared hardware test has not already been recorded, begin with the read-only command: bash tools/run-mbox2-preflight-inventory.sh from the current PR #56/PR #58 integration worktree and save the complete evidence folder. PLUG IN THE MBOX 2 BEFORE CONTINUING. This first step is read-only inventory only.
+4. After reviewing that inventory, use the already-prepared Diagnostics cooperative ordinary-open test for interfaces 2, 4 and 5 only if the run sheet's conditions are met. Record each interface result independently, exact IOReturn, AttemptingOpen/WasClosed notifications, seize observation (expected no), and before/after ownership inventory. It uses ordinary options=0; it must not send vendor requests, change configuration/alternate settings, reset the device, start streaming, seize, terminate or bootout usbaudiod.
+5. If the Mbox is not connected or the hardware test was already captured, do not repeat it. Continue code review/build work against the latest branch and update this same PR #59 with evidence, blockers and next action.
+6. Do not install or alter system components beyond the existing approved run sheet; do not merge any PR. Keep development diagnostics in the app.
+
+**Hardware status for this ChatGPT pass:** no Mbox hardware was accessed. The changes above are repository-only. The Actions result for the instrumentation head has not yet been verified.
