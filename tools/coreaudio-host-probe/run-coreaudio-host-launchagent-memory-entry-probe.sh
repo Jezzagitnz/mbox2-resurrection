@@ -51,6 +51,10 @@ plutil -lint "$SERVICE_PLIST"
 launchctl bootstrap "$DOMAIN" "$SERVICE_PLIST"
 BOOTSTRAPPED=1
 launchctl kickstart "$DOMAIN/$LABEL"
+echo "----- LaunchAgent bootstrap-domain record ($DOMAIN/$LABEL) -----"
+launchctl print "$DOMAIN/$LABEL" 2>&1 || true
+echo "----- System CoreAudio launchd records (read-only) -----"
+launchctl print system/com.apple.audio.coreaudiod 2>&1 | head -n 100 || true
 "$UNTRUSTED_CLIENT"
 
 mkdir -p "$BUNDLE/Contents/MacOS"
