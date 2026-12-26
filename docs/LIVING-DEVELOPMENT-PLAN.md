@@ -411,3 +411,29 @@ The standalone Swift audio buffer-pool, stream-lifecycle and topology tests and 
 - Keep the oldest run's queued host/ACL jobs alive; do not cancel it just to force newer runs. The same-user/XPC/ABI-v2 job already passed in run `51902937498`; the missing evidence is specifically actual CoreAudio-host attachment and mode-0600 ACL access.
 - Companion app run `51904183443` has now completed successfully and uploaded artifact ID `17895315825` (SHA-256 `e1618961f40fdee30cfb63ce3de536368290ecb36c446969a8719f172418540a`).
 - Next: poll jobs `160470405246` (CoreAudio host) and `160470405326` (ACL) on run `51902937498`; when either starts, capture full logs and record exact outcome. Once the older workflow completes, the latest corrected-head run can proceed if needed.
+
+
+### Work-session queue refresh — 26 December 2026, evening (NZ)
+
+**Completed in this pass**
+
+- Reconciled the cooperative USB-open diagnostic in PR #58 with the more defensive version already present in PR #56. PR #58 now catches interface lookup/observer setup failures per interface and continues through interfaces 2, 4 and 5 instead of stopping after the first unsuccessful result. It retains the bounded ordinary-open attempt, single retry only after an observed `WasClosed`, and no-seize/no-reset behavior. Commit: `509b9de29c72d06ec20794ff36341d2a064ae6f7`.
+- Verified the corrected cooperative probe method is present in the PR #58 branch and that the old stop-on-first-failure guard is gone.
+
+**CI now running**
+
+- Companion app build run `51907923562` (run #255) is executing on `xcode-27-arm64`; checkout, toolchain reporting and read-only CoreAudio/sandbox inspection passed, and project target listing is in progress. Do not claim a new DMG/artifact until build, signature verification and upload all complete.
+- Interface-6 Mac/Linux status-probe workflow run `51907929712` (run #386) has its standalone host-access probe job in progress; compile job is queued. This is repository/host-access validation, not Mbox hardware testing.
+- Actual CoreAudio-host POSIX-shm workflow run `51904183421` still has no job records and remains unverified. The latest PR #58 Swift-only commit did not change the host-probe workflow paths, so it did not trigger a replacement host-probe run. Keep this as an outstanding CI gate; don't label it passed or failed.
+- Latest completed companion artifact remains run `51904183443`, artifact ID `17895315825`, from PR #58 head `9ccd7d905fd8c22ffbe0b370df9d6ba035efe062`. It predates commit `509b9de`, so it does not contain the per-interface continuation correction. Wait for run #255 before selecting a refreshed app build.
+
+**Next actions for the Work/Codex session**
+
+1. Read this plan first. Do not duplicate the cooperative-open changes; PR #58 now contains the per-interface continuation correction.
+2. Poll run `51907923562` and use its artifact only after all build/sign/upload steps pass. Confirm the packaged diagnostics UI remains present.
+3. Poll run `51907929712`; inspect logs if the standalone host-access probe fails, and keep its result separate from physical Mbox ownership evidence.
+4. Continue polling the real AudioServerPlugIn-host POSIX-shm run `51904183421`. If GitHub still does not assign a runner, investigate runner/queue capacity rather than adding more commits to the same pending concurrency group.
+5. Once the actual-host job executes, diagnose plugin discovery/loading separately from shm open/map permissions. If it passes, extend the harness to the full ABI-v2 validator and observable detach/unmap verification. If it fails, preserve the exact host executable, PID, UID and sandbox/error evidence.
+6. Keep P0 physical USB ownership unresolved until the user runs the companion diagnostic and read-only inventory on the MacBook. No hardware was accessed in this pass.
+
+No PR was merged. PR #59 remains the sole shared work queue.
