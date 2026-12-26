@@ -740,3 +740,19 @@ Work/Codex handover remains unchanged: read this plan first; do not duplicate XP
 ### CI and source comparison refresh
 
 At PR #58 head `10d89635b3c233eb3698de2e8bed484f6adde281`, the [app build](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821063) and [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821031) passed. The [XPC workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821084) and [interface probe workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821085) reported failure. Companion-app source and the inspected offline audio test files are unchanged from the previous head. No hardware was accessed.
+
+
+### CoreAudio probe factory collision found and corrected — 27 December 2026
+
+Inspection of the full failure log for XPC workflow run 51941821084, job 160593867920, exposed a test-bundle identity defect that invalidates the previous XPC runtime interpretation:
+- CoreAudio reported that the test bundle `Mbox2HostProbe.driver` and Apple's `NullAudio.driver` both registered factory UUID `99A15A8B-DA3C-42C3-BD5D-D035A0C2377A`; the test bundle was explicitly reported as **not loaded**.
+- The device visible in the audio inventory was Apple's own Null Audio Device, not the test plug-in. The plug-in's XPC attachment code therefore never ran. The LaunchAgent log contained only the intentionally rejected untrusted client (UID 501); it did not contain a CoreAudio peer. The earlier inference that the host could not see the per-user service is not supported by this run. Bootstrap visibility remains untested, not disproven.
+- The actual-host POSIX shm job in the same run did load its own probe bundle and again passed the narrow mode-0666 host attach test (host UID 202, marker observed). This remains separate evidence and is unaffected by the XPC bundle collision.
+
+Corrective source commits on PR #58:
+- `9645c6c3accd024e42cd4cf29d46705ea8074230`: replaced the copied Apple NullAudio factory UUID in `tools/coreaudio-host-probe/Info.plist` with a unique probe factory UUID, updating both the factory dictionary key and its CFPlugInTypes reference.
+- `b6ca1b2c574796f4fa8d0726dee6e48a3c2bba40`: gave the probe's box, device and model UIDs distinct Mbox2HostProbe identifiers so the synthetic test device does not reuse Apple's NullAudio object identities.
+
+GitHub created fresh validation runs for the first fix commit `9645c6c`: XPC run 52008920588, protocol run 52008920561, companion app run 52008920557, and interface probe run 52008920538. They were queued at the last poll. The second identity refinement commit followed and may supersede/restart PR checks; poll the latest head before treating any result as current. The decisive next result is whether the uniquely identified test plug-in loads and logs its own PID/EUID and XPC connection outcome, then whether the LaunchAgent sees the actual CoreAudio host and returns/maps the memory entry.
+
+Do not retain the earlier claim that this XPC failure demonstrated a bootstrap-namespace barrier. The observed failure was the duplicate factory UUID preventing the plug-in from loading. Keep the UID authorization gate unchanged. Do not use privileged services, loosen access controls, or use mode 0666 as a production permission model. No Mbox hardware was accessed.
