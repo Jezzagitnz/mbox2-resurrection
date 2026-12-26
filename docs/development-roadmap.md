@@ -279,3 +279,10 @@ A separate source audit corrected the Linux boot-poll parameter order: Linux cal
 - Corrected three status-string interpolation escapes in that Swift diagnostic immediately after source review. The latest type-check still needs a clean CI run; the prior run was cancelled by subsequent pushes before validation completed.
 
 - **Consolidation follow-up:** the repository cleanup material has now been carried into this branch: the 15 pre-change source snapshots and historical progress RTF are retained under `research/archive/`, and the canonical 646-byte descriptor fixture is restored at `research/usb/mbox2_configuration_descriptor.bin`. The README and project goals now reflect the 25 December status and mandatory genuine 24-bit capture. DriverKit preparation/status documents are explicitly marked historical last-resort material.
+
+
+## Offline PCM validation — 26 December 2026
+
+The PCM conversion test now round-trips all 16,777,216 signed 24-bit sample values through float32 and packed S24_3BE. The test passed locally with C11, optimization enabled, and assertions enabled. This validates the conversion's full integer domain, including its low bits. It does not establish that the physical interface supplies valid 24-bit audio.
+
+Hardware remains disconnected for this check. Live capture, playback, clock stability and Core Audio publication still require separate validation.
