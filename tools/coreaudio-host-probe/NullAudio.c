@@ -25,6 +25,9 @@ A minimal user-space driver.
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
+#include <mach/mach.h>
+#include <mach/mach_vm.h>
+#include <xpc/xpc.h>
 
 #ifndef MBOX2_HOST_PROBE_SHM_NAME
 #define MBOX2_HOST_PROBE_SHM_NAME "/mbox2_host_probe_default"
@@ -44,12 +47,128 @@ typedef struct
     uint64_t plugin_marker;
 } Mbox2HostProbeRegion;
 
+
+#ifndef MBOX2_HOST_PROBE_XPC_SERVICE
+#define MBOX2_HOST_PROBE_XPC_SERVICE "org.mbox2resurrection.CoreAudioMemoryEntryProbe"
+#endif
+
+#define MBOX2_HOST_PROBE_MEMORY_MAGIC UINT64_C(0x4D424F584D454D45)
+#define MBOX2_HOST_PROBE_MEMORY_MARKER UINT64_C(0x484F53544D415050)
+#define MBOX2_HOST_PROBE_MEMORY_BYTES 4096u
+
+typedef struct
+{
+    uint64_t magic;
+    uint64_t generation;
+    uint64_t host_pid;
+    uint64_t host_uid;
+    uint64_t marker;
+} Mbox2HostProbeMemoryRegion;
+
+static mach_vm_address_t gMbox2HostProbeMemoryAddress = 0;
+static mach_port_t gMbox2HostProbeMemoryEntry = MACH_PORT_NULL;
+static dispatch_semaphore_t gMbox2HostProbeReplySemaphore = NULL;
+static int64_t gMbox2HostProbeReplyStatus = -1;
+static uint64_t gMbox2HostProbeReplyBytes = 0;
+
+static void Mbox2HostProbeAttachMemoryEntry(void)
+{
+    xpc_connection_t connection = xpc_connection_create_mach_service(
+        MBOX2_HOST_PROBE_XPC_SERVICE, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), 0);
+    if(connection == NULL)
+    {
+        syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection creation failed");
+        return;
+    }
+
+    gMbox2HostProbeReplySemaphore = dispatch_semaphore_create(0);
+    xpc_connection_set_event_handler(connection, ^(xpc_object_t event) {
+        if(xpc_get_type(event) == XPC_TYPE_ERROR)
+            syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection event error");
+    });
+    xpc_connection_resume(connection);
+
+    xpc_object_t request = xpc_dictionary_create(NULL, NULL, 0);
+    xpc_dictionary_set_string(request, "operation", "map-region");
+    xpc_connection_send_message_with_reply(
+        connection, request, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
+        ^(xpc_object_t reply) {
+            if(xpc_get_type(reply) == XPC_TYPE_DICTIONARY)
+            {
+                gMbox2HostProbeReplyStatus = xpc_dictionary_get_int64(reply, "status");
+                gMbox2HostProbeReplyBytes = xpc_dictionary_get_uint64(reply, "region-bytes");
+                gMbox2HostProbeMemoryEntry =
+                    xpc_dictionary_copy_mach_send(reply, "memory-entry");
+            }
+            dispatch_semaphore_signal(gMbox2HostProbeReplySemaphore);
+        });
+    xpc_release(request);
+
+    const long waitResult = dispatch_semaphore_wait(
+        gMbox2HostProbeReplySemaphore,
+        dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
+    xpc_connection_cancel(connection);
+    xpc_release(connection);
+
+    if(waitResult != 0 || gMbox2HostProbeReplyStatus != KERN_SUCCESS ||
+       gMbox2HostProbeReplyBytes != MBOX2_HOST_PROBE_MEMORY_BYTES ||
+       !MACH_PORT_VALID(gMbox2HostProbeMemoryEntry))
+    {
+        syslog(LOG_NOTICE, "Mbox2HostProbe: XPC memory-entry request failed wait=%ld status=%lld bytes=%llu",
+               waitResult, (long long)gMbox2HostProbeReplyStatus,
+               (unsigned long long)gMbox2HostProbeReplyBytes);
+        return;
+    }
+
+    mach_vm_size_t mappedBytes = MBOX2_HOST_PROBE_MEMORY_BYTES;
+    const kern_return_t mapResult = mach_vm_map(
+        mach_task_self(), &gMbox2HostProbeMemoryAddress, mappedBytes, 0,
+        VM_FLAGS_ANYWHERE, gMbox2HostProbeMemoryEntry, 0, FALSE,
+        VM_PROT_READ | VM_PROT_WRITE, VM_PROT_READ | VM_PROT_WRITE, VM_INHERIT_NONE);
+    (void)mach_port_deallocate(mach_task_self(), gMbox2HostProbeMemoryEntry);
+    gMbox2HostProbeMemoryEntry = MACH_PORT_NULL;
+    if(mapResult != KERN_SUCCESS)
+    {
+        syslog(LOG_NOTICE, "Mbox2HostProbe: mach_vm_map failed kr=%d", mapResult);
+        return;
+    }
+
+    Mbox2HostProbeMemoryRegion* region =
+        (Mbox2HostProbeMemoryRegion*)(uintptr_t)gMbox2HostProbeMemoryAddress;
+    if(region->magic != MBOX2_HOST_PROBE_MEMORY_MAGIC || region->generation == 0)
+    {
+        syslog(LOG_NOTICE, "Mbox2HostProbe: memory-entry header validation failed");
+        return;
+    }
+    region->host_pid = (uint64_t)getpid();
+    region->host_uid = (uint64_t)geteuid();
+    __atomic_store_n(&region->marker, MBOX2_HOST_PROBE_MEMORY_MARKER, __ATOMIC_RELEASE);
+    syslog(LOG_NOTICE, "Mbox2HostProbe: LaunchAgent memory-entry attach PASS pid=%d uid=%u",
+           getpid(), (unsigned)geteuid());
+}
+
+static void Mbox2HostProbeDetachMemoryEntry(void)
+{
+    if(gMbox2HostProbeMemoryAddress != 0)
+    {
+        (void)mach_vm_deallocate(mach_task_self(), gMbox2HostProbeMemoryAddress,
+                                 MBOX2_HOST_PROBE_MEMORY_BYTES);
+        gMbox2HostProbeMemoryAddress = 0;
+    }
+    if(MACH_PORT_VALID(gMbox2HostProbeMemoryEntry))
+    {
+        (void)mach_port_deallocate(mach_task_self(), gMbox2HostProbeMemoryEntry);
+        gMbox2HostProbeMemoryEntry = MACH_PORT_NULL;
+    }
+}
+
 static int gMbox2HostProbeFD = -1;
 static Mbox2HostProbeRegion* gMbox2HostProbeRegion = NULL;
 
 static void Mbox2HostProbeDetach(void) __attribute__((destructor));
 static void Mbox2HostProbeDetach(void)
 {
+    Mbox2HostProbeDetachMemoryEntry();
     if(gMbox2HostProbeRegion != NULL)
     {
         munmap(gMbox2HostProbeRegion, sizeof(Mbox2HostProbeRegion));
@@ -479,8 +598,9 @@ static OSStatus	NullAudio_Initialize(AudioServerPlugInDriverRef inDriver, AudioS
 	//	store the AudioServerPlugInHostRef
 	gPlugIn_Host = inHost;
 
-	// Test-only non-realtime POSIX shm host attachment probe.
+	// Test-only host attachment probes: POSIX shm and per-user LaunchAgent memory-entry.
 	Mbox2HostProbeAttach();
+	Mbox2HostProbeAttachMemoryEntry();
 	
 	//	initialize the box acquired property from the settings
 	CFPropertyListRef theSettingsData = NULL;
