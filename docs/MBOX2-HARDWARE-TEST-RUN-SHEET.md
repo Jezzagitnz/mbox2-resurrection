@@ -40,6 +40,11 @@ Use the current Mbox 2 Control app build containing the **Diagnostics → Cooper
 
 The current Apple Silicon development app has been built and signature-verified on the Xcode 27 / macOS 27.0.1 runner. Download the ZIP artifact **mbox2-control-local-app-macos** from [successful build run 51897676783](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783). It contains `mBox2-Control-0.1-build-235.dmg` and the `.app` bundle. The artifact is retained for 14 days. This is an ad-hoc signed companion-app build only; it is not a driver installer and does not enable audio I/O.
 
+1. Open the Actions run link, download the `mbox2-control-local-app-macos` artifact ZIP and extract it.
+2. Open `mBox2-Control-0.1-build-235.dmg`; launch `mBox 2 Control.app` from the mounted image or copy it to Applications.
+3. This is only the companion app. Do not run any driver installer or other USB diagnostic from the app during this pass.
+4. If macOS refuses to open the ad-hoc build, stop and record the exact warning. Do not change Gatekeeper, SIP or other system security settings to get past it.
+
 1. Confirm the app reports the standard Mbox 2 as detected.
 2. Open Diagnostics and locate **Cooperative ordinary-open request**.
 3. Read the on-screen warning, then run **Test cooperative ordinary open** once.
