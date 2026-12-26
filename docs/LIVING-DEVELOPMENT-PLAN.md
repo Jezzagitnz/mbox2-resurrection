@@ -444,3 +444,12 @@ No PR was merged. PR #59 remains the sole shared work queue.
 - The standalone non-root Apple Silicon IOUSBHost access probe compiled and was ad-hoc signed successfully in workflow run `51907929712`, job `build-standalone-host-access-probe`. Artifact `mbox2-io-usb-host-access-probe-macos-arm64`, ID `17896461954`, SHA-256 `f2b5c3ff2bb2a481af5385e1fc290f3a0eca76f91720624fa650fa739813d3e3`, expires 9 January 2027. It was compiled on a hosted runner; it was not run against Mbox hardware and does not prove physical interface access.
 - The same workflow's `compile` job is still queued. The app build run `51907923562` is still in its build step; artifact/signature checks remain outstanding.
 - The actual AudioServerPlugIn host POSIX-shm job remains unassigned (run `51904183421`, zero job records at last poll). Keep the actual-host sandbox question open.
+
+
+### Companion build #255 completed — 26 December 2026, evening (NZ)
+
+- The app build for PR #58 source commit `509b9de29c72d06ec20794ff36341d2a064ae6f7` completed successfully in run `51907923562`. Build, strict signature verification and artifact upload all passed.
+- Artifact: `mbox2-control-local-app-macos`, ID `17896671351`, SHA-256 `064e049eeba8127bf9b68f9b69d80772be21f24ecd1ae65b75f494a31cb5c4b1`, expires 9 January 2027. This is the current app artifact and includes the cooperative diagnostic's per-interface continuation fix. It remains a companion app, not a functioning audio driver.
+- The real CoreAudio-host/ACL workflow on the same PR head is run `51907929747`; status remains `pending`, with no job records. No host attach or ACL test has executed. The earlier pending run `51904183421` is superseded by the newer run; continue monitoring run `51907929747`.
+- The standalone Apple Silicon IOUSBHost probe artifact `17896461954` is also available, but its separate compile job remains queued. It has only been compiled/signed, not run against the Mbox.
+- No hardware was accessed. PR #59 remains the shared work queue; no PR was merged.
