@@ -156,3 +156,21 @@ set_target_properties(mbox2_usb_packet_ring_adapter_tests
     PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
 add_test(NAME mbox2_usb_packet_ring_adapter_tests
     COMMAND mbox2_usb_packet_ring_adapter_tests)
+
+
+# Synthetic audio fidelity and deterministic buffering tests.
+add_executable(mbox2_pcm_signal_fidelity_tests tests/pcm_signal_fidelity_tests.c)
+target_include_directories(mbox2_pcm_signal_fidelity_tests PRIVATE include)
+set_target_properties(mbox2_pcm_signal_fidelity_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+if(UNIX AND NOT APPLE)
+    target_link_libraries(mbox2_pcm_signal_fidelity_tests PRIVATE m)
+endif()
+add_test(NAME mbox2_pcm_signal_fidelity_tests COMMAND mbox2_pcm_signal_fidelity_tests)
+
+add_executable(mbox2_pcm_buffer_timing_tests tests/pcm_buffer_timing_tests.cpp)
+target_link_libraries(mbox2_pcm_buffer_timing_tests PRIVATE mbox2_protocol)
+add_test(NAME mbox2_pcm_buffer_timing_tests COMMAND mbox2_pcm_buffer_timing_tests)
+
+# Run manually to measure local CPU performance. Timing is not a CI threshold.
+add_executable(mbox2_pcm_buffer_benchmark tests/pcm_buffer_benchmark.cpp)
+target_link_libraries(mbox2_pcm_buffer_benchmark PRIVATE mbox2_protocol)
