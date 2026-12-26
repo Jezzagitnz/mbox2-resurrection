@@ -10,6 +10,8 @@ Use the normal logged-in MacBook account. Do not run Terminal or the app as root
 
 Target: standard Digidesign Mbox 2, VID `0x0dba`, PID `0x3000`, configuration 1.
 
+Use PR #56's implementation branch `integration/consolidated-driver-2026-12-25`, current head `b33f00347cf2fc08687e9c3c4a9db42aa11379a6`. Make sure the local repository contains the read-only preflight script and updated app source. Check `git status` before updating; do not reset or discard any local Work/Codex changes to get onto this commit.
+
 ## Stage 1 — capture the read-only baseline
 
 From the repository root, run:
