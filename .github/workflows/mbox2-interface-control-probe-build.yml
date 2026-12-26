@@ -1,4 +1,4 @@
-name: Build and validate Mbox 2 Control app and USB probes
+name: Build interface-6 Mac and Linux status probes
 
 concurrency:
   group: interface-control-probe-build-${{ github.ref }}
@@ -16,7 +16,6 @@ on:
       - "Mbox2Control/Models/Mbox2Device.swift"
       - "Mbox2Control/Models/Mbox2AudioStreamTopology.swift"
       - "Mbox2Control/Views/ContentView.swift"
-      - "Mbox2Control.xcodeproj/**"
       - "tests/swift/Mbox2AudioStreamTopologyTests.swift"
       - "tools/mbox2-io-usb-host-access-probe.swift"
       - "tools/README-mbox2-io-usb-host-access-probe.md"
@@ -34,7 +33,6 @@ on:
       - "Mbox2Control/Models/Mbox2Device.swift"
       - "Mbox2Control/Models/Mbox2AudioStreamTopology.swift"
       - "Mbox2Control/Views/ContentView.swift"
-      - "Mbox2Control.xcodeproj/**"
       - "tests/swift/Mbox2AudioStreamTopologyTests.swift"
       - "tools/mbox2-io-usb-host-access-probe.swift"
       - "tools/README-mbox2-io-usb-host-access-probe.md"
@@ -86,62 +84,6 @@ jobs:
             tests/swift/Mbox2AudioStreamTopologyTests.swift \
             -o "${RUNNER_TEMP}/mbox2-topology-tests"
           "${RUNNER_TEMP}/mbox2-topology-tests"
-
-      - name: Inspect Xcode project and selected SDK
-        run: |
-          sw_vers
-          uname -m
-          xcodebuild -version
-          xcodebuild -list -project Mbox2Control.xcodeproj
-      - name: Build Apple Silicon companion app
-        run: |
-          xcodebuild \
-            -project Mbox2Control.xcodeproj \
-            -scheme Mbox2Control \
-            -configuration Debug \
-            -sdk macosx \
-            -derivedDataPath "${RUNNER_TEMP}/Mbox2ControlDerivedData" \
-            -arch arm64 \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY=- \
-            CODE_SIGNING_REQUIRED=YES \
-            CODE_SIGNING_ALLOWED=YES \
-            ENABLE_APP_SANDBOX=NO \
-            build
-      - name: Verify app and create development DMG
-        run: |
-          APP="${RUNNER_TEMP}/Mbox2ControlDerivedData/Build/Products/Debug/mBox 2 Control.app"
-          test -d "$APP"
-          codesign --verify --deep --strict --verbose=2 "$APP"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist"
-          mkdir -p dist
-          ditto "$APP" "dist/mBox 2 Control.app"
-          mkdir -p "${RUNNER_TEMP}/mbox2-dmg-root"
-          ditto "$APP" "${RUNNER_TEMP}/mbox2-dmg-root/mBox 2 Control.app"
-          cat > "${RUNNER_TEMP}/mbox2-dmg-root/READ-ME-FIRST.txt" <<'EOF'
-mBox 2 Control — development test build
-
-This disk image contains the companion application only. It is not an audio-driver
-installer and does not install an AudioServerPlugIn or enable Mbox 2 audio I/O.
-
-The app includes the current diagnostics for bounded USB ownership investigation.
-The physical Mbox 2 stream-publication and USB ownership issues remain unresolved.
-Do not interpret device detection or Audio MIDI Setup visibility as working audio.
-
-This is an ad-hoc signed development build. It is not notarised or intended for
-production deployment. Keep the original app and system configuration backed up.
-EOF
-          hdiutil create \
-            -volname "mBox 2 Control Development Build" \
-            -srcfolder "${RUNNER_TEMP}/mbox2-dmg-root" \
-            -ov -format UDZO \
-            "dist/mBox2-Control-0.1-build-$GITHUB_RUN_NUMBER.dmg"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mbox2-control-development-dmg
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
 
   build-standalone-host-access-probe:
     runs-on: macos-15
