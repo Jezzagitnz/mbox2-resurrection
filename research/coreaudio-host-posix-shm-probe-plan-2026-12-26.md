@@ -1,0 +1,56 @@
+# Actual AudioServerPlugIn-host POSIX shared-memory probe plan
+
+Date: 2026-12-26
+
+## Purpose
+
+The existing ABI-v2 POSIX shared-memory test proves that a normal user process can create the region and a second process running with the `_coreaudiod` UID can reopen, map, read the four-channel capture ring and write stereo playback. It does not prove that the actual AudioServerPlugIn host sandbox permits the same operation.
+
+This note defines the next decisive test. It is a test-only virtual audio driver and must not open, match, configure, reset or communicate with Mbox USB hardware.
+
+## Evidence boundary
+
+- Apple's standard-C *Creating an Audio Server Driver Plug-in* sample is explicitly designed to publish a minimal virtual device with two-channel float32 input and output. Apple documents that the sample bundle is installed in `/Library/Audio/Plug-Ins/HAL` and the host must reload/restart before the device is visible: https://developer.apple.com/documentation/coreaudio/creating-an-audio-server-driver-plug-in
+- Apple documents that AudioServerPlugIn code runs in a sandboxed host. A plug-in that accesses a named Mach service must list it in `AudioServerPlugIn_MachServices`; that key is not a generic POSIX-shm entitlement: https://developer.apple.com/library/archive/qa/qa1811/_index.html
+- The existing macOS 27 runner inspection found `(allow ipc-posix-shm)` in the system `com.apple.audio.coreaudiod.sb` profile. This is encouraging platform evidence, not proof that the exact Core Audio Driver Service helper profile and its current sandbox permit our chosen object name and permission model.
+- APM44 Bridge demonstrates a real AudioServerPlugIn-hosted driver creating POSIX shm and a normal user daemon opening it. Its direction is driver-created / daemon-opened and its mode 0666 is a deliberate local IPC tradeoff. Mbox needs the reverse direction (normal user engine creates; plug-in opens), so a direct test is still required.
+- The current ACL probe attempts to replace world-accessible mode 0666 with mode 0600 plus a named-user ACL for `_coreaudiod`. Its CI job is queued; do not infer its outcome.
+
+## Minimal test architecture
+
+1. Start with Apple's standard-C NullAudio sample as the AudioServerPlugIn object-model reference. Keep it in a test-only directory/target and retain its upstream license/attribution. Do not copy DriverKit sample code or introduce a dext.
+2. Add one test-only attach operation to the plug-in's non-realtime initialization path. It attempts `shm_open(O_RDWR)`, `fstat`, `mmap(MAP_SHARED)`, and the existing ABI-v2 header/layout validation. It must not open the object or perform mapping from `DoIOOperation`.
+3. Use a unique per-run object name and generation. The ordinary-user test engine creates and initializes the ABI-v2 region before the host loads the plug-in. The plug-in must receive the exact name through a test-only, non-secret configuration path; do not guess a fixed global name.
+4. The plug-in writes a small test marker into a dedicated test field/ring slot and records the observed effective UID, PID, object mode, object size, generation and validation result in a bounded diagnostic record. Do not log audio samples or sensitive data.
+5. A normal-user verifier checks the marker and exact generation, then removes the test object after the plug-in has detached. The plug-in must close/unmap on teardown. The harness must have a timeout and cleanup trap so a failed load cannot leave stale objects.
+6. Run only on an ephemeral hosted macOS runner. Install the test-only `.driver` bundle into the runner's HAL plug-in directory, reload the Core Audio host in that disposable runner, and verify that the expected test device appears and the attach marker is present. Do not install this probe on the user's MacBook or include it in the companion-app DMG.
+7. Record the actual process that loaded the plug-in (executable, PID, parent, effective UID), not an assumed `coreaudiod` identity. On Apple Silicon the host may be a Core Audio Driver Service helper.
+
+## Pass criteria
+
+A meaningful pass requires all of the following in the real host process:
+
+- plug-in load/initialization succeeds;
+- `shm_open` succeeds for the normal-user-created region;
+- `fstat` reports the expected object identity/size and permission mode;
+- `mmap` and ABI-v2 validation succeed;
+- the plug-in writes the generation-matched marker and the engine observes it;
+- clean detach/unmap occurs on driver teardown;
+- no LaunchDaemon, privileged helper, DriverKit extension, kernel extension, SIP change, forced interface ownership, or Mbox USB operation is involved.
+
+A process-level test under UID `_coreaudiod` is not a substitute. A plug-in loaded in-process by a standalone HAL test app is also not a substitute for the real Core Audio host.
+
+## Security and lifecycle requirements
+
+- Do not treat writable shared memory as an authentication boundary. Treat the region as untrusted local IPC and validate all lengths, offsets, alignments, channel counts, ring capacities and generation values before use.
+- Prefer mode 0600 plus a working named-user ACL if the ACL probe proves it is supported by the POSIX shm backing object and the real host can use it.
+- If the ACL probe fails, mode 0666 remains test evidence only, not an accepted production security design. Evaluate an alternate secure discovery/permission design or return to the Mach memory-entry candidate only if its LaunchAgent namespace is independently shown to be accessible from the real host.
+- Keep control-plane lifecycle (creation, generation, attach/detach, restart, stale-owner cleanup) out of realtime callbacks. The shared region should carry the fixed-layout audio data plane only.
+- Do not publish a production HAL device or connect USB streams until the host attach, lifecycle, and USB ownership gates are independently green.
+
+## Current status
+
+- ABI-v2 normal-user to `_coreaudiod` process exchange: PASS.
+- Actual CoreAudio-host sandbox attach: NOT YET IMPLEMENTED / TESTED.
+- Mode-0600 named-user ACL: QUEUED in Actions run 51898417559.
+- Mbox hardware: not accessed.
