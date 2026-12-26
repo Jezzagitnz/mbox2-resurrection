@@ -693,3 +693,13 @@ The crucial XPC-host job has not yet executed, so the new instrumentation has no
 The new PR #58 head's ACL job 160592530637 (run 51941383385) completed and reproduced the earlier result exactly: engine UID 501, _coreaudiod UID 202, shared-memory object mode 0600, ACL construction/validation passed, applying the same ACL to a regular file passed, but acl_set_fd on the POSIX shm descriptor failed with errno 22. The cross-UID reopen was correctly not attempted. Result: SHM_ACL_UNSUPPORTED_OR_DENIED. This is stronger repeatability evidence that this tested macOS POSIX shm implementation does not accept the named-user ACL operation; do not keep retrying the same ACL approach or describe it as an available security solution.
 
 The actual AudioServerPlugIn POSIX-shm attach job and the newly instrumented LaunchAgent memory-entry job remain queued at the last poll. The same-user XPC/ABI handoff passed, and protocol core tests passed. No conclusion about real-host Mach XPC or POSIX shm access should be drawn until those two host jobs finish and their logs are inspected.
+
+
+### Bootstrap-context capture refinement — 27 December 2026
+
+A further source-only refinement was added to PR #58 after reviewing the instrumentation against the handover acceptance criteria:
+- LaunchAgent identity logging now includes the parent executable path as well as parent PID.
+- The probe script records launchctl's read-only service record for the exact gui/<uid>/<label> LaunchAgent and a bounded read-only system/com.apple.audio.coreaudiod launchd record before starting the untrusted negative client and CoreAudio host test.
+- Implementation commits: service identity refinement 9d0cf6464a1e992de796a8c768fd688660a178de; script bootstrap-context capture 561410f0790f10a3f412e8624e525e28c24ba2fd.
+
+This adds evidence about the LaunchAgent's own registration domain and the system CoreAudio job record. It still cannot by itself prove which bootstrap namespace the driver-host process uses; the host's own process path/parent and actual XPC outcome remain decisive. The new commits supersede the earlier PR #58 head d519a5c. Check Actions on the updated head; older queued jobs may be replaced by the newer PR revision. No runtime result is claimed for these two refinement commits, and no hardware was accessed.
