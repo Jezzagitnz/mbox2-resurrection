@@ -714,3 +714,8 @@ On the latest instrumented PR #58 head 561410f0790f10a3f412e8624e525e28c24ba2fd,
 The instrumented per-user LaunchAgent Mach memory-entry host test remains queued at the last poll. It is now a secondary comparison, not the leading IPC path. Its result must still be inspected because it can clarify service visibility and process identity, but POSIX shm has demonstrated actual CoreAudio-host reachability.
 
 No Mbox hardware was accessed. This is a hosted macOS test with a synthetic NullAudio device and a temporary mode-0666 POSIX shm object; it does not validate Mbox USB streaming or end-to-end audio.
+
+
+### XPC probe compile issue found and corrected — 27 December 2026
+
+The first run of the new instrumented per-user LaunchAgent job (job 160593236567, run 51941616426) reached the service compile step and failed under -Werror because the newly added parent-path logging format string had one missing integer argument. This is a test instrumentation defect, not a runtime XPC or CoreAudio failure. Corrected the argument list in PR #58 commit ed50b29828eeb463abff78906237643f5f02c450. The updated PR head must rerun the LaunchAgent job before any XPC runtime conclusion is recorded. The independent actual CoreAudio POSIX shm host-attach result remains valid. No Mbox hardware was accessed.
