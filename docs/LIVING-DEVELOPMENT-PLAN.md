@@ -381,3 +381,13 @@ The push should trigger a fresh PR workflow run for the corrected head. Recheck 
 - No hardware was accessed and no implementation branch was changed in this pass.
 - Next action is to review the checklist against the next development artifact and record the actual package evidence. Keep PR #59 open as the shared handover surface.
 - A device-only hourly check named “Mbox 2 GitHub work check” was scheduled to watch for meaningful GitHub changes and eligible offline work.
+
+### Companion app and Core Audio status recheck
+
+- PR #58 head `9ccd7d905fd8c22ffbe0b370df9d6ba035efe062` completed [app build 51904183443](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51904183443). The build, signature verification and artifact upload steps succeeded. Its unexpired `mbox2-control-local-app-macos` artifact is ID `17895315825`.
+- PR #56 head `6851ecd9854cf4c858170c4ccde16c996f332c19` also has a successful [app build 51898158280](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51898158280), artifact ID `17892469817`. The two heads have different app source in `Mbox2Control/Services/Mbox2USBService.swift`. The PR #56 change `9b3717e` is not in the PR #58 app source. A newer artifact timestamp alone does not establish that the app includes every PR #56 change.
+- The companion app, read-only Core Audio inventory and offline HAL bridge are separate from a production AudioServerPlugIn. The host probe in PR #58 is test-only. No live Mbox playback/capture or production plug-in has been demonstrated.
+- [Protocol run 51904183440](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51904183440) completed successfully. The Core Audio host/IPC run `51904183421` still returned no job records at this check. Its result remains unverified.
+- [Draft PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60) provides the companion release checklist. Use the source SHA and artifact identity when selecting a build, and keep package evidence distinct from driver acceptance.
+
+No hardware was accessed in this recheck. The next app packaging step is to establish a single reconciled source head and verify its own build artifact before describing it as the latest complete companion app.
