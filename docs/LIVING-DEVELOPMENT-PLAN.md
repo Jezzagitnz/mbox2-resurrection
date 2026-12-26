@@ -1,0 +1,160 @@
+# Mbox 2 — Living Development Plan and Session Handover
+
+**Status date:** 26 December 2026 (NZ time)  
+**Purpose:** This is the shared coordination document for the ChatGPT conversation and the MacBook Work/Codex session. Keep it current as implementation, research and test evidence changes.
+
+> **Rule:** This document is the single shared work queue and handover record. Read it before starting a substantial task; update it in the same work session when decisions, evidence, status or next actions change. Do not create parallel competing plans.
+
+## How both sessions should use this document
+
+1. At the start of a session, read this file and inspect the linked implementation PRs and their current CI state. Do not assume the status below is still current.
+2. Before coding, check the relevant branch, commits, open PRs and existing tests. Avoid duplicating work already present in another branch or PR.
+3. Work on implementation in the appropriate implementation branch/PR. Do not put driver code into this coordination PR.
+4. Update this file when a task changes state, a test provides new evidence, a decision changes, or a new blocker appears. Include commit/PR/run links and the exact evidence.
+5. Use the status definitions below. A compile-only result is not proof of runtime behaviour. A hosted test is not a hardware test.
+6. Record the next concrete action and its acceptance criteria before handing work to the other session.
+7. If both sessions edit this file, fetch the latest branch before editing and resolve any conflict by preserving both sessions' evidence and decisions.
+
+### Status definitions
+
+- **GREEN** — acceptance criteria met with recorded, reproducible evidence at the required layer.
+- **ORANGE** — viable and actively investigated, but acceptance criteria are not yet met or target-machine/hardware evidence is missing.
+- **RED** — failing, blocked, or known not to meet the required outcome.
+- **PARKED** — deliberately deferred or excluded by project-owner constraints. Do not silently reactivate.
+
+Never turn a task green because code exists, it compiles, a simulated test passes, or a device merely appears in Audio MIDI Setup.
+
+## Project goal
+
+Deliver a functional modern macOS driver for the **standard Digidesign Mbox 2** on Apple Silicon, with genuine playback and capture through CoreAudio. The target audio topology is **4 input channels and 2 output channels**. Capture must preserve genuine **24-bit audio**; 16-bit-only capture is not an acceptable final result.
+
+The physical Mbox already appears in Audio MIDI Setup. The established symptom is **zero published audio channels / no valid streams**, not failure to discover the device.
+
+## Non-negotiable constraints and decisions
+
+- Keep this project entirely separate from RAVUNA. Do not reuse its name, namespace, branding, bundle IDs, repositories or architecture.
+- Target standard Mbox 2 only: VID 0x0dba, PID 0x3000, bcdDevice 312 / firmware 1.38.
+- Preferred direction: ordinary user-space USB process, shared-memory audio transport and CoreAudio integration. Keep USB work out of realtime HAL callbacks.
+- No SIP disabling; no forced USB seize/takeover; no forced termination or bootout of Apple services; no privileged helper; no kernel extension; no DriverKit/dext in the main plan. DriverKit is excluded unless the project owner explicitly reopens it after ordinary-access and firmware alternatives are exhausted.
+- No paid Developer ID route is assumed for the main plan.
+- No firmware writes, EEPROM writes, bootloader operations, USB reset, speculative vendor requests or risky hardware operations without explicit project-owner authorisation.
+- Firmware 1.43 is not a solution to the current ownership/stream-publication problem and is ruled out.
+- Custom firmware remains a small, static feasibility investigation only; no writes or flashing.
+- MboxDIY and Line 6 are reference material, not mandatory implementation dependencies. Reuse useful findings without forcing their architecture onto this project.
+- Before any Mbox operation that requires the device connected, the user-facing instruction must prominently say **PLUG IN THE MBOX 2 BEFORE CONTINUING**, and identify whether the action is read-only or opens an interface / changes USB state / sends a request.
+- Keep the companion app's diagnostics available in development DMGs. Diagnostics are essential until a working driver is established; they may be removed from a later stable 1.x release only after the driver is working.
+
+## Current status snapshot
+
+This is the last verified snapshot. Recheck live GitHub status at the beginning of each session.
+
+| Workstream | Status | Evidence / remaining gate |
+|---|---|---|
+| USB discovery and descriptor baseline | GREEN | Physical device discovery and complete 646-byte configuration descriptor are established. Do not repeat basic enumeration/descriptor work. |
+| Zero-channel diagnosis | GREEN for diagnosis | Physical device is visible but has zero published channels / no valid streams. This is the established symptom, not a solved driver. |
+| S24_3BE / float32 conversion and offline PCM validation | GREEN for offline validation | Reconciled validation branch includes exhaustive signed 24-bit conversion coverage and the hosted protocol suite passed 31/31. No hardware audio proven. |
+| Ring buffers, cadence, bridge and synthetic buffering | GREEN for offline tests | Hosted tests pass; production scheduling, clocking, underrun/overrun and device integration still need proof. |
+| Same-user XPC memory-entry prototype | GREEN for prototype | Hosted macOS test verified launchd activation, memory-entry transfer, service mapping, shared write visibility and client reply. Does not prove coreaudiod access or production lifecycle. |
+| Cross-process XPC/shared memory with coreaudiod | ORANGE | Must validate permissions, memory-entry lifetime, service lifecycle, stale-owner cleanup, crash/restart and negotiation in the real CoreAudio process context. |
+| Physical USB streaming-interface ownership (interfaces 2/4/5) | ORANGE — PRIMARY BLOCKER | Ordinary access/ownership path remains unresolved. Do not treat interface 6 access or a device-level open as proof that streaming interfaces can be opened. |
+| Physical CoreAudio stream publication | ORANGE — PRIMARY BLOCKER | Must discover why the already-visible physical device has no valid streams/formats/channel configuration. Read-only CoreAudio inventory is the next evidence step when the MacBook is available. |
+| Actual USB isochronous transport | ORANGE | Transport primitives exist, but do not bypass interface ownership and do not yet demonstrate stable live capture/playback. Cancellation/unplug teardown remains conservative and incomplete. |
+| AudioServerPlugIn production integration | RED / NOT IMPLEMENTED | No installable production AudioServerPlugIn driver is yet established. The shared-memory/HAL work is prototype/foundation only. |
+| Companion-app development DMG | RED / UNVERIFIED | Latest app-build workflow run failed with zero jobs. Root cause not yet established; no verified DMG artifact from that run. |
+| End-to-end Mbox playback and capture | RED / NOT DEMONSTRATED | No successful live audio round-trip has been demonstrated. |
+| Custom firmware feasibility | ORANGE / SECONDARY | Static feasibility only. No firmware writes or flashing. |
+| Line 6 / MboxDIY reference research | GREEN as reference review | Useful architectural/diagnostic findings recorded; not proof that those drivers solve Mbox ownership. |
+
+## Active implementation PRs and evidence
+
+- **PR #56 — consolidated driver/app/USB/shared-memory foundation:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/56  
+  Last checked 26 Dec: open draft; head `7b84d1abb06c8e82f4f370c3773d2da4bed8ccc9`. The consolidated hosted checks passed, including the standalone same-user XPC memory-entry prototype. The XPC test is a prototype milestone, not coreaudiod integration.
+- **PR #57 — original offline PCM validation source:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/57  
+  Retain as historical source/reference. Do not close or merge it as part of routine reconciliation without project-owner approval.
+- **PR #58 — PCM validation reconciled with latest XPC integration:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/58  
+  Last checked 26 Dec: open draft, head `bc684415108d8232720883570170ff80c81dd5a0`, based on the latest PR #56 head at creation. Its hosted Protocol core tests passed **31/31**. It is still a draft and must not be merged without explicit approval.
+- **This coordination PR:** keep open as the durable shared work plan. Do not merge it while it is serving as the active handover surface.
+
+### Recent verified test details
+
+- Same-user Mach memory-entry XPC prototype: `reply_received=yes`, `reply_error=no`, `service_map_result=0`, `generation_match=yes`, `shared_write_visible=yes`, `result=PASS`.
+- Reconciled protocol suite: **100% tests passed, 31/31**, total test time 0.45 s in the recorded hosted run.
+- These are hosted tests. No Mbox hardware was accessed for these results.
+
+### App build workflow failure
+
+Workflow: `.github/workflows/mbox2-control-app-build.yml`  
+Run: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51873691017
+
+The run is marked failed but GitHub returned **zero jobs**. The cause is not yet known. Do not claim this is an Xcode compile failure or runner-label issue without further evidence. Inspect the workflow run/check-suite/event metadata and determine why the job was not created. Then fix and rerun. The workflow currently specifies `runs-on: xcode-27`; verify runner availability against the actual repository/Actions configuration rather than guessing.
+
+## Ordered work queue
+
+### P0 — resolve the physical stream-publication / ownership blocker
+
+1. **Run the app's read-only CoreAudio inventory on the target MacBook when available.**
+   - Record physical AudioDeviceID, UID/model UID, transport, alive/running state, stream IDs, direction, stream format and channel configuration.
+   - Determine whether CoreAudio publishes zero stream objects or publishes streams with unusable formats/configuration.
+   - Acceptance: a timestamped, saved diagnostic report with the exact device and stream properties. No USB state change.
+2. **Continue ordinary-access ownership investigation for interfaces 2/4/5.**
+   - Distinguish device-level open, interface open, interface claim, alternate-setting selection and pipe creation.
+   - Compare ordinary open behaviour and IORegistry ownership evidence without seizing or forcibly stopping Apple's service.
+   - Use existing evidence first; do not repeat completed basic inventory.
+   - Acceptance: a reproducible ordinary-access path that obtains the required streaming interface(s), or a clear, evidence-backed finding that the constrained path is unavailable on the tested macOS version.
+3. **Reconcile startup/firmware readiness evidence.**
+   - Keep the Mavericks one-byte handshake (0xC0/0x85, value 1, index 1, length 1) distinct from the Linux 18-byte boot-status request (same request pair, index 0, length 18).
+   - Static review first. Do not send new vendor requests without explicit approval.
+   - Acceptance: a source-backed startup sequence and safe, bounded test proposal.
+4. **Compare other non-class-compliant USB audio devices and Apple class-driver behaviour.**
+   - Focus on how macOS exposes streams, ownership, matching and AudioControl/AudioStreaming descriptor acceptance.
+   - Do not drift into generic research; every finding must answer a concrete Mbox 2 question.
+
+### P1 — make the transport/HAL foundation production-capable
+
+5. Validate the XPC memory-entry design in the actual CoreAudio process/security context. Test entitlement/permission boundaries, memory lifetime, restart, stale owner cleanup and failure recovery.
+6. Integrate the existing ring bridge with a clearly defined producer/consumer lifecycle, clock model, sample-time progression and non-realtime wakeup strategy.
+7. Complete isochronous transport stop/cancel/unplug teardown only where Apple API guarantees support it. Do not free interface/session/transaction memory while callbacks may still be outstanding.
+8. Add a real AudioServerPlugIn target only when its USB ownership and macOS matching strategy is technically viable within project constraints. Do not present a virtual 2-in/2-out device as a working Mbox until actual USB capture/playback is connected.
+9. Preserve 4-in/2-out topology and prove 24-bit capture end to end. Keep S/PDIF/MIDI lower priority than stable analog capture/playback, but do not silently reduce the required capture bit depth.
+
+### P2 — companion app and release engineering
+
+10. Fix the app-build workflow's zero-job failure and produce a verifiable development DMG.
+11. Keep the complete diagnostics UI and code in development builds, with read-only checks clearly separated from state-changing tests.
+12. Ensure the DMG readme states that the package is a companion app only unless/until it genuinely includes a functional driver installer.
+13. Add a release checklist that verifies app signature, bundle contents, diagnostic coverage, architecture and actual driver installation/streaming separately.
+
+### P3 — constrained fallback / reference work
+
+14. Continue only small static custom-firmware feasibility work; no flashing, EEPROM writes or risky requests.
+15. Keep Line 6 and MboxDIY as reference implementations/findings. Do not copy seizure, privileged, DriverKit or incompatible USB ownership mechanisms.
+
+## Hardware test boundary
+
+**Last verified coordination update: no Mbox hardware was accessed in the hosted CI runs listed above.**
+
+Before a hardware session:
+- Say **PLUG IN THE MBOX 2 BEFORE CONTINUING**.
+- State exactly what will be read or changed.
+- Prefer read-only CoreAudio/IORegistry inspection first.
+- Separate ordinary open/close from interface claim, alternate-setting changes, USB reset and vendor requests.
+- Save raw output and a concise interpretation in the repository under an appropriately dated research/session-record path.
+- Do not ask the user to repeat tests already captured in the repository.
+
+## Session handover — 26 December 2026
+
+**Completed in the latest ChatGPT GitHub pass**
+- Reconciled the offline PCM validation files from PR #57 onto the latest XPC integration lineage, retaining both parent histories.
+- Opened PR #58; its hosted protocol test suite passed 31/31.
+- Confirmed the XPC memory-entry prototype remains green on the consolidated branch.
+- Identified the companion-app workflow failure as a zero-job run; root cause remains unknown.
+- Created this living coordination plan so both sessions share one current queue and handover record.
+
+**Next session should do, in order**
+1. Read this file and recheck PR #56, #58 and their latest workflow runs.
+2. Investigate the app-build zero-job failure from Actions metadata; do not guess its cause.
+3. Continue P0 physical CoreAudio stream-publication and ordinary interface ownership research, avoiding duplicated descriptor/discovery work.
+4. When the MacBook is available, run the read-only CoreAudio inventory before any USB state-changing test.
+5. Update this file with exact commits, CI evidence, decisions and the next handover.
+
+**Do not merge PR #56, #57, #58 or this coordination PR without explicit project-owner approval.**
