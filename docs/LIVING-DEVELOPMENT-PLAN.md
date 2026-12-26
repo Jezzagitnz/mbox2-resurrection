@@ -158,3 +158,27 @@ Before a hardware session:
 5. Update this file with exact commits, CI evidence, decisions and the next handover.
 
 **Do not merge PR #56, #57, #58 or this coordination PR without explicit project-owner approval.**
+
+
+## Additional review — 26 December 2026, afternoon (NZ)
+
+### Live repository recheck
+- PRs #56, #57, #58 and #59 remain open drafts and mergeable. No PR was merged or closed.
+- PR #56 remains at head `7b84d1abb06c8e82f4f370c3773d2da4bed8ccc9`; its latest commit only changes `tools/test-mach-memory-entry-xpc.sh` (23 additions, 3 deletions). The XPC workflow run on that commit succeeded; the app workflow run failed.
+- The app workflow run `51873691017` is completed/failure, event `push`, head `7b84d1a`, check-suite ID `140213300464`; its jobs endpoint returns an empty array and its artifacts endpoint reports zero artifacts. The run's timing endpoint contains no billable job time.
+- The app workflow definition at that commit contains one job, `build-macos-app`, with `runs-on: xcode-27`. Its push trigger is restricted to the integration branch and paths under `Mbox2Control/**`, `Mbox2Control.xcodeproj/**`, or the workflow file itself. The triggering commit's GitHub commit record lists only `tools/test-mach-memory-entry-xpc.sh` as changed.
+- This is an unexplained mismatch between the push event/run and the workflow's declared path filters, followed by a zero-job failure. It is not evidence of an Xcode compile error. The runner label is present in the job definition, but zero jobs means runner availability has not been tested by an actual queued job. Do not change the runner label without evidence.
+- No DMG artifact was produced. The app-build blocker remains RED / UNVERIFIED.
+
+### CoreAudio inventory review
+- Reviewed `tools/mbox2-coreaudio-readonly-inventory.cpp`, its README and `research/coreaudio-stream-publication-diagnostic-semantics-2026-12-25.md` on the integration branch.
+- The standalone inventory already queries the key layers needed to classify the zero-channel symptom: device UID/model UID, transport, nominal and available rates, alive/running state, owned stream objects filtered by `kAudioStreamClassID`, stream IDs by global/input/output scope, stream configuration buffers/channel counts, stream owner/direction/terminal/starting channel, active state, current physical/virtual formats, available formats, and hog PID.
+- The diagnostic is explicitly read-only: CoreAudio property getters only; no IOProc start, device setting changes, USB open, or USB request. Its README already gives the build/run commands and interpretation cases.
+- Therefore do not create another overlapping inventory tool or repeat basic descriptor discovery. The remaining P0 action is to run this existing diagnostic on the target MacBook with the physical Mbox connected, save the complete output, and compare the physical device against MboxDIY only if it is already installed.
+- No Mbox hardware was accessed in this review.
+
+### Next actions from this pass
+1. Resolve the app workflow event/zero-job anomaly from GitHub's check-suite or workflow-run diagnostics. Confirm whether the run was created for a path-filtered push, whether a workflow-level validation failure occurred, and whether the custom `xcode-27` label exists in the repository's actual runner configuration. Do not infer runner availability from the label alone.
+2. If GitHub's API surface cannot expose the missing check-suite annotations or runner configuration, record that as the exact evidence gap and use a controlled workflow_dispatch or a minimal test workflow only when the repository has an authorised dispatch mechanism. Do not rewrite the build workflow speculatively.
+3. When the MacBook is available, use the existing read-only CoreAudio inventory before any USB ownership experiment. This is a no-USB-state-change diagnostic.
+4. Continue the ordinary-access ownership investigation from existing IORegistry/interface evidence; do not repeat completed device enumeration and do not use forced takeover, daemon bootout, SIP reduction or privileged paths.
