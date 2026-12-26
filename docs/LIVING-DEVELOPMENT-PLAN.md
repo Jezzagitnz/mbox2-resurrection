@@ -606,3 +606,20 @@ For PR #58 commit `3c99721d7d9bc69bcb635e38dece759cbf9a9ffe`, the [app build](ht
 ### Local audio regression rerun
 
 All 13 standalone audio tests passed again on native arm64, including Swift audio models, PCM conversion and fidelity, level meter, cadence, buffering, ring stress and HAL bridge tests. Synthetic SNR was 142.07 dB. The failed hosted integration workflows were not rerun; their failure status remains unchanged. No hardware was accessed.
+
+
+### Latest hosted IPC and companion-app results — 27 December 2026 (NZ)
+
+- The latest PR #58 validation run for head `3c99721d7d9bc69bcb635e38dece759cbf9a9ffe`, run [51928603583](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583), has now completed:
+  - `same-user-memory-entry-handoff`: **PASS**. Launchd/XPC Mach memory-entry transfer and cross-process ABI-v2 POSIX shared-memory exercise both passed.
+  - `coreaudio-host-posix-shm-attach`: **PASS at test-only hosted integration layer**. Actual CoreAudio host PID 1293, UID 202 opened, mapped and wrote to the engine-created POSIX shm object; `host_marker=observed`, `result=PASS`. The object was mode 0666, so this proves host access only, not a production-safe permission model.
+  - `posix-shm-acl-cross-uid`: **FAIL as expected from the differentiated probe**. UID 501 engine, UID 202 coreaudiod; mode 0600; ACL validated; same ACL applied to regular file successfully; POSIX shm ACL set failed with errno 22; cross-UID reopen not run. Result `SHM_ACL_UNSUPPORTED_OR_DENIED`.
+  - `coreaudio-host-launchagent-memory-entry`: **FAIL**. The untrusted-client negative test passed first (`untrusted_peer_status=8`, `result=PASS_UNTRUSTED_PEER_REJECTED`). The LaunchAgent then reported listener ready, but rejected the CoreAudio plug-in's XPC peer: PID 1240, EUID 501, while the service expected `_coreaudiod` UID 202. Consequently it did not return the Mach memory entry and the host did not map/write it. This is an identity/authorization mismatch at the service boundary, not evidence that Mach memory-entry mapping itself failed. The logs separately show coreaudiod PID 1303 loading/enumerating the test plug-in, but the service-side peer PID 1240 has not yet been resolved to an executable path. Do not treat the per-user LaunchAgent route as viable yet.
+- Interpretation / next steps:
+  1. Keep the mode-0666 POSIX shm host-attach result as a useful process-boundary proof only; do not use it as production security design.
+  2. Keep POSIX shm + extended ACL blocked on this tested macOS build.
+  3. Investigate the actual XPC peer identity for PID 1240 (log `proc_pidpath`, audit token / signing identity and parent where available) and determine whether the CoreAudio plug-in's client-side XPC request is running under the logged UID 501 despite the host process UID 202. Do not simply weaken the service's UID check to accept arbitrary GUI-user clients; define and test a defensible authorization rule first.
+  4. If the peer identity can be safely authenticated, rerun the host memory-entry test and verify reconnect, service restart, generation fencing and teardown. Otherwise close this LaunchAgent path under current no-privileged-daemon constraints.
+- Companion app build run [51928603516](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603516) completed successfully: build, strict signature/bundle verification and artifact upload passed. Artifact `mbox2-control-local-app-macos`, ID `17904589987`. This is the companion app only, not a driver or proof of audio I/O.
+- Protocol core test run [51928603549](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603549) passed. Standalone Apple Silicon host-access probe build/upload run [51928603563](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603563) produced its probe artifact; its separate compile job was cancelled, so do not claim that compile as passed.
+- These are hosted CI results only. No Mbox hardware was accessed and no test was run on the user's MacBook. PR #58 remains open/unmerged; PR #59 remains the single shared work queue.
