@@ -64,7 +64,7 @@ static void Mbox2HostProbeDetach(void)
 
 static void Mbox2HostProbeAttach(void)
 {
-    struct stat metadata;
+    struct stat metadata = {0};
     gMbox2HostProbeFD = shm_open(MBOX2_HOST_PROBE_SHM_NAME, O_RDWR, 0);
     if(gMbox2HostProbeFD < 0)
     {
