@@ -6,7 +6,7 @@ Date: 2026-12-26
 
 The project requires a user-space USB engine and an AudioServerPlugIn, but the project owner has ruled out a privileged helper / system LaunchDaemon. The engine therefore needs a transport that a per-user LaunchAgent can expose to the CoreAudio plug-in process without requiring a system-domain Mach service.
 
-The ABI-v2 shared-memory layout is transport-neutral. The recent Mach memory-entry/XPC prototype proves the region and ring layout can be mapped and used across two ordinary same-user processes. It does **not** yet prove that the sandboxed CoreAudio host can discover the XPC service or obtain the memory-entry right.
+The ABI-v2 shared-memory layout is transport-neutral. The recent Mach memory-entry/XPC and POSIX shm prototypes prove the region and ring layout can be mapped and used across two ordinary same-user processes. Neither yet proves that the sandboxed CoreAudio host can attach to the region under its real process sandbox.
 
 ## Mach-service namespace constraint
 
@@ -65,6 +65,7 @@ Generic App Sandbox documentation warns that POSIX `shm_open` can return EPERM f
 ## Current evidence status
 
 - Same-user launchd/XPC memory-entry mapping of the real ABI-v2 rings: **PASS** on hosted Apple Silicon macOS 15 CI.
+- Same-user POSIX shm create/reopen/map of the real ABI-v2 region, including playback-ring read and capture-ring write across separate processes: **PASS** on hosted Apple Silicon macOS 15 CI. The test uses a unique object name and unlinks it after the exchange.
 - Actual AudioServerPlugIn access to the same-user POSIX shm region under the CoreAudio host sandbox: **NOT TESTED**.
 - Mbox USB ownership and live USB-to-ring transfer: **NOT RESOLVED**.
 - No Mbox hardware was accessed for this research.
