@@ -32,7 +32,7 @@ static void log_process_identity(void) {
     const pid_t pid = getpid();
     const int path_result = proc_pidpath(pid, executable, sizeof(executable));
     fprintf(stderr,
-            "ENGINE: service_identity pid=%d uid=%u gid=%u ppid=%d path_result=%d path=%s USER=%s HOME=%s XPC_SERVICE_NAME=%s\\n",
+            "ENGINE: service_identity pid=%d uid=%u gid=%u ppid=%d path_result=%d path=%s USER=%s HOME=%s XPC_SERVICE_NAME=%s\n",
             pid, (unsigned)geteuid(), (unsigned)getegid(), getppid(), path_result,
             path_result > 0 ? executable : "<unavailable>",
             getenv("USER") ? getenv("USER") : "<unset>",
@@ -58,12 +58,12 @@ static void handle_peer(xpc_connection_t peer) {
         char peer_path[PROC_PIDPATHINFO_MAXSIZE] = {0};
         const int peer_path_result = proc_pidpath(peer_pid, peer_path, sizeof(peer_path));
         fprintf(stderr,
-                "ENGINE: peer_identity pid=%d uid=%u gid=%u asid=%d path_result=%d path=%s\\n",
+                "ENGINE: peer_identity pid=%d uid=%u gid=%u asid=%d path_result=%d path=%s\n",
                 peer_pid, (unsigned)peer_uid, (unsigned)peer_gid, peer_asid,
                 peer_path_result, peer_path_result > 0 ? peer_path : "<unavailable>");
         fflush(stderr);
         if (expected_uid == (uid_t)-1 || peer_uid != expected_uid) {
-            fprintf(stderr, "ENGINE: rejected peer pid=%d uid=%u expected_coreaudiod_uid=%u\\n",
+            fprintf(stderr, "ENGINE: rejected peer pid=%d uid=%u expected_coreaudiod_uid=%u\n",
                     peer_pid, (unsigned)peer_uid, (unsigned)expected_uid);
             fflush(stderr);
             xpc_object_t denied = xpc_dictionary_create_reply(event);
@@ -74,7 +74,7 @@ static void handle_peer(xpc_connection_t peer) {
             }
             return;
         }
-        fprintf(stderr, "ENGINE: accepted CoreAudio peer pid=%d uid=%u\\n",
+        fprintf(stderr, "ENGINE: accepted CoreAudio peer pid=%d uid=%u\n",
                 peer_pid, (unsigned)peer_uid);
         fflush(stderr);
 
