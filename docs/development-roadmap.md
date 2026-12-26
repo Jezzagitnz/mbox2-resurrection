@@ -288,3 +288,5 @@ The PCM conversion test now round-trips all 16,777,216 signed 24-bit sample valu
 No hardware was accessed for this check. Live capture, playback, clock stability and Core Audio publication still require separate validation.
 
 The fractional PCM cadence test also passed locally at 44.1 kHz over 8,000 hypothetical 125 µs intervals, checking the cumulative sample count at every interval. This arithmetic test makes no claim about the device's endpoint configuration.
+
+Additional local tests passed for 4,096 changing four-channel capture frames and 4,096 stereo playback frames, checking channel order, low-bit values and playback sample timestamps.
