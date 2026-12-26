@@ -602,3 +602,7 @@ The running companion app’s visible window was checked without invoking device
 ### CI status refresh
 
 For PR #58 commit `3c99721d7d9bc69bcb635e38dece759cbf9a9ffe`, the [app build](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603516) and [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603549) completed successfully. The [XPC workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583) and [interface probe workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603563) now report failure. Their results remain unverified here. No hardware operations were performed.
+
+### Local audio regression rerun
+
+All 13 standalone audio tests passed again on native arm64, including Swift audio models, PCM conversion and fidelity, level meter, cadence, buffering, ring stress and HAL bridge tests. Synthetic SNR was 142.07 dB. The failed hosted integration workflows were not rerun; their failure status remains unchanged. No hardware was accessed.
