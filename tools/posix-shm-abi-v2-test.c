@@ -182,5 +182,5 @@ int main(void) {
 
     munmap(mapping, REGION_BYTES);
     shm_unlink(name);
-    return capture_visible ? 0 : 1;
+    return playback_visible ? 0 : 1;
 }
