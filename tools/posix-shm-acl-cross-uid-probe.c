@@ -158,6 +158,7 @@ int main(void) {
     errno = 0;
     acl_t acl = create_coreaudiod_allow_acl(coreaudiod_account->pw_uid);
     const int acl_build_errno = errno;
+    const int acl_built = acl != NULL;
     int regular_acl_result = -1;
     int regular_acl_errno = 0;
     int shm_acl_result = -1;
@@ -202,7 +203,7 @@ int main(void) {
     printf("shm_acl_errno=%d\n", shm_acl_errno);
 
     int exit_status = 1;
-    if (acl != NULL && regular_acl_result == 0 && shm_acl_result == 0) {
+    if (acl_built && regular_acl_result == 0 && shm_acl_result == 0) {
         const int child_result = child_reopen_and_write(name, coreaudiod_account);
         printf("coreaudiod_reopen_result=%d\n", child_result);
         printf("shared_write_visible=%s\n", words[1] == CHILD_VALUE ? "yes" : "no");
@@ -212,7 +213,7 @@ int main(void) {
         } else {
             printf("result=ACL_SET_BUT_CROSS_UID_OPEN_FAILED\n");
         }
-    } else if (acl == NULL || regular_acl_result != 0) {
+    } else if (!acl_built || regular_acl_result != 0) {
         printf("coreaudiod_reopen_result=not-run\n");
         printf("shared_write_visible=no\n");
         printf("result=ACL_CONSTRUCTION_OR_FILESYSTEM_CONTROL_FAILED\n");
