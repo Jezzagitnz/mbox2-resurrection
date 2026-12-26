@@ -37,7 +37,7 @@ Use these labels consistently:
 1. Companion-app Xcode 27 build, signature verification and development DMG packaging are now green. Xcode 27.1 on macOS 27.0.1 built the full app, verified its ad-hoc signature and uploaded the app bundle plus DMG as artifact 17884917224. The DMG is not notarised and is not a driver installer.
 2. Review the merged Swift diagnostic and UI source for type-check and concurrency issues.
 3. Wire the tested USB completion-to-packed-ring adapter into the actual isochronous transport worker.
-4. Build and test a POSIX shared-memory backend for ABI v2, then prove that an AudioServerPlugIn loaded by the real CoreAudio host can open/map a region created by a normal per-user LaunchAgent. This is the current no-privileged-helper candidate; the Mach XPC prototype passes same-user tests, but its likely system/user bootstrap-namespace mismatch makes it unsuitable as the assumed production path.
+4. Integrate the tested POSIX shared-memory backend into the AudioServerPlugIn lifecycle and prove that a plug-in loaded by the real CoreAudio host can open/map a region created by a normal per-user LaunchAgent. The same-user POSIX shm ABI-v2 exchange now passes; the actual CoreAudio-host sandbox attachment remains the decisive test. Keep Mach XPC as a validated experiment, not the assumed production path.
 5. At the next permitted MacBook session, run the read-only physical Core Audio inventory first. Only after reviewing that baseline should the user decide whether to run the one-shot interface-6 request.
 
 **Hardware status:** no Mbox hardware was accessed. No USB requests, interface opens, alternate-setting changes, service termination, resets, or firmware operations were performed.
