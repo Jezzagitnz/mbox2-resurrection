@@ -719,3 +719,8 @@ No Mbox hardware was accessed. This is a hosted macOS test with a synthetic Null
 ### XPC probe compile issue found and corrected — 27 December 2026
 
 The first run of the new instrumented per-user LaunchAgent job (job 160593236567, run 51941616426) reached the service compile step and failed under -Werror because the newly added parent-path logging format string had one missing integer argument. This is a test instrumentation defect, not a runtime XPC or CoreAudio failure. Corrected the argument list in PR #58 commit ed50b29828eeb463abff78906237643f5f02c450. The updated PR head must rerun the LaunchAgent job before any XPC runtime conclusion is recorded. The independent actual CoreAudio POSIX shm host-attach result remains valid. No Mbox hardware was accessed.
+
+
+### Corrected XPC probe rerun queued — 27 December 2026
+
+The missing format argument in the LaunchAgent identity log was corrected at PR #58 head ed50b29828eeb463abff78906237643f5f02c450. GitHub created a fresh Mach memory-entry XPC workflow run 51941727861; the coreaudio-host-launchagent-memory-entry job is 160593578716 and is queued at the last poll. The POSIX shm host-attach job is also queued for this exact head (160593578930), so the earlier pass at head 561410f remains the current valid POSIX host-access proof, but the full suite has not yet been repeated after the one-line logging fix. No XPC result is available yet for the corrected source.
