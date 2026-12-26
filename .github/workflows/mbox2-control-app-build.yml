@@ -30,6 +30,17 @@ jobs:
           sw_vers
           xcodebuild -version
           xcodebuild -showsdks
+      - name: Inspect CoreAudio host and sandbox profile (read-only)
+        run: |
+          ps -axo user,pid,comm | grep -E 'coreaudiod|DriverHelper|SandboxHelper' || true
+          find /System/Library/Sandbox/Profiles -maxdepth 1 -type f \\( -iname '*audio*' -o -iname '*driver*' \\) -print
+          for profile in /System/Library/Sandbox/Profiles/*audio* /System/Library/Sandbox/Profiles/*Audio*; do
+            if [ -f "$profile" ]; then
+              echo "----- $profile -----"
+              grep -nE 'ipc-posix-shm|mach-lookup|AudioServerPlugIn' "$profile" || true
+            fi
+          done
+          launchctl print system/com.apple.audio.coreaudiod 2>&1 | head -100 || true
       - name: Show Xcode project targets
         run: xcodebuild -list -project Mbox2Control.xcodeproj
       - name: Build ad-hoc signed, unsandboxed local app
