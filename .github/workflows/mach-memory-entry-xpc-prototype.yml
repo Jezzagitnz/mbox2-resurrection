@@ -11,6 +11,8 @@ on:
       - "tools/test-mach-memory-entry-xpc.sh"
       - "tools/posix-shm-abi-v2-test.c"
       - "tools/test-posix-shm-abi-v2.sh"
+      - "tools/posix-shm-acl-cross-uid-probe.c"
+      - "tools/test-posix-shm-acl-cross-uid.sh"
       - ".github/workflows/mach-memory-entry-xpc-prototype.yml"
   push:
     branches:
@@ -20,6 +22,10 @@ on:
     paths:
       - "tools/mach-memory-entry-xpc-*.c"
       - "tools/test-mach-memory-entry-xpc.sh"
+      - "tools/posix-shm-abi-v2-test.c"
+      - "tools/test-posix-shm-abi-v2.sh"
+      - "tools/posix-shm-acl-cross-uid-probe.c"
+      - "tools/test-posix-shm-acl-cross-uid.sh"
       - ".github/workflows/mach-memory-entry-xpc-prototype.yml"
 
 jobs:
@@ -31,3 +37,10 @@ jobs:
         run: bash tools/test-mach-memory-entry-xpc.sh
       - name: Exercise ABI-v2 POSIX shared memory across processes
         run: bash tools/test-posix-shm-abi-v2.sh
+
+  posix-shm-acl-cross-uid:
+    runs-on: xcode-27-arm64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe per-user ACL access to mode-0600 POSIX shared memory
+        run: bash tools/test-posix-shm-acl-cross-uid.sh
