@@ -228,3 +228,16 @@ A focused, bounded test package is now present on the PR #56 implementation bran
 **Build caveat:** the companion-app build workflow is still RED / UNVERIFIED because the previously investigated Actions run failed with zero jobs. The source action exists, but a fresh packaged app containing it has not yet been verified. Use a locally built app from the current PR #56 branch if available; do not assume an older installed app contains this diagnostic. The read-only shell preflight can be run independently of the app.
 
 **Hardware status:** this preparation changed repository files only. No Mbox hardware was accessed, no USB operation was attempted, and no app build or MacBook test was run in this pass.
+
+
+### Cooperative-open test refinement and app build recovery — 26 December 2026
+
+The cooperative ordinary-open action was refined on PR #56 implementation branch. It now records a result for each of interfaces **2, 4 and 5 independently**, rather than stopping at the first unavailable interface. A failure to enumerate or observe one interface is recorded against that interface and does not prevent the other two from being assessed. The per-interface operation remains bounded: ordinary IOUSBHostInterface open with options=0, one retry only after WasClosed, destroy any successful handle, and no seize, configuration/alternate-setting change, pipe creation, transfer, reset, or Apple service action.
+
+- Implementation commit: `9b3717e0205fef24069ea81ac74c83d84be0b64b`.
+- Run-sheet correction: commit `5eacc9c90f4b6be3ec37090a6c0e746d824c1f23`.
+- Xcode 27 source validation at the implementation commit passed: Swift parse, service/device-model typecheck with bridging header, isochronous transport typecheck, USB frame scheduler regression tests, and stream-topology regression tests. Exact hosted log confirms the changed `Mbox2USBService.swift` passed parse and typecheck.
+- The first zero-job app workflow runs were caused by malformed YAML indentation around the README here-document in the workflow's `run: |` block. This was confirmed by inspection: the heredoc body and terminator were at column zero, ending the YAML block before the remaining shell commands. The workflow has been corrected at commit `d10422667c9a89b9cb566e6fe76df41149d5f3ef`. This is not evidence of an unavailable Xcode runner.
+- Corrected app workflow run `51897676783` is now executing on the configured Xcode 27 runner. Job `build-macos-app` has completed checkout and `xcodebuild -list`; full app build, signature verification and DMG artifact upload are pending at time of this update.
+
+**Hardware status:** no Mbox hardware was accessed. The test refinement and CI work are repository/hosted-build only. The MacBook hardware test remains pending.
