@@ -68,7 +68,7 @@ This is the last verified snapshot. Recheck live GitHub status at the beginning 
 ## Active implementation PRs and evidence
 
 - **PR #56 — consolidated driver/app/USB/shared-memory foundation:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/56  
-  Last checked 26 Dec NZ afternoon: open draft; head `2ed4b083af4f2f9af595c5d69331bc31ae393676`. The cooperative ordinary-open action now reports interfaces 2, 4 and 5 independently. The app source type-checks, and the Apple Silicon development DMG build/signature/artifact upload passed in run `51897676783`. The XPC test remains a prototype milestone, not coreaudiod integration.
+  Last checked 26 Dec NZ afternoon: open draft; head `c2746639ce58b4a671d9ae2befaadf3351a203e7`. The cooperative ordinary-open action now reports interfaces 2, 4 and 5 independently. The app source type-checks, and the Apple Silicon development DMG build/signature/artifact upload passed in run `51897676783`. The XPC test remains a prototype milestone, not coreaudiod integration.
 - **PR #57 — original offline PCM validation source:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/57  
   Last checked 26 Dec: open draft; head `243a219717eb1a84e3f10c0e62763776ba2ac7a1`. Retain as historical source/reference. Do not close or merge it as part of routine reconciliation without project-owner approval.
 - **PR #58 — PCM validation reconciled with latest XPC integration:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/58  
@@ -268,7 +268,7 @@ The separate hardware-readiness candidate build also passed on PR #56 merge comm
 
 ## Current verified handover — 26 December 2026, NZ afternoon
 
-**Implementation branch:** PR #56, head `2ed4b083af4f2f9af595c5d69331bc31ae393676`.  
+**Implementation branch:** PR #56, head `c2746639ce58b4a671d9ae2befaadf3351a203e7`.  
 **Coordination branch:** this PR #59, head will advance with this update.  
 **App build:** green for companion-app packaging. Successful run `51897676783` created the current Apple Silicon development DMG and uploaded artifact `mbox2-control-local-app-macos`. Download it from the [Actions run](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783).  
 **Test preparation:** run sheet `docs/MBOX2-HARDWARE-TEST-RUN-SHEET.md` is updated with the artifact link. The first-stage script `tools/run-mbox2-preflight-inventory.sh` uses the existing read-only IORegistry and CoreAudio inventories. Their compile paths passed the hosted hardware-readiness build-only job.  
@@ -297,3 +297,6 @@ A new static API review is recorded in `research/xpc-audioserverplugin-mach-serv
 **Decision:** do not pursue a reverse-listener implementation inside the plug-in as a namespace workaround. The per-user LaunchAgent remains the only current admissible named-service candidate, but must be tested from the actual AudioServerPlugIn host process. The host may be a separate Core Audio Driver Service helper rather than `coreaudiod`; record the real executable, parent, effective UID and bootstrap context. If it cannot resolve the LaunchAgent service, stop this XPC path under the current constraints rather than introducing a LaunchDaemon.
 
 No Mbox hardware or USB operation is involved in this static review.
+
+
+Latest PR #56 head update: `c2746639ce58b4a671d9ae2befaadf3351a203e7` adds the static XPC listener/bootstrap boundary research note. No product code or hardware behaviour changed in that commit.
