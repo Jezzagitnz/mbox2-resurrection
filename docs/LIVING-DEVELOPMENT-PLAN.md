@@ -553,3 +553,7 @@ The running companion app’s visible window was checked without invoking device
 - The previous full hosted pass at e1f7b6136f7135d7110490eb22be49c9d8c525ce remains valid evidence for actual CoreAudio-host POSIX shm attachment and the existing XPC/ABI-v2 process tests. The ACL subtest remains open until the hardened probe produces its differentiated result.
 - Next: obtain the ACL matrix output, then decide whether POSIX shm ACLs are viable on this macOS version or whether the transport needs a different secure handle-discovery mechanism. Keep the actual CoreAudio-host attach test green only at its test-only hosted layer; no production driver or physical Mbox streaming is established.
 - No Mbox hardware accessed and no PR merged.
+
+### Companion artifact recheck — build 261
+
+[Run 51913938777](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913938777) completed successfully for PR #58 head `bbc97080776f58be40830986db8fbc1e9175779f`. The downloaded app bundle compares identical to the installed bundle, and the app source tree is unchanged from the previous build. No reinstall was needed. The protocol workflow also succeeded. No hardware was accessed.
