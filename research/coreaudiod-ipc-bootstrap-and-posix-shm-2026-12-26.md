@@ -6,7 +6,7 @@ Date: 2026-12-26
 
 The project requires a user-space USB engine and an AudioServerPlugIn, but the project owner has ruled out a privileged helper / system LaunchDaemon. The engine therefore needs a transport that a per-user LaunchAgent can expose to the CoreAudio plug-in process without requiring a system-domain Mach service.
 
-The ABI-v2 shared-memory layout is transport-neutral. The recent Mach memory-entry/XPC and POSIX shm prototypes prove the region and ring layout can be mapped and used across two ordinary same-user processes. Neither yet proves that the sandboxed CoreAudio host can attach to the region under its real process sandbox.
+The ABI-v2 shared-memory layout is transport-neutral. The Mach memory-entry/XPC prototype proves the region and ring layout can be mapped across same-user processes. The POSIX shm test now goes further: the engine-side object is created under the normal runner UID with mode 0666, and the HAL-side test process drops to the real _coreaudiod UID before reopening/mapping it and exchanging capture/playback frames. This proves the cross-UID permissions and ABI path, but the test process is not yet running inside the CoreAudio sandbox.
 
 ## Mach-service namespace constraint
 
@@ -47,7 +47,7 @@ Sources:
 - Plug-in Info.plist: https://github.com/pbannykh/line6-coreaudio/blob/main/plugin/Info.plist
 - Project README and stated limitations: https://github.com/pbannykh/line6-coreaudio/blob/main/README.md
 
-This is strong evidence that POSIX shared memory may be usable by an AudioServerPlugIn host while the producer runs as a normal per-user LaunchAgent, avoiding a system-domain Mach service. The repository is a community implementation, and its README's `haltest` explicitly loads the plug-in in-process rather than under coreaudiod; the exact sandboxed `shm_open` attachment therefore still needs an independent test on a current macOS host. Do not mark the Mbox path green until that test is run.
+This is strong evidence that POSIX shared memory is usable by an AudioServerPlugIn host while the producer runs as a normal per-user process, avoiding a system-domain Mach service. The repository is a community implementation, and its README's haltest explicitly loads the plug-in in-process rather than under coreaudiod; the exact Mbox engine-created / plug-in-open lifecycle still needs a direct test.
 
 Generic App Sandbox documentation warns that POSIX `shm_open` can return EPERM for sandboxed apps unless they share an application-group entitlement. An AudioServerPlugIn's host sandbox is not necessarily identical to an ordinary App Sandbox profile, and the Line 6 implementation is a direct reason to test the actual CoreAudio-host case rather than infer failure from generic App Sandbox rules:
 
@@ -86,7 +86,8 @@ This makes POSIX shared memory the best-supported no-privileged-helper IPC candi
 ## Current evidence status
 
 - Same-user launchd/XPC memory-entry mapping of the real ABI-v2 rings: **PASS** on hosted Apple Silicon macOS 15 CI.
-- Same-user POSIX shm create/reopen/map of the real ABI-v2 region, including playback-ring read and capture-ring write across separate processes: **PASS** on hosted Apple Silicon macOS 15 CI. The test uses a unique object name and unlinks it after the exchange.
-- Actual AudioServerPlugIn access to POSIX shm under the CoreAudio host sandbox: **SUPPORTED BY APM44 BRIDGE PRECEDENT**, but not yet tested in this Mbox project or on the user's Mac.
+- POSIX shm ABI-v2 exchange in the intended direction, with the creator running under the normal CI user and the attaching process dropping to the real _coreaudiod UID: **PASS** on hosted Apple Silicon macOS 15 CI. The HAL-side process reads the four-channel capture ring and writes stereo playback back. The test uses a unique object name and unlinks it after the exchange.
+- macOS 27.0.1 CI inspection found the system CoreAudio sandbox profile at /System/Library/Sandbox/Profiles/com.apple.audio.coreaudiod.sb contains an unfiltered (allow ipc-posix-shm) rule at line 141. The same runner showed coreaudiod, Core Audio Driver and com.apple.audio.DriverHelper running as _coreaudiod. This is strong platform evidence for POSIX shm, although the exact profile attached to DriverHelper and an actual Mbox plug-in's attach lifecycle remain to be confirmed.
+- Actual Mbox AudioServerPlugIn access to an engine-created POSIX shm region: **NOT YET IMPLEMENTED / TESTED**.
 - Mbox USB ownership and live USB-to-ring transfer: **NOT RESOLVED**.
 - No Mbox hardware was accessed for this research.
