@@ -1,6 +1,7 @@
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <xpc/xpc.h>
+#include <dispatch/dispatch.h>
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -9,15 +10,29 @@
 #define REGION_BYTES 4096u
 #define REQUEST_MAGIC UINT64_C(0x4d424f58324d454d)
 #define RESPONSE_MAGIC UINT64_C(0x5843504d454d4f4b)
+#define SERVICE_NAME "org.mbox2resurrection.MachMemoryEntryPrototype"
 
 static void handle_peer(xpc_connection_t peer) {
+    fprintf(stderr, "XPC_SERVICE: accepted peer connection\n");
+    fflush(stderr);
+
     xpc_connection_set_event_handler(peer, ^(xpc_object_t event) {
         if (xpc_get_type(event) == XPC_TYPE_ERROR) {
+            char *description = xpc_copy_description(event);
+            fprintf(stderr, "XPC_SERVICE: peer error: %s\n",
+                    description ? description : "(unknown)");
+            free(description);
+            fflush(stderr);
             return;
         }
         if (xpc_get_type(event) != XPC_TYPE_DICTIONARY) {
+            fprintf(stderr, "XPC_SERVICE: ignored non-dictionary peer event\n");
+            fflush(stderr);
             return;
         }
+
+        fprintf(stderr, "XPC_SERVICE: received memory-entry request\n");
+        fflush(stderr);
 
         const uint64_t bytes = xpc_dictionary_get_uint64(event, "region-bytes");
         const uint64_t generation = xpc_dictionary_get_uint64(event, "generation");
@@ -72,12 +87,49 @@ static void handle_peer(xpc_connection_t peer) {
             xpc_dictionary_set_uint64(reply, "generation", generation);
             xpc_connection_send_message(peer, reply);
             xpc_release(reply);
+            fprintf(stderr, "XPC_SERVICE: sent reply (ok=%s, mach_vm_map=%d)\n",
+                    ok ? "yes" : "no", map_result);
+        } else {
+            fprintf(stderr, "XPC_SERVICE: request had no reply channel\n");
         }
+        fflush(stderr);
     });
     xpc_connection_resume(peer);
 }
 
 int main(void) {
-    xpc_main(handle_peer);
+    /*
+     * This executable is a launchd MachServices job, not an app-bundled
+     * XPCService. Register an explicit Mach-service listener. xpc_main()
+     * is the entry point for the latter service model and left the launchd
+     * job running without delivering peer connections in our test setup.
+     */
+    xpc_connection_t listener = xpc_connection_create_mach_service(
+        SERVICE_NAME,
+        dispatch_get_main_queue(),
+        XPC_CONNECTION_MACH_SERVICE_LISTENER
+    );
+    if (!listener) {
+        fprintf(stderr, "XPC_SERVICE: could not create Mach-service listener\n");
+        return 1;
+    }
+
+    xpc_connection_set_event_handler(listener, ^(xpc_object_t event) {
+        if (xpc_get_type(event) == XPC_TYPE_CONNECTION) {
+            handle_peer((xpc_connection_t)event);
+            return;
+        }
+        if (xpc_get_type(event) == XPC_TYPE_ERROR) {
+            char *description = xpc_copy_description(event);
+            fprintf(stderr, "XPC_SERVICE: listener error: %s\n",
+                    description ? description : "(unknown)");
+            free(description);
+            fflush(stderr);
+        }
+    });
+    xpc_connection_resume(listener);
+    fprintf(stderr, "XPC_SERVICE: listener registered for %s\n", SERVICE_NAME);
+    fflush(stderr);
+    dispatch_main();
     return 0;
 }
