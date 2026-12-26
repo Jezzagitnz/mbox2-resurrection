@@ -314,3 +314,7 @@ The main branch's `project.xcproj` was not accepted by Xcode as a project file. 
 A native arm64 Debug build of the main-branch companion app succeeded using a locally generated standard Xcode project, with signing disabled. The generated build used the main-branch source files and omitted the optional hardware image resource. The app was not installed or launched.
 
 The read-only inventory, run in the normal host environment, found **Mbox 2** in Core Audio at 48 kHz with **0 input and 0 output channels**. The USB registry also listed Mbox 2. The earlier zero-device result came from the restricted execution environment. No audio was streamed or settings changed.
+
+### Offline PCM level statistics
+
+Added a non-real-time per-channel peak and RMS meter with clipped and non-finite sample counts. Native arm64 tests passed for silence, full-scale and over-range samples, non-finite values and counter exhaustion. The meter has no live device integration.
