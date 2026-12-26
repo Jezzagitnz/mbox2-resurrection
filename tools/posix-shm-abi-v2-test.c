@@ -108,7 +108,7 @@ int main(void) {
     char name[64];
     (void)snprintf(name, sizeof(name), "/mbox2_abi_v2_%ld", (long)getpid());
 
-    /* Match the cross-user access mode used by the Line 6 CoreAudio reference. */
+    /* Match the cross-UID mode used by CoreAudio POSIX-shm precedents. */
     const uid_t engine_uid = getenv("SUDO_UID")
         ? (uid_t)strtoul(getenv("SUDO_UID"), NULL, 10) : getuid();
     const gid_t engine_gid = getenv("SUDO_GID")
@@ -124,9 +124,8 @@ int main(void) {
         fprintf(stderr, "shm_open create failed: errno=%d\n", create_errno);
         return 2;
     }
-    if (getuid() == 0 &&
-        (fchown(fd, engine_uid, engine_gid) != 0 || fchmod(fd, 0666) != 0)) {
-        fprintf(stderr, "shared-memory ownership/permissions failed: errno=%d\n", errno);
+    if (getuid() == 0 && fchown(fd, engine_uid, engine_gid) != 0) {
+        fprintf(stderr, "shared-memory ownership change failed: errno=%d\n", errno);
         close(fd);
         shm_unlink(name);
         return 3;
