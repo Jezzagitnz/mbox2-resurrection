@@ -372,3 +372,12 @@ The push should trigger a fresh PR workflow run for the corrected head. Recheck 
 - CoreAudio-host/ACL run `51904183421` remains pending with an empty jobs list. The host/ACL tests have not started; do not infer a failure or pass from the queue delay.
 - PR #58 is intentionally being left unchanged while that workflow is pending, to avoid replacing its single pending concurrency slot with another commit.
 - No Mbox hardware was accessed.
+
+
+### Companion release documentation — 26 December 2026
+
+- Started P2 items 12–13 in [draft PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60), based on the current PR #56 branch. It adds a companion-app release checklist, an evidence record and suggested DMG readme text.
+- The checklist separates package evidence from driver installation and live streaming acceptance. It remains a template until a package is checked against it.
+- No hardware was accessed and no implementation branch was changed in this pass.
+- Next action is to review the checklist against the next development artifact and record the actual package evidence. Keep PR #59 open as the shared handover surface.
+- A device-only hourly check named “Mbox 2 GitHub work check” was scheduled to watch for meaningful GitHub changes and eligible offline work.
