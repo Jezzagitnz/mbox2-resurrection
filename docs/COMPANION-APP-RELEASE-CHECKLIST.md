@@ -35,3 +35,20 @@ Use this checklist for each development package. Keep companion-app packaging an
 | Signature-verification result | Pending |
 | Diagnostics coverage | Pending |
 | Driver installation and streaming | Not demonstrated |
+
+## Package check — build 257
+
+| Field | Observed result |
+| --- | --- |
+| Source commit | `3d584081c3db15b23837f1bb5194424e976f0392` |
+| Workflow | [Run 51911928907](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51911928907), success |
+| Artifact | `mbox2-control-local-app-macos`, ID `17898011204` |
+| Architecture and minimum macOS | arm64, 27.0.1 |
+| Bundle identifier | `org.mbox2control.app` |
+| DMG contents | `mBox 2 Control.app` and `READ-ME-FIRST.txt` |
+| Readme | States companion app only, no audio driver installation or audio I/O |
+| Signature | CI build verification passed |
+| Diagnostics coverage | UI coverage not checked in this package pass |
+| Driver installation and streaming | Not demonstrated |
+
+The DMG was mounted read-only for inspection and detached afterward. The downloaded app bundle matched the installed build #255 bundle in a file comparison, and the app source trees at the two source commits were identical. No replacement was needed. No Mbox operations were performed for this package check.
