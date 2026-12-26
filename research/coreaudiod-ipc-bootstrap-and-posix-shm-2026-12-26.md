@@ -53,6 +53,27 @@ Generic App Sandbox documentation warns that POSIX `shm_open` can return EPERM f
 
 - https://www.boost.org/doc/libs/master/doc/html/interprocess/acknowledgements_notes.html
 
+## Stronger CoreAudio-host precedent: APM44 Bridge
+
+The APM44 Bridge project is an additional and stronger reference than the Line 6 source alone. Its published HAL-driver documentation describes a production AudioServerPlugIn that creates a POSIX shared-memory ring from the driver side inside CoreAudio, while a normal user-space daemon opens and drains that ring. The implementation's ShmIoHandler creates the ring during driver setup; its POSIX wrapper uses shm_open, ftruncate and mmap, with mode 0666 explicitly chosen because the driver runs as _coreaudiod and the daemon runs as the logged-in user. Its documentation also openly records that this is local IPC, not an authentication boundary.
+
+Sources:
+- HAL driver architecture and install/verification flow: https://github.com/Niko96-dotcom/apm44-bridge/blob/main/docs/hal-driver.md
+- Driver shared-memory attach/create path: https://github.com/Niko96-dotcom/apm44-bridge/blob/main/Driver/src/ShmIoHandler.cpp
+- POSIX shm create/open/mmap implementation: https://github.com/Niko96-dotcom/apm44-bridge/blob/main/Shared/src/MmapShmRing.cpp
+- Driver entitlements (empty): https://github.com/Niko96-dotcom/apm44-bridge/blob/main/Driver/APM44Bridge.entitlements
+
+The APM44 direction is driver-created / daemon-opened, whereas the Mbox design wants engine-created / driver-opened. Both parties use the same POSIX shm_open(O_RDWR) and mmap(MAP_SHARED) mechanism; the reference therefore demonstrates that a CoreAudio-hosted HAL plug-in can create and map a named POSIX shared-memory region accessible to a user process. It is strong evidence that the reverse open direction is viable, but the Mbox-specific engine-created / plug-in-open path still needs a direct test.
+
+Important design lessons:
+- Mode 0666 is a deliberate cross-UID tradeoff, not an access-control boundary. Treat the ring as untrusted local IPC; do not put secrets or authorization decisions in it.
+- Use generation and underlying object identity (st_dev, st_ino, size) to detect replacement/stale mappings.
+- Publish the ring name only after its header and geometry are initialized. A custom HAL property is one possible discovery route; avoid guessing a fixed name if the driver can advertise a per-session name.
+- Keep ring geometry immutable for a mapping's lifetime. Define field ownership, generation fencing, bounded SPSC operations, and detach/unlink ordering explicitly.
+- APM44's installer uses administrator rights to copy the HAL bundle and reload CoreAudio, but its user-space bridge is a normal process; it does not require an always-running privileged XPC helper. That is distinct from the prohibited privileged-helper architecture.
+
+This makes POSIX shared memory the best-supported no-privileged-helper IPC candidate currently identified.
+
 ## Mbox 2 implications
 
 1. Keep the ABI-v2 header, ring offsets, generation fencing, frame counters and float32 capture/playback rings transport-neutral.
@@ -66,6 +87,6 @@ Generic App Sandbox documentation warns that POSIX `shm_open` can return EPERM f
 
 - Same-user launchd/XPC memory-entry mapping of the real ABI-v2 rings: **PASS** on hosted Apple Silicon macOS 15 CI.
 - Same-user POSIX shm create/reopen/map of the real ABI-v2 region, including playback-ring read and capture-ring write across separate processes: **PASS** on hosted Apple Silicon macOS 15 CI. The test uses a unique object name and unlinks it after the exchange.
-- Actual AudioServerPlugIn access to the same-user POSIX shm region under the CoreAudio host sandbox: **NOT TESTED**.
+- Actual AudioServerPlugIn access to POSIX shm under the CoreAudio host sandbox: **SUPPORTED BY APM44 BRIDGE PRECEDENT**, but not yet tested in this Mbox project or on the user's Mac.
 - Mbox USB ownership and live USB-to-ring transfer: **NOT RESOLVED**.
 - No Mbox hardware was accessed for this research.
