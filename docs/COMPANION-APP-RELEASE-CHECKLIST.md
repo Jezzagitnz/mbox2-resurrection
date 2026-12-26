@@ -48,7 +48,7 @@ Use this checklist for each development package. Keep companion-app packaging an
 | DMG contents | `mBox 2 Control.app` and `READ-ME-FIRST.txt` |
 | Readme | States companion app only, no audio driver installation or audio I/O |
 | Signature | CI build verification passed |
-| Diagnostics coverage | UI coverage not checked in this package pass |
+| Diagnostics coverage | Installed matching app displays hardware connection, driver status and device diagnostics. Audio configuration is labeled preview only. State-changing controls were not exercised. |
 | Driver installation and streaming | Not demonstrated |
 
 The DMG was mounted read-only for inspection and detached afterward. The downloaded app bundle matched the installed build #255 bundle in a file comparison, and the app source trees at the two source commits were identical. No replacement was needed. No Mbox operations were performed for this package check.
