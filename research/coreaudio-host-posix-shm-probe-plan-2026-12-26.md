@@ -20,9 +20,9 @@ This note defines the next decisive test. It is a test-only virtual audio driver
 
 1. Start with Apple's standard-C NullAudio sample as the AudioServerPlugIn object-model reference. Keep it in a test-only directory/target and retain its upstream license/attribution. Do not copy DriverKit sample code or introduce a dext.
 2. Add one test-only attach operation to the plug-in's non-realtime initialization path. It attempts `shm_open(O_RDWR)`, `fstat`, `mmap(MAP_SHARED)`, and the existing ABI-v2 header/layout validation. It must not open the object or perform mapping from `DoIOOperation`.
-3. Use a unique per-run object name and generation. The ordinary-user test engine creates and initializes the ABI-v2 region before the host loads the plug-in. The plug-in must receive the exact name through a test-only, non-secret configuration path; do not guess a fixed global name.
+3. Use a unique per-run object name and generation. The first smoke-test harness now uses a small fixed-layout probe record (magic, version, byte count, generation, host PID/UID and marker), not the full ABI-v2 region. This deliberately isolates the OS sandbox/open/map boundary. After this host-attach gate passes, extend the exact same harness to create the full ABI-v2 region and invoke the production layout validator. The plug-in receives the exact per-run name as a compile-time test constant; do not guess a fixed global name.
 4. The plug-in writes a small test marker into a dedicated test field/ring slot and records the observed effective UID, PID, object mode, object size, generation and validation result in a bounded diagnostic record. Do not log audio samples or sensitive data.
-5. A normal-user verifier checks the marker and exact generation, then removes the test object after the plug-in has detached. The plug-in must close/unmap on teardown. The harness must have a timeout and cleanup trap so a failed load cannot leave stale objects.
+5. A normal-user verifier checks the marker and exact generation, then removes the test object. The first smoke test uses mode 0666 solely to separate host sandbox permission from the ACL/permission question; it is not a production security design. The plug-in has a destructor to close/unmap, and the runner removes the bundle and restarts the disposable host during cleanup. The harness has a bounded timeout and cleanup trap.
 6. Run only on an ephemeral hosted macOS runner. Install the test-only `.driver` bundle into the runner's HAL plug-in directory, reload the Core Audio host in that disposable runner, and verify that the expected test device appears and the attach marker is present. Do not install this probe on the user's MacBook or include it in the companion-app DMG.
 7. Record the actual process that loaded the plug-in (executable, PID, parent, effective UID), not an assumed `coreaudiod` identity. On Apple Silicon the host may be a Core Audio Driver Service helper.
 
@@ -33,7 +33,7 @@ A meaningful pass requires all of the following in the real host process:
 - plug-in load/initialization succeeds;
 - `shm_open` succeeds for the normal-user-created region;
 - `fstat` reports the expected object identity/size and permission mode;
-- `mmap` and ABI-v2 validation succeed;
+- `mmap` and probe-record validation succeed (the follow-up ABI-v2 phase must also pass the project's full layout validator);
 - the plug-in writes the generation-matched marker and the engine observes it;
 - clean detach/unmap occurs on driver teardown;
 - no LaunchDaemon, privileged helper, DriverKit extension, kernel extension, SIP change, forced interface ownership, or Mbox USB operation is involved.
