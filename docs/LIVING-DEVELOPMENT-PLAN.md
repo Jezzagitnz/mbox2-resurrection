@@ -686,3 +686,10 @@ GitHub has now created the expected PR workflows for head d519a5c3356f1949b437f8
 - Companion app build run 51941383548: build job 160592534207 queued.
 
 The crucial XPC-host job has not yet executed, so the new instrumentation has not yet produced runtime identity evidence. Do not infer a failure or success from its queued state. Continue polling the job and inspect its full log when complete. Hosted CI only; no physical Mbox hardware was accessed.
+
+
+### ACL probe rerun confirms the POSIX-shm ACL boundary — 27 December 2026
+
+The new PR #58 head's ACL job 160592530637 (run 51941383385) completed and reproduced the earlier result exactly: engine UID 501, _coreaudiod UID 202, shared-memory object mode 0600, ACL construction/validation passed, applying the same ACL to a regular file passed, but acl_set_fd on the POSIX shm descriptor failed with errno 22. The cross-UID reopen was correctly not attempted. Result: SHM_ACL_UNSUPPORTED_OR_DENIED. This is stronger repeatability evidence that this tested macOS POSIX shm implementation does not accept the named-user ACL operation; do not keep retrying the same ACL approach or describe it as an available security solution.
+
+The actual AudioServerPlugIn POSIX-shm attach job and the newly instrumented LaunchAgent memory-entry job remain queued at the last poll. The same-user XPC/ABI handoff passed, and protocol core tests passed. No conclusion about real-host Mach XPC or POSIX shm access should be drawn until those two host jobs finish and their logs are inspected.
