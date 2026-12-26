@@ -24,9 +24,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-clang -std=c11 -fblocks -Wall -Wextra -Werror \
+clang -std=c11 -fblocks -Wall -Wextra -Werror -I "$ROOT/protocol/include" \
     "$ROOT/tools/mach-memory-entry-xpc-service.c" -o "$SERVICE"
-clang -std=c11 -fblocks -Wall -Wextra -Werror \
+clang -std=c11 -fblocks -Wall -Wextra -Werror -I "$ROOT/protocol/include" \
     "$ROOT/tools/mach-memory-entry-xpc-client.c" -o "$CLIENT"
 
 cat > "$PLIST" <<PLIST_EOF
@@ -57,15 +57,12 @@ plutil -lint "$PLIST"
 launchctl bootstrap "$DOMAIN" "$PLIST"
 BOOTSTRAPPED=1
 
-# Do not kickstart the job: the first Mach-service connection must be the
-# demand that starts the listener. The explicit listener is registered by
-# launchd and receives the client's connection through the MachServices key.
+# Demand-activate the launchd listener by making the first client connection.
 set +e
 "$CLIENT"
 CLIENT_STATUS=$?
 set -e
 
-# Let launchd flush the service's diagnostic output before collecting it.
 sleep 1
 if [[ -f "$SERVICE_LOG" ]]; then
     echo "----- XPC service log -----"
