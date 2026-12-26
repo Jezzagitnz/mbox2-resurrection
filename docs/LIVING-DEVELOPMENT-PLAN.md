@@ -437,3 +437,10 @@ The standalone Swift audio buffer-pool, stream-lifecycle and topology tests and 
 6. Keep P0 physical USB ownership unresolved until the user runs the companion diagnostic and read-only inventory on the MacBook. No hardware was accessed in this pass.
 
 No PR was merged. PR #59 remains the sole shared work queue.
+
+
+### Hosted probe artifact — 26 December 2026, evening (NZ)
+
+- The standalone non-root Apple Silicon IOUSBHost access probe compiled and was ad-hoc signed successfully in workflow run `51907929712`, job `build-standalone-host-access-probe`. Artifact `mbox2-io-usb-host-access-probe-macos-arm64`, ID `17896461954`, SHA-256 `f2b5c3ff2bb2a481af5385e1fc290f3a0eca76f91720624fa650fa739813d3e3`, expires 9 January 2027. It was compiled on a hosted runner; it was not run against Mbox hardware and does not prove physical interface access.
+- The same workflow's `compile` job is still queued. The app build run `51907923562` is still in its build step; artifact/signature checks remain outstanding.
+- The actual AudioServerPlugIn host POSIX-shm job remains unassigned (run `51904183421`, zero job records at last poll). Keep the actual-host sandbox question open.
