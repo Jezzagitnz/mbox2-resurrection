@@ -44,13 +44,13 @@ Use the current Mbox 2 Control app build containing the **Diagnostics → Cooper
 4. Let it finish; do not click another USB diagnostic while it is running.
 5. Copy the complete result text for interfaces 2, 4 and 5, including each interface's detailed message. Save it beside the Stage 1 evidence as `cooperative-ordinary-open.txt` (or paste it back into the development conversation).
 
-The app probes interfaces in order **2 → 4 → 5**, stopping at the first interface that cannot be opened. It uses ordinary `IOUSBHostInterface` initialisation with options=0. If the initial open fails, it waits up to one second for `kIOMessageServiceWasClosed` and retries once only if that notification arrives. Successful handles are destroyed after a bounded observation window.
+The app probes interfaces **2, 4 and 5 independently**, in that order. A failure on one interface does not prevent the other two from being tested. For each interface it uses ordinary `IOUSBHostInterface` initialisation with options=0. If the initial open fails, it waits up to one second for `kIOMessageServiceWasClosed` and retries once only if that notification arrives. Successful handles are destroyed after a bounded observation window; then the next interface is tested.
 
 **Stage 2 action and limits:**
 - It does make ordinary USB interface-open attempts. This is not a read-only test.
 - It does not use seize/capture, terminate `usbaudiod`, change USB configuration or alternate settings, obtain endpoint pipes, send USB transfers/requests, reset the device, or start audio.
 - The open-attempt notification is advisory. A `WasClosed` notification is evidence that the service closed during the bounded window; IOKit does not identify the closing process in that callback.
-- If an interface fails, the app stops. Do not follow with a seize, no-match handoff, daemon action, or repeated retry.
+- An unavailable interface is recorded and the test proceeds to the next interface. Do not follow with a seize, no-match handoff, daemon action, or repeated retry.
 
 ## How to interpret the result
 
