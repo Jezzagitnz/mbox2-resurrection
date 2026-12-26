@@ -10,6 +10,8 @@
   <key>CFBundlePackageType</key><string>BNDL</string>
   <key>CFBundleShortVersionString</key><string>0.1</string>
   <key>CFBundleVersion</key><string>1</string>
+  <key>AudioServerPlugIn_MachServices</key>
+  <array><string>org.mbox2resurrection.CoreAudioMemoryEntryProbe</string></array>
   <key>CFPlugInFactories</key>
   <dict><key>99A15A8B-DA3C-42C3-BD5D-D035A0C2377A</key><string>NullAudio_Create</string></dict>
   <key>CFPlugInTypes</key>
