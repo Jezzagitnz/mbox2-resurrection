@@ -675,3 +675,14 @@ The probe now records the plug-in process PID/EUID/EGID, parent PID and executab
 6. Do not install or alter system components beyond the existing approved run sheet; do not merge any PR. Keep development diagnostics in the app.
 
 **Hardware status for this ChatGPT pass:** no Mbox hardware was accessed. The changes above are repository-only. The Actions result for the instrumentation head has not yet been verified.
+
+
+### Hosted validation queued on instrumented PR #58 head — 27 December 2026
+
+GitHub has now created the expected PR workflows for head d519a5c3356f1949b437f8a2b0815eecf34411b4:
+- Mach memory-entry XPC prototype run 51941383385: same-user memory-entry handoff **PASS**; ACL cross-UID probe **FAIL** (consistent with the earlier errno-22 result; fetch full log before recording any finer interpretation); both actual CoreAudio host jobs remain queued at the last poll: coreaudio-host-launchagent-memory-entry job 160592530833 and coreaudio-host-posix-shm-attach job 160592530956.
+- Interface-6 Mac/Linux status-probe workflow run 51941383384: standalone host-access probe build/upload **PASS**; compile job 160592558949 still queued. This does not access Mbox hardware and is not the ownership test.
+- Protocol core run 51941383439: **PASS**.
+- Companion app build run 51941383548: build job 160592534207 queued.
+
+The crucial XPC-host job has not yet executed, so the new instrumentation has not yet produced runtime identity evidence. Do not infer a failure or success from its queued state. Continue polling the job and inspect its full log when complete. Hosted CI only; no physical Mbox hardware was accessed.
