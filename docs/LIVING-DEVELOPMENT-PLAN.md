@@ -391,3 +391,5 @@ The push should trigger a fresh PR workflow run for the corrected head. Recheck 
 - [Draft PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60) provides the companion release checklist. Use the source SHA and artifact identity when selecting a build, and keep package evidence distinct from driver acceptance.
 
 No hardware was accessed in this recheck. The next app packaging step is to establish a single reconciled source head and verify its own build artifact before describing it as the latest complete companion app.
+
+The standalone Swift audio buffer-pool, stream-lifecycle and topology tests and the C HAL audio bridge test were compiled and passed locally on arm64 from PR #58 head `9ccd7d9`. These are offline model/bridge checks and do not validate a loaded production AudioServerPlugIn.
