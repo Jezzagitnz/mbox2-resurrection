@@ -308,3 +308,9 @@ The local USB registry listed an Mbox 2. A read-only Core Audio device-list quer
 ### Companion app build attempt
 
 The main branch's `project.xcproj` was not accepted by Xcode as a project file. A temporary, standard Xcode project was generated locally from the main-branch app sources for a native arm64 Debug build. Xcode reached compilation but failed to load the Observation and SwiftUI macro implementations in the execution environment. No app bundle was produced or installed. This was a baseline build attempt and does not validate the integrated PR's app.
+
+### Follow-up on the connected Mac
+
+A native arm64 Debug build of the main-branch companion app succeeded using a locally generated standard Xcode project, with signing disabled. The generated build used the main-branch source files and omitted the optional hardware image resource. The app was not installed or launched.
+
+The read-only inventory, run in the normal host environment, found **Mbox 2** in Core Audio at 48 kHz with **0 input and 0 output channels**. The USB registry also listed Mbox 2. The earlier zero-device result came from the restricted execution environment. No audio was streamed or settings changed.
