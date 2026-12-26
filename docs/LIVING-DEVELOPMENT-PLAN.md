@@ -1,0 +1,742 @@
+# Mbox 2 — Living Development Plan and Session Handover
+
+**Status date:** 26 December 2026 (NZ time)  
+**Purpose:** This is the shared coordination document for the ChatGPT conversation and the MacBook Work/Codex session. Keep it current as implementation, research and test evidence changes.
+
+> **Rule:** This document is the single shared work queue and handover record. Read it before starting a substantial task; update it in the same work session when decisions, evidence, status or next actions change. Do not create parallel competing plans.
+
+## How both sessions should use this document
+
+1. At the start of a session, read this file and inspect the linked implementation PRs and their current CI state. Do not assume the status below is still current.
+2. Before coding, check the relevant branch, commits, open PRs and existing tests. Avoid duplicating work already present in another branch or PR.
+3. Work on implementation in the appropriate implementation branch/PR. Do not put driver code into this coordination PR.
+4. Update this file when a task changes state, a test provides new evidence, a decision changes, or a new blocker appears. Include commit/PR/run links and the exact evidence.
+5. Use the status definitions below. A compile-only result is not proof of runtime behaviour. A hosted test is not a hardware test.
+6. Record the next concrete action and its acceptance criteria before handing work to the other session.
+7. If both sessions edit this file, fetch the latest branch before editing and resolve any conflict by preserving both sessions' evidence and decisions.
+
+### Status definitions
+
+- **GREEN** — acceptance criteria met with recorded, reproducible evidence at the required layer.
+- **ORANGE** — viable and actively investigated, but acceptance criteria are not yet met or target-machine/hardware evidence is missing.
+- **RED** — failing, blocked, or known not to meet the required outcome.
+- **PARKED** — deliberately deferred or excluded by project-owner constraints. Do not silently reactivate.
+
+Never turn a task green because code exists, it compiles, a simulated test passes, or a device merely appears in Audio MIDI Setup.
+
+## Project goal
+
+Deliver a functional modern macOS driver for the **standard Digidesign Mbox 2** on Apple Silicon, with genuine playback and capture through CoreAudio. The target audio topology is **4 input channels and 2 output channels**. Capture must preserve genuine **24-bit audio**; 16-bit-only capture is not an acceptable final result.
+
+The physical Mbox already appears in Audio MIDI Setup. The established symptom is **zero published audio channels / no valid streams**, not failure to discover the device.
+
+## Non-negotiable constraints and decisions
+
+- Keep this project entirely separate from RAVUNA. Do not reuse its name, namespace, branding, bundle IDs, repositories or architecture.
+- Target standard Mbox 2 only: VID 0x0dba, PID 0x3000, bcdDevice 312 / firmware 1.38.
+- Preferred direction: ordinary user-space USB process, shared-memory audio transport and CoreAudio integration. Keep USB work out of realtime HAL callbacks.
+- No SIP disabling; no forced USB seize/takeover; no forced termination or bootout of Apple services; no privileged helper; no kernel extension; no DriverKit/dext in the main plan. DriverKit is excluded unless the project owner explicitly reopens it after ordinary-access and firmware alternatives are exhausted.
+- No paid Developer ID route is assumed for the main plan.
+- No firmware writes, EEPROM writes, bootloader operations, USB reset, speculative vendor requests or risky hardware operations without explicit project-owner authorisation.
+- Firmware 1.43 is not a solution to the current ownership/stream-publication problem and is ruled out.
+- Custom firmware remains a small, static feasibility investigation only; no writes or flashing.
+- MboxDIY and Line 6 are reference material, not mandatory implementation dependencies. Reuse useful findings without forcing their architecture onto this project.
+- Before any Mbox operation that requires the device connected, the user-facing instruction must prominently say **PLUG IN THE MBOX 2 BEFORE CONTINUING**, and identify whether the action is read-only or opens an interface / changes USB state / sends a request.
+- Keep the companion app's diagnostics available in development DMGs. Diagnostics are essential until a working driver is established; they may be removed from a later stable 1.x release only after the driver is working.
+
+## Current status snapshot
+
+This is the last verified snapshot. Recheck live GitHub status at the beginning of each session.
+
+| Workstream | Status | Evidence / remaining gate |
+|---|---|---|
+| USB discovery and descriptor baseline | GREEN | Physical device discovery and complete 646-byte configuration descriptor are established. Do not repeat basic enumeration/descriptor work. |
+| Zero-channel diagnosis | GREEN for diagnosis | Physical device is visible but has zero published channels / no valid streams. This is the established symptom, not a solved driver. |
+| S24_3BE / float32 conversion and offline PCM validation | GREEN for offline validation | Reconciled validation branch includes exhaustive signed 24-bit conversion coverage and the hosted protocol suite passed 31/31. No hardware audio proven. |
+| Ring buffers, cadence, bridge and synthetic buffering | GREEN for offline tests | Hosted tests pass; production scheduling, clocking, underrun/overrun and device integration still need proof. |
+| Same-user XPC memory-entry prototype | GREEN for prototype | Hosted macOS test verified launchd activation, memory-entry transfer, service mapping, shared write visibility and client reply. Does not prove coreaudiod access or production lifecycle. |
+| POSIX shm ABI-v2 cross-UID process test | GREEN for process-level proof only | PR #58 hosted test created the region as the normal user and reopened it as `_coreaudiod`, exchanging four-channel capture and stereo playback. It is not sandboxed and currently uses mode 0666; security and actual plug-in attach remain open. |
+| AudioServerPlugIn IPC in the real CoreAudio host | ORANGE | POSIX shm is now the preferred no-privileged-helper candidate: PR #58 has a cross-UID process-level ABI-v2 pass, but not an actual AudioServerPlugIn sandbox attach. Mach memory-entry/XPC remains a validated prototype; its named-service bootstrap path is constrained. |
+| Physical USB streaming-interface ownership (interfaces 2/4/5) | ORANGE — PRIMARY BLOCKER | Ordinary access/ownership path remains unresolved. Do not treat interface 6 access or a device-level open as proof that streaming interfaces can be opened. |
+| Physical CoreAudio stream publication | ORANGE — PRIMARY BLOCKER | Must discover why the already-visible physical device has no valid streams/formats/channel configuration. Read-only CoreAudio inventory is the next evidence step when the MacBook is available. |
+| Actual USB isochronous transport | ORANGE | Transport primitives exist, but do not bypass interface ownership and do not yet demonstrate stable live capture/playback. Cancellation/unplug teardown remains conservative and incomplete. |
+| AudioServerPlugIn production integration | RED / NOT IMPLEMENTED | No installable production AudioServerPlugIn driver is yet established. The shared-memory/HAL work is prototype/foundation only. |
+| Companion-app development DMG | GREEN for development packaging | Xcode 27.1 / macOS 27.0.1 Apple Silicon build succeeded; strict signature verification passed; DMG uploaded as artifact `mbox2-control-local-app-macos`. This is a companion app only, not an audio driver. |
+| End-to-end Mbox playback and capture | RED / NOT DEMONSTRATED | No successful live audio round-trip has been demonstrated. |
+| Custom firmware feasibility | ORANGE / SECONDARY | Static feasibility only. No firmware writes or flashing. |
+| Line 6 / MboxDIY reference research | GREEN as reference review | Useful architectural/diagnostic findings recorded; not proof that those drivers solve Mbox ownership. |
+
+## Active implementation PRs and evidence
+
+- **PR #56 — consolidated driver/app/USB/shared-memory foundation:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/56  
+  Last checked 26 Dec NZ afternoon: open draft; head `6851ecd9854cf4c858170c4ccde16c996f332c19`. The cooperative ordinary-open action now reports interfaces 2, 4 and 5 independently. The app source type-checks, and the Apple Silicon development DMG build/signature/artifact upload passed in run `51897676783`. The XPC test remains a prototype milestone, not coreaudiod integration.
+- **PR #57 — original offline PCM validation source:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/57  
+  Last checked 26 Dec: open draft; head `243a219717eb1a84e3f10c0e62763776ba2ac7a1`. Retain as historical source/reference. Do not close or merge it as part of routine reconciliation without project-owner approval.
+- **PR #58 — PCM validation reconciled with latest XPC integration:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/58  
+  Last checked 26 Dec: open draft; head `af64c29025303b8dbd3305be40b4f9711c1e844d`. Its hosted Protocol core tests passed **31/31**. It is still a draft and must not be merged without explicit approval.
+- **This coordination PR — #59:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/59. Keep it open as the durable shared work plan. Do not merge it while it is serving as the active handover surface.
+
+### Recent verified test details
+
+- Same-user Mach memory-entry XPC prototype: `reply_received=yes`, `reply_error=no`, `service_map_result=0`, `generation_match=yes`, `shared_write_visible=yes`, `result=PASS`.
+- Reconciled protocol suite: **100% tests passed, 31/31**, total test time 0.45 s in the recorded hosted run.
+- These are hosted tests. No Mbox hardware was accessed for these results.
+
+### App build workflow — recovered
+
+Workflow: `.github/workflows/mbox2-control-app-build.yml`  
+Successful run: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783
+
+The earlier zero-job runs were caused by a malformed YAML block: the README here-document body and terminator were not indented within the `run: |` scalar. This has been fixed. The corrected workflow ran on `xcode-27-arm64` / macOS 27.0.1 with Xcode 27.1; `xcodebuild -list`, full Debug build, strict deep signature verification, DMG creation and artifact upload all passed. Bundle ID: `org.mbox2control.app`. Artifact `mbox2-control-local-app-macos` (ID `17892033724`, 14-day retention) contains `mBox2-Control-0.1-build-235.dmg` and the app bundle. This proves companion-app packaging only, not audio-driver installation or streaming.
+
+## Ordered work queue
+
+### P0 — resolve the physical stream-publication / ownership blocker
+
+1. **Run the app's read-only CoreAudio inventory on the target MacBook when available.**
+   - Record physical AudioDeviceID, UID/model UID, transport, alive/running state, stream IDs, direction, stream format and channel configuration.
+   - Determine whether CoreAudio publishes zero stream objects or publishes streams with unusable formats/configuration.
+   - Prepared command: `bash tools/run-mbox2-preflight-inventory.sh` from the PR #56 repository root. It compiles and runs the existing read-only USB ownership and CoreAudio inventories, saving a timestamped evidence folder under `~/Documents/Mbox2/hardware-evidence/`.
+   - Acceptance: run it on the target MacBook with the Mbox connected, then retain the complete USB ownership and CoreAudio reports. No USB state change in this stage.
+2. **Continue ordinary-access ownership investigation for interfaces 2/4/5.**
+   - Distinguish device-level open, interface open, interface claim, alternate-setting selection and pipe creation.
+   - Compare ordinary open behaviour and IORegistry ownership evidence without seizing or forcibly stopping Apple's service.
+   - Use existing evidence first; do not repeat completed basic inventory.
+   - Acceptance: a reproducible ordinary-access path that obtains the required streaming interface(s), or a clear, evidence-backed finding that the constrained path is unavailable on the tested macOS version.
+3. **Reconcile startup/firmware readiness evidence.**
+   - Keep the Mavericks one-byte handshake (0xC0/0x85, value 1, index 1, length 1) distinct from the Linux 18-byte boot-status request (same request pair, index 0, length 18).
+   - Static review first. Do not send new vendor requests without explicit approval.
+   - Acceptance: a source-backed startup sequence and safe, bounded test proposal.
+4. **Compare other non-class-compliant USB audio devices and Apple class-driver behaviour.**
+   - Focus on how macOS exposes streams, ownership, matching and AudioControl/AudioStreaming descriptor acceptance.
+   - Do not drift into generic research; every finding must answer a concrete Mbox 2 question.
+
+### P1 — make the transport/HAL foundation production-capable
+
+5. Validate the preferred POSIX shm ABI-v2 path in an actual AudioServerPlugIn loaded by the real Core Audio host. The cross-UID process test is already green; next prove the host sandbox can open/map an engine-created region, test a restrictive per-user ACL alternative to world-writable mode 0666, and implement safe discovery, generation, object identity, restart and stale-owner recovery. Keep Mach XPC as a prototype/reference unless the named-service bootstrap gate is solved.
+6. Integrate the existing ring bridge with a clearly defined producer/consumer lifecycle, clock model, sample-time progression and non-realtime wakeup strategy.
+7. Complete isochronous transport stop/cancel/unplug teardown only where Apple API guarantees support it. Do not free interface/session/transaction memory while callbacks may still be outstanding.
+8. Add a real AudioServerPlugIn target only when its USB ownership and macOS matching strategy is technically viable within project constraints. Do not present a virtual 2-in/2-out device as a working Mbox until actual USB capture/playback is connected.
+9. Preserve 4-in/2-out topology and prove 24-bit capture end to end. Keep S/PDIF/MIDI lower priority than stable analog capture/playback, but do not silently reduce the required capture bit depth.
+
+### P2 — companion app and release engineering
+
+10. **COMPLETE:** fixed the app-build workflow's YAML heredoc indentation and produced a verified Apple Silicon development DMG (run `51897676783`; see above).
+11. Keep the complete diagnostics UI and code in development builds, with read-only checks clearly separated from state-changing tests.
+12. Ensure the DMG readme states that the package is a companion app only unless/until it genuinely includes a functional driver installer.
+13. Add a release checklist that verifies app signature, bundle contents, diagnostic coverage, architecture and actual driver installation/streaming separately.
+
+### P3 — constrained fallback / reference work
+
+14. Continue only small static custom-firmware feasibility work; no flashing, EEPROM writes or risky requests.
+15. Keep Line 6 and MboxDIY as reference implementations/findings. Do not copy seizure, privileged, DriverKit or incompatible USB ownership mechanisms.
+
+## Hardware test boundary
+
+**Last verified coordination update: no Mbox hardware was accessed in the hosted CI runs listed above.**
+
+Before a hardware session:
+- Say **PLUG IN THE MBOX 2 BEFORE CONTINUING**.
+- State exactly what will be read or changed.
+- Prefer read-only CoreAudio/IORegistry inspection first.
+- Separate ordinary open/close from interface claim, alternate-setting changes, USB reset and vendor requests.
+- Save raw output and a concise interpretation in the repository under an appropriately dated research/session-record path.
+- Do not ask the user to repeat tests already captured in the repository.
+
+## Session handover — 26 December 2026
+
+**Completed in the latest ChatGPT GitHub pass**
+- Reconciled the offline PCM validation files from PR #57 onto the latest XPC integration lineage, retaining both parent histories.
+- Opened PR #58; its hosted protocol test suite passed 31/31.
+- Confirmed the XPC memory-entry prototype remains green on the consolidated branch.
+- Identified the companion-app workflow failure as a zero-job run; root cause remains unknown.
+- Created this living coordination plan so both sessions share one current queue and handover record.
+
+**Next session should do, in order**
+1. Read this file and recheck PR #56, #58 and their latest workflow runs.
+2. Investigate the app-build zero-job failure from Actions metadata; do not guess its cause.
+3. Continue P0 physical CoreAudio stream-publication and ordinary interface ownership research, avoiding duplicated descriptor/discovery work.
+4. When the MacBook is available, run the read-only CoreAudio inventory before any USB state-changing test.
+5. Update this file with exact commits, CI evidence, decisions and the next handover.
+
+**Do not merge PR #56, #57, #58 or this coordination PR without explicit project-owner approval.**
+
+
+## Additional review — 26 December 2026, afternoon (NZ)
+
+### Live repository recheck
+- PRs #56, #57, #58 and #59 remain open drafts and mergeable. No PR was merged or closed.
+- PR #56 remains at head `7b84d1abb06c8e82f4f370c3773d2da4bed8ccc9`; its latest commit only changes `tools/test-mach-memory-entry-xpc.sh` (23 additions, 3 deletions). The XPC workflow run on that commit succeeded; the app workflow run failed.
+- The app workflow run `51873691017` is completed/failure, event `push`, head `7b84d1a`, check-suite ID `140213300464`; its jobs endpoint returns an empty array and its artifacts endpoint reports zero artifacts. The run's timing endpoint contains no billable job time.
+- The app workflow definition at that commit contains one job, `build-macos-app`, with `runs-on: xcode-27`. Its push trigger is restricted to the integration branch and paths under `Mbox2Control/**`, `Mbox2Control.xcodeproj/**`, or the workflow file itself. The triggering commit's GitHub commit record lists only `tools/test-mach-memory-entry-xpc.sh` as changed.
+- This is an unexplained mismatch between the push event/run and the workflow's declared path filters, followed by a zero-job failure. It is not evidence of an Xcode compile error. The runner label is present in the job definition, but zero jobs means runner availability has not been tested by an actual queued job. Do not change the runner label without evidence.
+- No DMG artifact was produced. The app-build blocker remains RED / UNVERIFIED.
+
+### CoreAudio inventory review
+- Reviewed `tools/mbox2-coreaudio-readonly-inventory.cpp`, its README and `research/coreaudio-stream-publication-diagnostic-semantics-2026-12-25.md` on the integration branch.
+- The standalone inventory already queries the key layers needed to classify the zero-channel symptom: device UID/model UID, transport, nominal and available rates, alive/running state, owned stream objects filtered by `kAudioStreamClassID`, stream IDs by global/input/output scope, stream configuration buffers/channel counts, stream owner/direction/terminal/starting channel, active state, current physical/virtual formats, available formats, and hog PID.
+- The diagnostic is explicitly read-only: CoreAudio property getters only; no IOProc start, device setting changes, USB open, or USB request. Its README already gives the build/run commands and interpretation cases.
+- Therefore do not create another overlapping inventory tool or repeat basic descriptor discovery. The remaining P0 action is to run this existing diagnostic on the target MacBook with the physical Mbox connected, save the complete output, and compare the physical device against MboxDIY only if it is already installed.
+- No Mbox hardware was accessed in this review.
+
+### Next actions from this pass
+1. Resolve the app workflow event/zero-job anomaly from GitHub's check-suite or workflow-run diagnostics. Confirm whether the run was created for a path-filtered push, whether a workflow-level validation failure occurred, and whether the custom `xcode-27` label exists in the repository's actual runner configuration. Do not infer runner availability from the label alone.
+2. If GitHub's API surface cannot expose the missing check-suite annotations or runner configuration, record that as the exact evidence gap and use a controlled workflow_dispatch or a minimal test workflow only when the repository has an authorised dispatch mechanism. Do not rewrite the build workflow speculatively.
+3. When the MacBook is available, use the existing read-only CoreAudio inventory before any USB ownership experiment. This is a no-USB-state-change diagnostic.
+4. Continue the ordinary-access ownership investigation from existing IORegistry/interface evidence; do not repeat completed device enumeration and do not use forced takeover, daemon bootout, SIP reduction or privileged paths.
+
+
+### Apple IOUSBHost API boundary review — 26 December 2026
+
+Official Apple documentation clarifies two important points relevant to P0:
+
+- `IOUSBHostObject.initWithIOService(...)` establishes exclusive ownership of the selected `IOUSBHostDevice` or `IOUSBHostInterface` service. Apple says initialisation fails if that kernel service is already open for exclusive access. This matches the observed ordinary-open ownership barrier; it is not a shared-open API. Source: https://developer.apple.com/documentation/iousbhost/iousbhostobject/initwithioservice%3Aoptions%3Aqueue%3Aerror%3Ainteresthandler%3A
+- `IOUSBHostDevice.configureWithValue:matchInterfaces:error:` sends a configuration selection and uses `matchInterfaces` to decide whether the new interfaces are registered for matching. With `NO`, interface matching is skipped. Source: https://developer.apple.com/documentation/iousbhost/iousbhostdevice/configurewithvalue%3Amatchinterfaces%3Aerror%3A
+- Apple's USBDriverKit `IOUSBHostDevice::SetConfiguration` documentation states that selecting a configuration terminates all previously configured child interfaces and sends a USB `SET_CONFIGURATION` request; `matchInterfaces=false` skips matching. Source: https://developer.apple.com/documentation/usbdriverkit/iousbhostdevice/setconfiguration
+
+**Interpretation / plan adjustment:** the existing `performNoMatchConfigurationHandoff()` diagnostic is not a passive or ordinary-access workaround. It performs a state-changing configuration request, terminates the current child-interface services, and deliberately suppresses automatic matching for the replacement interfaces. Although it does not set the explicit `deviceCapture` or `deviceSeize` option, it is still a disruptive ownership-handoff experiment and can interrupt Apple's USB-audio service. Keep it separate from the primary cooperative ordinary-open investigation. Do not run it as part of routine diagnostics or without a separately approved hardware test plan that includes a reliable restore path.
+
+The cooperative ordinary-open probe remains the non-seize path worth investigating first: it uses options=0, observes `kIOMessageServiceIsAttemptingOpen` / `kIOMessageServiceWasClosed`, and retries only once after a close notification. It must not be described as a bypass unless a reproducible successful open of interfaces 2/4/5 is actually observed.
+
+This API review was documentation/source review only. No Mbox was connected or accessed, no USB request was sent, and no configuration was changed.
+
+
+### Dynamic USB arbitration protocol review — 26 December 2026
+
+Reviewed Apple's archived *User-Mode USB Device Arbitration* documentation alongside current XNU `IOService::open` implementation and the existing cooperative-open diagnostic.
+
+- XNU's `IOService::open` broadcasts `kIOMessageServiceIsAttemptingOpen` to interested clients before it enters open arbitration. The notification is advisory; it does not grant access or override an exclusive owner. Source: https://github.com/apple-oss-distributions/xnu/blob/main/iokit/Kernel/IOService.cpp
+- Apple's documented dynamic arbitration model describes the intended cooperation explicitly: the existing owner must register for general-interest notifications, receive an ordinary-open request, decide to release the device/interface, close it, and then the requester observes `kIOMessageServiceWasClosed` and retries. Source: https://leopard-adc.pepas.com/documentation/DeviceDrivers/Conceptual/ClassicUSBDeviceArb.html
+- The archived document's example owner (Classic) releases only after its own activity timer says no I/O has occurred recently. This is a cooperative policy implemented by that owner, not a general macOS rule that every driver must yield.
+- The same document warns each client to ignore notifications caused by its own open/close operations to avoid self-arbitration loops. Our probe's observation is bounded and does not retry after a successful open; retain this safeguard if the probe is extended.
+
+**Assessment:** the cooperative-open path is technically valid only if the current owner voluntarily participates in this notification protocol. There is no documented mechanism by which our ordinary open can force `usbaudiod` to release an interface. The current diagnostic correctly tests for evidence of participation, but a timeout/no-`WasClosed` result means no cooperative release was observed in that test window; it does not establish that the protocol is impossible for every owner or macOS version.
+
+**Next evidence needed:** run the existing bounded diagnostic against interfaces 2, 4 and 5 on the MacBook and retain the exact per-interface open result, IOReturn, AttemptingOpen/WasClosed observations, and any seize-option observation. Compare those observations with the already-recorded usbaudiod ownership state. Do not add polling loops, seizure, daemon termination, or configuration changes as substitutes.
+
+This is source/documentation review only. No hardware was accessed.
+
+
+### Prepared MacBook hardware test — 26 December 2026
+
+A focused, bounded test package is now present on the PR #56 implementation branch (integration/consolidated-driver-2026-12-25), latest commit `66e9f6a4aa107fa7773f6db91c9ed43202b2d8c8`:
+
+- `tools/run-mbox2-preflight-inventory.sh` builds and runs the existing read-only IORegistry ownership inventory and CoreAudio stream inventory. It records host/macOS/source metadata, interface-owner observations for 2/4/5/6, CoreAudio stream/channel/format data, and SHA-256 hashes in a timestamped folder under `~/Documents/Mbox2/hardware-evidence/`.
+- `docs/MBOX2-HARDWARE-TEST-RUN-SHEET.md` gives the exact two-stage test sequence, safety boundary, expected outcomes, and evidence to return.
+- The existing app action `Diagnostics → Cooperative ordinary-open request` is already implemented in the same PR #56 source. It attempts ordinary IOUSBHostInterface opens (options=0) on interfaces 2, 4, then 5; on failure it waits for WasClosed and retries at most once only when that notification arrives. It stops at the first interface that remains unavailable. It does not seize, change configuration/alternate settings, create pipes, send transfers, reset the device, or stop `usbaudiod`.
+
+**Run sequence:** first run `bash tools/run-mbox2-preflight-inventory.sh` from the repository root; inspect/save both inventory outputs; then run the cooperative-open action once in a companion-app build containing the current PR #56 code and save the full per-interface messages. The test run sheet begins with the required **PLUG IN THE MBOX 2 BEFORE CONTINUING** instruction.
+
+**Build caveat:** the companion-app build workflow is still RED / UNVERIFIED because the previously investigated Actions run failed with zero jobs. The source action exists, but a fresh packaged app containing it has not yet been verified. Use a locally built app from the current PR #56 branch if available; do not assume an older installed app contains this diagnostic. The read-only shell preflight can be run independently of the app.
+
+**Hardware status:** this preparation changed repository files only. No Mbox hardware was accessed, no USB operation was attempted, and no app build or MacBook test was run in this pass.
+
+
+### Cooperative-open test refinement and app build recovery — 26 December 2026
+
+The cooperative ordinary-open action was refined on PR #56 implementation branch. It now records a result for each of interfaces **2, 4 and 5 independently**, rather than stopping at the first unavailable interface. A failure to enumerate or observe one interface is recorded against that interface and does not prevent the other two from being assessed. The per-interface operation remains bounded: ordinary IOUSBHostInterface open with options=0, one retry only after WasClosed, destroy any successful handle, and no seize, configuration/alternate-setting change, pipe creation, transfer, reset, or Apple service action.
+
+- Implementation commit: `9b3717e0205fef24069ea81ac74c83d84be0b64b`.
+- Run-sheet correction: commit `5eacc9c90f4b6be3ec37090a6c0e746d824c1f23`.
+- Xcode 27 source validation at the implementation commit passed: Swift parse, service/device-model typecheck with bridging header, isochronous transport typecheck, USB frame scheduler regression tests, and stream-topology regression tests. Exact hosted log confirms the changed `Mbox2USBService.swift` passed parse and typecheck.
+- The first zero-job app workflow runs were caused by malformed YAML indentation around the README here-document in the workflow's `run: |` block. This was confirmed by inspection: the heredoc body and terminator were at column zero, ending the YAML block before the remaining shell commands. The workflow has been corrected at commit `d10422667c9a89b9cb566e6fe76df41149d5f3ef`. This is not evidence of an unavailable Xcode runner.
+- Corrected app workflow run `51897676783` is now executing on the configured Xcode 27 runner. Job `build-macos-app` has completed checkout and `xcodebuild -list`; full app build, signature verification and DMG artifact upload are pending at time of this update.
+
+**Hardware status:** no Mbox hardware was accessed. The test refinement and CI work are repository/hosted-build only. The MacBook hardware test remains pending.
+
+
+### Companion app build recovered and DMG published — 26 December 2026
+
+The malformed heredoc indentation in `.github/workflows/mbox2-control-app-build.yml` is fixed. The dedicated app workflow now creates a real job and completed successfully:
+
+- Run: `51897676783` — [Build mBox 2 Control app](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783).
+- Commit: `d10422667c9a89b9cb566e6fe76df41149d5f3ef`.
+- Runner: `xcode-27-arm64`, macOS 27.0.1, Xcode 27.1.
+- `xcodebuild -list`: passed.
+- Full Debug app build: **BUILD SUCCEEDED**.
+- Strict deep code-signature verification: passed; bundle identifier `org.mbox2control.app`.
+- DMG creation and artifact upload: passed.
+- Artifact: `mbox2-control-local-app-macos`, ID `17892033724`, 2,671,689 bytes, 14-day retention. ZIP contains `mBox2-Control-0.1-build-235.dmg` and the app bundle.
+
+The run sheet now links directly to this successful run and identifies the artifact to download. This is an ad-hoc signed Apple Silicon companion app, not a driver installer; it does not itself publish audio streams or enable audio I/O.
+
+The separate hardware-readiness candidate build also passed on PR #56 merge commit `f0287216ebbd89cf0da6ff86b93b6aacfeb1d3b0`: read-only USB ownership inventory, device-open probe, CoreAudio inventory, backend gate, offline sample-rate encoding tests, and IOUSBHost isochronous API compile check all built/passed. Its `--build-only` mode did not access hardware.
+
+**Current test readiness:** the MacBook can use the newly built app for the cooperative ordinary-open test. First run the read-only preflight script, then run the app diagnostic once and capture all three interface results. Hardware test still pending.
+
+**Hardware status:** no physical Mbox was connected or accessed during these hosted builds. No USB operation or hardware test was performed.
+
+
+## Current verified handover — 26 December 2026, NZ afternoon
+
+**Implementation branch:** PR #56, head `6851ecd9854cf4c858170c4ccde16c996f332c19`.  
+**Coordination branch:** this PR #59, head will advance with this update.  
+**App build:** green for companion-app packaging. Successful run `51897676783` created the current Apple Silicon development DMG and uploaded artifact `mbox2-control-local-app-macos`. Download it from the [Actions run](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783).  
+**Test preparation:** run sheet `docs/MBOX2-HARDWARE-TEST-RUN-SHEET.md` is updated with the artifact link. The first-stage script `tools/run-mbox2-preflight-inventory.sh` uses the existing read-only IORegistry and CoreAudio inventories. Their compile paths passed the hosted hardware-readiness build-only job.  
+**Cooperative ownership probe:** now tests interfaces 2, 4 and 5 independently; a failure on one no longer suppresses evidence from the others. The test still uses options=0, a single retry only after WasClosed, and no configuration/alternate-setting changes, pipe creation, transfer, reset or daemon action. The revised Swift source passed Xcode 27 parse/typecheck and existing scheduler/topology tests.
+
+### Next actions
+
+1. When the MacBook is available, run the read-only preflight script and save the complete output.
+2. Download the successful DMG artifact from run `51897676783`, install/run the companion app, and perform the cooperative ordinary-open diagnostic once. Return all three interface results and exact notification/IOReturn details.
+3. Analyse the physical CoreAudio inventory and per-interface ownership snapshot together; decide whether ordinary cooperative ownership is viable on this macOS version.
+4. Continue the XPC/coreaudiod security and lifetime investigation in parallel, but do not promote the shared-memory prototype to production until real CoreAudio-process access and restart/recovery are proven.
+5. Keep end-to-end audio, production AudioServerPlugIn and physical stream publication orange/red until actual hardware evidence exists.
+
+**Hardware status:** no Mbox hardware was accessed in this pass. All results above are hosted builds or source changes. No USB open, request, reset or device setting change was performed.
+
+
+### XPC bootstrap/listener constraint — 26 December 2026
+
+A new static API review is recorded in `research/xpc-audioserverplugin-mach-service-listener-boundary-2026-12-26.md` on PR #56.
+
+- Apple QA1811's `AudioServerPlugIn_MachServices` key is a plug-in sandbox allowlist for named services it accesses; it is not documented as registering a new named service in the host's bootstrap namespace.
+- Apple says a named XPC Mach service must already exist in a bootstrap accessible to the caller and be advertised in a launchd plist.
+- Apple says `XPC_CONNECTION_MACH_SERVICE_LISTENER` may only be used for services in the current process's launchd plist; it cannot dynamically add a service to the bootstrap namespace.
+- `XPC_CONNECTION_MACH_SERVICE_PRIVILEGED` selects a LaunchDaemon service in `/Library/LaunchDaemons`, which would require the privileged installation path explicitly excluded by this project.
+
+**Decision:** do not pursue a reverse-listener implementation inside the plug-in as a namespace workaround. The per-user LaunchAgent remains the only current admissible named-service candidate, but must be tested from the actual AudioServerPlugIn host process. The host may be a separate Core Audio Driver Service helper rather than `coreaudiod`; record the real executable, parent, effective UID and bootstrap context. If it cannot resolve the LaunchAgent service, stop this XPC path under the current constraints rather than introducing a LaunchDaemon.
+
+No Mbox hardware or USB operation is involved in this static review.
+
+
+Latest PR #56 head update: `6851ecd9854cf4c858170c4ccde16c996f332c19` adds the static XPC listener/bootstrap boundary research note. No product code or hardware behaviour changed in that commit.
+
+
+PR #56 run-sheet refinement: the test instructions now include safe download/mount/launch steps for the ad-hoc app artifact and explicitly say not to change Gatekeeper or system security if macOS blocks launch. Latest PR #56 head: `6851ecd9854cf4c858170c4ccde16c996f332c19`.
+
+
+The hardware run sheet now also pins the current PR #56 implementation head and tells the MacBook operator to check local Git status before updating, without discarding any Work/Codex changes. Latest PR #56 head: `6851ecd9854cf4c858170c4ccde16c996f332c19`.
+
+
+### POSIX shared-memory IPC evidence from PR #58 — 26 December 2026
+
+The parallel PCM/integration branch `integration/pcm24-reconciled-2026-12-26` (PR #58, current observed head `af64c29025303b8dbd3305be40b4f9711c1e844d`) now contains a stronger no-privileged-helper IPC candidate than the named XPC path:
+
+- Its hosted run `51880195775` passed the ABI-v2 POSIX shm exchange. The creator ran as the normal CI user, created the shared region, and the receiver reopened/mapped it after switching to UID `_coreaudiod`. The receiver read the four-channel capture ring and wrote stereo playback; the engine observed the playback write. Exact log: `hal_plugin_uid=_coreaudiod`, `hal_plugin_reopen=yes`, `hal_plugin_read_capture=yes`, `engine_read_playback=yes`, `result=PASS`.
+- This proves cross-UID POSIX shm access and ABI-v2 ring exchange at process level. It does **not** run inside the actual CoreAudio Driver Service sandbox or load an AudioServerPlugIn.
+- The test uses mode `0666`; this is world-readable/writable and is not an acceptable security conclusion by itself. APM44 Bridge and Line 6 provide real-world HAL/POSIX-shm precedents, but APM44 also documents the local IPC security tradeoff.
+- I added a focused ACL probe to PR #58: `tools/posix-shm-acl-cross-uid-probe.c` and `tools/test-posix-shm-acl-cross-uid.sh`. It creates a mode-0600 POSIX shm object as the normal user, attempts to grant only the `_coreaudiod` user an extended ACL, then tests reopen/map/write as that account. Its Xcode 27 CI job is queued in run `51898417559`. The result will determine whether a more restrictive per-user permission model is available on this OS.
+- Production direction is now **POSIX shm as the preferred candidate**, subject to actual plug-in sandbox proof and a safe permission/discovery design. The Mach memory-entry/XPC prototype remains useful technical evidence but is no longer the assumed production IPC path. No LaunchDaemon, privileged helper, DriverKit, kernel extension or SIP change is permitted.
+- PR #58 currently reports mergeable=true. The last direct API read showed its base ref as `integration/consolidated-driver-2026-12-25` at `7b84d1a`, while PR #56 is now at `6851ecd`; verify branch alignment before any merge. Do not merge either PR without explicit project-owner approval.
+
+No Mbox hardware was accessed for the POSIX test or ACL probe preparation.
+
+
+ACL permission probe status: run `51898417559` is queued with both the existing same-user XPC test and the new `posix-shm-acl-cross-uid` job on `xcode-27-arm64`. It will report whether a normal user can grant `_coreaudiod` access to a mode-0600 POSIX shm object using a named-user ACL. No MacBook or Mbox hardware is involved.
+
+
+### Actual AudioServerPlugIn-host shared-memory test preparation — 26 December 2026
+
+PR #58 now contains a focused test plan: `research/coreaudio-host-posix-shm-probe-plan-2026-12-26.md` (created in commit `63b62deccb503a6d0674b60bdebbd578e7386633`, then linked from the IPC research note in commit `451ce20b992ef0ced4270e338f24d99de8c10ed4`). It specifies and now implements a test-only standard-C AudioServerPlugIn based on Apple's minimal NullAudio sample. The first smoke-test harness opens/maps a uniquely named normal-user-created POSIX shm record in the plug-in's non-realtime initialization path, validates magic/version/size/generation, writes a marker and records host PID/effective UID. A bundle destructor closes/unmaps, but this first smoke test does not yet observe a detach marker; explicit teardown verification remains a follow-up. It intentionally uses mode 0666 only to isolate host sandbox access from the separate ACL/security question; it is not production-safe. A follow-up phase must exercise the full ABI-v2 region and production validator, and verify teardown with an observable detach marker. The test must run on an ephemeral hosted macOS runner, identify the actual host process/UID, and must not install anything on the user's MacBook or touch Mbox USB.
+
+This is now the next implementation gate after the queued ACL test. Merely compiling the plug-in or repeating a process-level `_coreaudiod` UID test is insufficient; the test must load the bundle through the real Core Audio host. Apple's standard-C sample is an appropriate baseline; do not use the DriverKit sample or add a dext.
+
+Hosted workflow: `coreaudio-host-posix-shm-attach` and `posix-shm-acl-cross-uid` are now jobs in PR #58's IPC workflow. Run `51898417559` had its ACL job cancelled by later rapid pushes before it started; the next consolidated run `51902937498` has both jobs queued, with the same-user XPC/ABI-v2 job already passing. Workflow concurrency was changed to preserve queued host/ACL tests instead of cancelling them on every new commit. No ACL or actual-host result is claimed yet. POSIX shm remains the preferred candidate, not production-validated. No Mbox hardware was accessed.
+
+
+PR #58 implementation update: a disposable actual-host smoke-test harness has been added under `tools/coreaudio-host-probe/` (Apple NullAudio sample source with its MIT license and upstream attribution, a tiny engine-side shm creator/verifier, test-only bundle Info.plist, and install/reload/cleanup script). The workflow now builds and ad-hoc signs this test-only `.driver`, creates a per-run mode-0666 shared-memory record as the normal CI user, installs the bundle only on the ephemeral `xcode-27-arm64` runner, restarts Core Audio there, and checks for a generation-matched marker written by the plug-in. The probe records the actual host PID and effective UID. It does not touch USB or the Mbox and is never packaged in the companion app. This is a host-open/mmap smoke test, not full ABI-v2 integration or a production security test. CI has not completed yet.
+
+
+### Live CI refresh — 26 December 2026, evening (NZ)
+
+- PR #58 implementation head under test: `0ebe4bdf455180904ae0b367cedd10e938efb94f`.
+- Protocol core workflow run `51903083368`: completed successfully.
+- Companion app build run `51903083393`: completed successfully on `xcode-27-arm64`; build, strict signature verification and artifact upload all passed. Artifact `mbox2-control-local-app-macos`, ID `17894781646`, SHA-256 `7175cd3e6e6f648a5d7eeefc831869d5d2ca265d44673e46f7dbecfe307900aa`, expires 9 January 2027. This is a companion-app build, not a driver.
+- Actual CoreAudio-host/ACL workflow run `51903083410`: status `pending`; latest jobs endpoint currently returns 0 job records. No host-attach or ACL result is available yet. Do not count this as a pass or failure until GitHub assigns and completes the jobs.
+- The host smoke-test implementation is present in PR #58. It uses a disposable test-only NullAudio-derived AudioServerPlugIn, a per-run mode-0666 POSIX shm smoke-test record, and a marker written during plug-in initialization. It is deliberately not the full ABI-v2 region, not a production ACL design, and does not yet assert an observable detach marker.
+- Next CI gate: obtain actual runner execution for `coreaudio-host-posix-shm-attach` and `posix-shm-acl-cross-uid`. If the host test fails, inspect whether the plug-in loaded before interpreting shm errors; distinguish bundle/factory/host-loading failure from `shm_open` or `mmap` denial. If it passes, extend to full ABI-v2 validation and observable teardown.
+- No Mbox hardware was accessed. These results are hosted CI and repository inspection only.
+
+
+### CoreAudio host probe source review correction — 26 December 2026, evening (NZ)
+
+Static review found that the vendored NullAudio sample still declared its upstream bundle identifier `com.apple.audio.NullAudio`, while the test bundle's Info.plist correctly declares `org.mbox2.hostprobe.ci`. The mismatch could make the sample's bundle-resource lookup fail (including its device-icon property). Corrected the internal constant to match the test bundle in PR #58 commit `058c3154dfaa6b30fe2f90ade196c091c7103673`, and recorded the correction in the probe plan. This is a source-level correctness fix only; it does not establish that the host loads the plug-in or that POSIX shm access succeeds.
+
+The push should trigger a fresh PR workflow run for the corrected head. Recheck the run and wait for actual job assignment before interpreting any result. The prior host/ACL run remained pending with no job records at the last poll. No Mbox hardware was accessed.
+
+
+### Corrected-head workflow scheduling — 26 December 2026, evening (NZ)
+
+- The first workflow run after the bundle-identity correction (`51904168318`) was cancelled when a second commit landed on the same PR branch before its pending workflow had started. This is consistent with GitHub concurrency allowing only one pending run per group; `cancel-in-progress: false` does not preserve multiple pending runs. Avoid stacking rapid commits on PR #58 while its runner is queued.
+- The latest consolidated PR #58 head is the probe-plan documentation correction commit `9ccd7d905fd8c22ffbe0b370df9d6ba035efe062`. Its workflow run `51904183421` is pending; the jobs endpoint currently returns no job records, so the CoreAudio-host and ACL jobs have not started.
+- On the same head, protocol core run `51904183440` has built and passed its test step; the job is still finalising. Companion app build run `51904183443` is executing on `xcode-27-arm64` and has passed checkout, toolchain reporting and read-only CoreAudio/sandbox inspection; project target listing is in progress. No new app artifact should be claimed until upload completes.
+- Next: leave PR #58 implementation branch untouched until run `51904183421` gets its runner and completes; poll the host/ACL jobs and inspect logs before making further commits. The corrected NullAudio bundle identity is included in the PR head under test.
+- No Mbox hardware was accessed.
+
+
+### Latest polling update — 26 December 2026, evening (NZ)
+
+- Corrected-head protocol core run `51904183440` is now fully completed with conclusion **success**; Build and Run tests both completed successfully.
+- Companion app run `51904183443` remains in progress on `xcode-27-arm64`; the build step is active. The previous app artifact from run `51903083393` remains the latest completed artifact until this run finishes signature verification and upload.
+- CoreAudio-host/ACL run `51904183421` remains pending with an empty jobs list. The host/ACL tests have not started; do not infer a failure or pass from the queue delay.
+- PR #58 is intentionally being left unchanged while that workflow is pending, to avoid replacing its single pending concurrency slot with another commit.
+- No Mbox hardware was accessed.
+
+
+### Companion release documentation — 26 December 2026
+
+- Started P2 items 12–13 in [draft PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60), based on the current PR #56 branch. It adds a companion-app release checklist, an evidence record and suggested DMG readme text.
+- The checklist separates package evidence from driver installation and live streaming acceptance. It remains a template until a package is checked against it.
+- No hardware was accessed and no implementation branch was changed in this pass.
+- Next action is to review the checklist against the next development artifact and record the actual package evidence. Keep PR #59 open as the shared handover surface.
+- A device-only hourly check named “Mbox 2 GitHub work check” was scheduled to watch for meaningful GitHub changes and eligible offline work.
+
+### Companion app and Core Audio status recheck
+
+- PR #58 head `9ccd7d905fd8c22ffbe0b370df9d6ba035efe062` completed [app build 51904183443](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51904183443). The build, signature verification and artifact upload steps succeeded. Its unexpired `mbox2-control-local-app-macos` artifact is ID `17895315825`.
+- PR #56 head `6851ecd9854cf4c858170c4ccde16c996f332c19` also has a successful [app build 51898158280](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51898158280), artifact ID `17892469817`. The two heads have different app source in `Mbox2Control/Services/Mbox2USBService.swift`. The PR #56 change `9b3717e` is not in the PR #58 app source. A newer artifact timestamp alone does not establish that the app includes every PR #56 change.
+- The companion app, read-only Core Audio inventory and offline HAL bridge are separate from a production AudioServerPlugIn. The host probe in PR #58 is test-only. No live Mbox playback/capture or production plug-in has been demonstrated.
+- [Protocol run 51904183440](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51904183440) completed successfully. The Core Audio host/IPC run `51904183421` still returned no job records at this check. Its result remains unverified.
+- [Draft PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60) provides the companion release checklist. Use the source SHA and artifact identity when selecting a build, and keep package evidence distinct from driver acceptance.
+
+No hardware was accessed in this recheck. The next app packaging step is to establish a single reconciled source head and verify its own build artifact before describing it as the latest complete companion app.
+
+The standalone Swift audio buffer-pool, stream-lifecycle and topology tests and the C HAL audio bridge test were compiled and passed locally on arm64 from PR #58 head `9ccd7d9`. These are offline model/bridge checks and do not validate a loaded production AudioServerPlugIn.
+
+
+### Companion app artifact and static probe audit — 26 December 2026, evening (NZ)
+
+- Corrected-head companion app workflow `51904183443` completed successfully. Build, strict signature/bundle verification and artifact upload all passed. Artifact `mbox2-control-local-app-macos`, ID `17895315825`, SHA-256 `e1618961f40fdee30cfb63ce3de536368290ecb36c446969a8719f172418540a`, expires 9 January 2027. Download via Actions run: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51904183443. This is the companion app only, not a driver.
+- Corrected-head protocol core workflow `51904183440` remains fully green (Build + Run tests success).
+- Re-polled CoreAudio-host/ACL workflow `51904183421`: still pending and jobs endpoint returns no jobs. This is a queue/no-assignment state, not a test result. Keep PR #58 unchanged until the runner starts to avoid replacing the pending concurrency slot.
+- Static source audit confirms the test AudioServerPlugIn Info.plist factory/type UUIDs and internal bundle ID now agree with the compiled sample. The disposable host probe still uses a mode-0666 test record, checks a generation-bound marker, and records actual host PID/effective UID. It is not a production security design and does not test the full ABI-v2 layout or observable detach.
+- Next work: obtain actual host/ACL runner execution; if queued for an extended period, inspect workflow-level concurrency/runner queue and consider separating the host/ACL tests into an independent workflow without adding another competing roadmap. Once executed, inspect logs before drawing conclusions. If host attach passes, extend harness to full ABI-v2 validator and an observable detach/unmap marker; if it fails, establish whether plugin loading succeeded before diagnosing sandbox permissions.
+- No Mbox hardware was accessed.
+
+
+### Queue root-cause clarification — 26 December 2026, evening (NZ)
+
+- The no-jobs state on newer run `51904183421` is explained by an older PR workflow, `51902937498`, which already has a completed `same-user-memory-entry-handoff` job (success) but still has both `coreaudio-host-posix-shm-attach` and `posix-shm-acl-cross-uid` jobs queued. Those queued jobs hold the workflow's concurrency group for this PR ref; subsequent runs `51903083410` and `51904183421` are pending behind it. This is not a test failure and not evidence the tests have run.
+- Keep the oldest run's queued host/ACL jobs alive; do not cancel it just to force newer runs. The same-user/XPC/ABI-v2 job already passed in run `51902937498`; the missing evidence is specifically actual CoreAudio-host attachment and mode-0600 ACL access.
+- Companion app run `51904183443` has now completed successfully and uploaded artifact ID `17895315825` (SHA-256 `e1618961f40fdee30cfb63ce3de536368290ecb36c446969a8719f172418540a`).
+- Next: poll jobs `160470405246` (CoreAudio host) and `160470405326` (ACL) on run `51902937498`; when either starts, capture full logs and record exact outcome. Once the older workflow completes, the latest corrected-head run can proceed if needed.
+
+
+### Work-session queue refresh — 26 December 2026, evening (NZ)
+
+**Completed in this pass**
+
+- Reconciled the cooperative USB-open diagnostic in PR #58 with the more defensive version already present in PR #56. PR #58 now catches interface lookup/observer setup failures per interface and continues through interfaces 2, 4 and 5 instead of stopping after the first unsuccessful result. It retains the bounded ordinary-open attempt, single retry only after an observed `WasClosed`, and no-seize/no-reset behavior. Commit: `509b9de29c72d06ec20794ff36341d2a064ae6f7`.
+- Verified the corrected cooperative probe method is present in the PR #58 branch and that the old stop-on-first-failure guard is gone.
+
+**CI now running**
+
+- Companion app build run `51907923562` (run #255) is executing on `xcode-27-arm64`; checkout, toolchain reporting and read-only CoreAudio/sandbox inspection passed, and project target listing is in progress. Do not claim a new DMG/artifact until build, signature verification and upload all complete.
+- Interface-6 Mac/Linux status-probe workflow run `51907929712` (run #386) has its standalone host-access probe job in progress; compile job is queued. This is repository/host-access validation, not Mbox hardware testing.
+- Actual CoreAudio-host POSIX-shm workflow run `51904183421` still has no job records and remains unverified. The latest PR #58 Swift-only commit did not change the host-probe workflow paths, so it did not trigger a replacement host-probe run. Keep this as an outstanding CI gate; don't label it passed or failed.
+- Latest completed companion artifact remains run `51904183443`, artifact ID `17895315825`, from PR #58 head `9ccd7d905fd8c22ffbe0b370df9d6ba035efe062`. It predates commit `509b9de`, so it does not contain the per-interface continuation correction. Wait for run #255 before selecting a refreshed app build.
+
+**Next actions for the Work/Codex session**
+
+1. Read this plan first. Do not duplicate the cooperative-open changes; PR #58 now contains the per-interface continuation correction.
+2. Poll run `51907923562` and use its artifact only after all build/sign/upload steps pass. Confirm the packaged diagnostics UI remains present.
+3. Poll run `51907929712`; inspect logs if the standalone host-access probe fails, and keep its result separate from physical Mbox ownership evidence.
+4. Continue polling the real AudioServerPlugIn-host POSIX-shm run `51904183421`. If GitHub still does not assign a runner, investigate runner/queue capacity rather than adding more commits to the same pending concurrency group.
+5. Once the actual-host job executes, diagnose plugin discovery/loading separately from shm open/map permissions. If it passes, extend the harness to the full ABI-v2 validator and observable detach/unmap verification. If it fails, preserve the exact host executable, PID, UID and sandbox/error evidence.
+6. Keep P0 physical USB ownership unresolved until the user runs the companion diagnostic and read-only inventory on the MacBook. No hardware was accessed in this pass.
+
+No PR was merged. PR #59 remains the sole shared work queue.
+
+
+### Hosted probe artifact — 26 December 2026, evening (NZ)
+
+- The standalone non-root Apple Silicon IOUSBHost access probe compiled and was ad-hoc signed successfully in workflow run `51907929712`, job `build-standalone-host-access-probe`. Artifact `mbox2-io-usb-host-access-probe-macos-arm64`, ID `17896461954`, SHA-256 `f2b5c3ff2bb2a481af5385e1fc290f3a0eca76f91720624fa650fa739813d3e3`, expires 9 January 2027. It was compiled on a hosted runner; it was not run against Mbox hardware and does not prove physical interface access.
+- The same workflow's `compile` job is still queued. The app build run `51907923562` is still in its build step; artifact/signature checks remain outstanding.
+- The actual AudioServerPlugIn host POSIX-shm job remains unassigned (run `51904183421`, zero job records at last poll). Keep the actual-host sandbox question open.
+
+
+### Companion build #255 completed — 26 December 2026, evening (NZ)
+
+- The app build for PR #58 source commit `509b9de29c72d06ec20794ff36341d2a064ae6f7` completed successfully in run `51907923562`. Build, strict signature verification and artifact upload all passed.
+- Artifact: `mbox2-control-local-app-macos`, ID `17896671351`, SHA-256 `064e049eeba8127bf9b68f9b69d80772be21f24ecd1ae65b75f494a31cb5c4b1`, expires 9 January 2027. This is the current app artifact and includes the cooperative diagnostic's per-interface continuation fix. It remains a companion app, not a functioning audio driver.
+- The real CoreAudio-host/ACL workflow on the same PR head is run `51907929747`; status remains `pending`, with no job records. No host attach or ACL test has executed. The earlier pending run `51904183421` is superseded by the newer run; continue monitoring run `51907929747`.
+- The standalone Apple Silicon IOUSBHost probe artifact `17896461954` is also available, but its separate compile job remains queued. It has only been compiled/signed, not run against the Mbox.
+- No hardware was accessed. PR #59 remains the shared work queue; no PR was merged.
+
+
+### Runner-queue recheck and current artifact confirmation — 26 December 2026, evening (NZ)
+
+- Re-polled older workflow run `51902937498`. The `same-user-memory-entry-handoff` job completed successfully, including both the launchd XPC memory-entry exercise and cross-process ABI-v2 POSIX shared-memory exercise. The two remaining jobs are explicitly still `queued`: `coreaudio-host-posix-shm-attach` (job `160470405246`) and `posix-shm-acl-cross-uid` (job `160470405326`). These are the outstanding actual-host and mode-0600 ACL checks.
+- Newer actual-host workflow run `51907929747` still has no job records and no artifacts; it has not executed. The earlier corrected-head run `51904183421` is now cancelled/superseded, so do not continue treating it as the active queued run.
+- Confirmed the current cooperative-diagnostic app build #255, run `51907923562`, completed successfully. Build, strict signature verification and artifact upload all passed. Artifact `mbox2-control-local-app-macos`, ID `17896671351`, SHA-256 `064e049eeba8127bf9b68f9b69d80772be21f24ecd1ae65b75f494a31cb5c4b1`, expires 9 January 2027. It is built from PR #58 commit `509b9de29c72d06ec20794ff36341d2a064ae6f7` and includes the per-interface continuation correction.
+- The separate non-root Apple Silicon IOUSBHost probe job completed and uploaded artifact ID `17896461954` (SHA-256 `f2b5c3ff2bb2a481af5385e1fc290f3a0eca76f91720624fa650fa739813d3e3`). Its separate `compile` job remains queued. This is a compile/sign artifact only, not physical Mbox testing.
+- The app artifact is now confirmed and can be treated as current for PR #58 commit `509b9de`. Do not confuse it with the earlier artifact from `9ccd7d9`.
+- Queue interpretation: the older run's two xcode-27-arm64 jobs are waiting for runner assignment; the successful macos-15 job does not satisfy either check. Keep both outstanding until their own logs show completion. Avoid changing paths in the host-probe workflow while these jobs are queued, since that can supersede/cancel the pending run.
+- No Mbox hardware was accessed. No PR was merged. PR #59 remains the sole shared Work/Codex queue.
+
+### MacBook companion app installation and checks — 26 December 2026
+
+- Installed companion build #255 from [run 51907923562](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51907923562), artifact `mbox2-control-local-app-macos` ID `17896671351`, source `509b9de29c72d06ec20794ff36341d2a064ae6f7`. The previous app was preserved locally for rollback. The installed arm64 app launched and its process was observed running.
+- Compiled and ran the standalone audio tests from that source head on Apple Silicon. All 13 passed, covering Swift buffer pool, lifecycle and topology, PCM conversion, signal fidelity, level meter, cadence, buffer timing, capture/playback ring unit and stress tests, and the HAL audio bridge. Synthetic fidelity measured 142.07 dB SNR.
+- Read-only host inventory found the connected Mbox 2 in USB and Core Audio at 48 kHz with **0 input and 0 output channels**. No device settings were changed and no audio was streamed.
+- System-ownership, USB state-changing and system-access tests were not run. The basic app launch does not establish driver installation or working audio.
+- Next: retain the read-only findings and keep live audio acceptance open. PR #59 remains the shared plan.
+
+
+### Immediate MacBook Work/Codex task — cooperative USB ownership evidence
+
+This is the next useful physical-MacBook task. The offline audio tests and read-only inventory are already complete; do not repeat them.
+
+**Purpose:** determine whether Apple's current `usbaudiod` owner voluntarily releases any of the Mbox audio interfaces when an ordinary competing client requests access. This directly tests the remaining allowed ownership path without daemon termination, forced seizure, SIP changes or a privileged helper.
+
+**Before starting:** `PLUG IN THE MBOX 2 BEFORE CONTINUING`. This diagnostic performs ordinary USB interface open attempts and registers for IOKit service-interest notifications. It is not a read-only inventory, but it must not send vendor requests, change configuration/alternate settings, reset the device, start audio streaming, or use `kIOServiceSeize`.
+
+1. Use the current companion app build #255 (artifact ID `17896671351`, run [`51907923562`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51907923562)); preserve the existing app installation/rollback copy.
+2. In the app's Diagnostics section, run the **cooperative ordinary-open ownership test** for interfaces **2, 4 and 5**. The test must run each interface independently and continue even if one fails. Do not run the interface-6 initialisation/bulk-transfer diagnostics as part of this task.
+3. For each interface, record: open result; exact IOReturn/error; whether `kIOMessageServiceIsAttemptingOpen` was observed; whether `kIOMessageServiceWasClosed` was observed; whether any observed attempt included `kIOServiceSeize` (expected: no); and the bounded wait/retry result. Preserve the complete app diagnostic output/log.
+4. Capture a fresh **read-only** USB ownership inventory immediately before and after the cooperative test, so we can correlate interface ownership/PIDs with any close notification. Do not use SIGTERM, launchctl bootout, force-quit, or otherwise manipulate `usbaudiod`.
+5. Report results in this plan before attempting any alternative ownership mechanism. If an interface returns `WasClosed` and the ordinary retry succeeds, preserve that as positive evidence for the cooperative handoff path. If no notification occurs, report only that cooperation was not observed in this bounded test—not that it is impossible.
+6. Stop after evidence capture. No audio stream, vendor control request, firmware operation, interface seizure or configuration change is authorised by this task.
+
+**Acceptance:** one evidence bundle with before/after inventories and per-interface diagnostic results for 2, 4 and 5. This is the current highest-value MacBook task because it addresses the actual hardware ownership blocker; do not spend the session repeating synthetic PCM tests or the already-green companion build.
+
+
+
+### GitHub verification refresh — 26 December 2026, latest check
+
+- Rechecked PR #59: still open, draft, mergeable and unmerged. The canonical plan branch head before this refresh was `180e1b2130aa6c2d5077e53af5cbfd27e9695a34`. No merge or branch reset was performed.
+- Rechecked PR #58: still open, draft and unmerged; current implementation head remains `509b9de29c72d06ec20794ff36341d2a064ae6f7`. The cooperative USB ownership diagnostic and build #255 remain the relevant app source.
+- Rechecked shared-memory workflow run [`51902937498`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51902937498): `same-user-memory-entry-handoff` is completed/successful; `coreaudio-host-posix-shm-attach` (job `160470405246`) and `posix-shm-acl-cross-uid` (job `160470405326`) are still explicitly queued. Neither decisive test has run. Do not infer pass or failure from queue status.
+- Rechecked [USB host probe workflow `51907929712`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51907929712): both `compile` and `build-standalone-host-access-probe` jobs completed successfully. The compile job passed IOUSBLib bridge compilation, Swift source parsing/type-checking, isochronous transport type-checking, original frame-scheduler regression tests and corrected default-topology regression tests. The standalone non-root Apple Silicon probe compiled and was ad-hoc signed, and its artifact upload succeeded. This is hosted compile/regression evidence only; it is not a physical Mbox interface-open test.
+- Current companion artifact remains build #255 from [run `51907923562`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51907923562), artifact ID `17896671351`, SHA-256 `064e049eeba8127bf9b68f9b69d80772be21f24ecd1ae65b75f494a31cb5c4b1`. The MacBook Work session's recorded offline 13-test pass and read-only 0-in/0-out inventory remain the only MacBook evidence; the cooperative USB ownership test has not yet been reported.
+- PR #60, [companion app release evidence checklist](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60), is open, draft and unmerged. It adds a checklist template only; no package verification is claimed by that PR.
+- **Next actions:** preserve the queued CoreAudio-host/ACL jobs and poll their exact IDs; do not touch the relevant workflow paths or cancel the older run. Await the MacBook cooperative ownership evidence bundle for interfaces 2, 4 and 5 as specified above. No Mbox hardware was accessed by this ChatGPT pass, no PR was merged, and PR #59 remains the single shared work queue.
+
+
+### CI runner queue correction — 26 December 2026
+
+- The two decisive jobs in run [`51902937498`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51902937498) were not merely waiting behind another active job: the GitHub jobs API showed both still queued with no runner assigned and the unavailable label `xcode-27-arm64`. The completed sibling job used `macos-15`.
+- Independently verified that the repository's successful macOS 27 app build and interface-probe compile jobs were assigned to runner label `xcode-27` (not `xcode-27-arm64`). This establishes the usable label from actual recent runs rather than assumption.
+- Corrected the two affected jobs in `.github/workflows/mach-memory-entry-xpc-prototype.yml` from `xcode-27-arm64` to `xcode-27`.
+- Implementation commit: [`3d584081c3db15b23837f1bb5194424e976f0392`](https://github.com/Jezzagitnz/mbox2-resurrection/commit/3d584081c3db15b23837f1bb5194424e976f0392). PR #58 now points to this head. The change affects hosted CI runner selection only; it does not alter probe logic, install anything on the user's Mac, or access Mbox hardware.
+- Await the new workflow attempt on this head. Do not call either the CoreAudio-host attach or ACL test green until its respective job actually executes and passes. If the new jobs remain queued, inspect their assigned labels/runner state again before changing anything else.
+
+### Companion package verification — build 257
+
+- [Build 257](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51911928907) succeeded from PR #58 source `3d584081c3db15b23837f1bb5194424e976f0392`. Artifact ID `17898011204` was downloaded.
+- The app source tree and downloaded app bundle match the installed build #255. No reinstall was needed. This comparison does not establish live audio functionality.
+- Read-only DMG inspection confirmed the app and `READ-ME-FIRST.txt` are present. The readme explicitly identifies the package as companion-only. The DMG was detached after inspection.
+- [PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60) now records package evidence. Diagnostics UI coverage and driver acceptance remain unverified. No Mbox operations were performed for this check.
+
+The running companion app’s visible window was checked without invoking device controls. It shows hardware connection, driver status and device diagnostics. Audio configuration controls are labeled preview only. The observed window does not establish a working driver. The UI observation and remaining limits are recorded in PR #60.
+
+
+### Follow-up CI scheduling isolation — 26 December 2026
+
+- The replacement workflow runs on commit `3d584081c3db15b23837f1bb5194424e976f0392` remained `pending` with **zero jobs created**: push run [`51911924380`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51911924380) and PR run [`51911928869`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51911928869). This is distinct from a queued job with a runner label; no runner assignment can yet be inspected for these two runs.
+- Found an older PR workflow run [`51902958529`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51902958529) still carrying two queued jobs with the old `xcode-27-arm64` label. Its successful `same-user-memory-entry-handoff` sibling completed, but the two queued jobs remain stale. The workflow concurrency group was keyed only by `github.ref` with `cancel-in-progress: false`, so an older run on the same PR ref could hold up a newer PR run. This is a plausible scheduling cause for the PR run's pending state; it does not by itself explain the separate push run.
+- Changed the workflow concurrency key to include both `github.ref` and `github.sha`, isolating validation of a new commit from a stale run on an earlier commit. Runner labels remain `xcode-27`; no probe source or hardware behaviour changed.
+- Workflow change commit: [`e1f7b6136f7135d7110490eb22be49c9d8c525ce`](https://github.com/Jezzagitnz/mbox2-resurrection/commit/e1f7b6136f7135d7110490eb22be49c9d8c525ce) on PR #58 branch.
+- **Next:** verify that the new workflow attempt is created for this commit and that jobs are actually instantiated/assigned. If they appear, inspect runner labels and wait for completion; if they remain pending with no jobs, investigate workflow-level pending/approval or GitHub Actions service state rather than making another runner-label change. Do not mark actual CoreAudio-host attach or restrictive-ACL testing green until those jobs execute and pass.
+- No hardware accessed; no USB operation performed; no PR merged.
+
+
+### Actual CoreAudio-host attach result and ACL follow-up — 26 December 2026
+
+- The new commit e1f7b6136f7135d7110490eb22be49c9d8c525ce produced a complete successful hosted run: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913710024. All three jobs completed successfully on their assigned runners.
+- **Actual CoreAudio-host attachment: PASS at the hosted integration-test layer.** Job 160504639761 loaded the test-only AudioServerPlugIn, and the actual CoreAudio host (PID 1311, UID 202) opened and mapped the engine-created POSIX shm region and wrote through it. The engine observed host_marker=observed; log ends result=PASS. The region in this test was mode 0666. This is the first evidence at the real CoreAudio-host process boundary; it is still a test-only plug-in on a hosted runner, not the production Mbox driver or the user's Mac.
+- Same-user XPC / ABI-v2 test also passed in job 160504640191: memory-entry mapping, playback read, capture write, generation match and shared capture-ring visibility all succeeded. Cross-UID mode-0666 ABI-v2 test reports engine-created region, _coreaudiod reopen, capture read and playback visibility: PASS.
+- **Restrictive ACL result: NOT PASSED.** Job 160504640051 returned created_mode=0600, acl_set=no, acl_errno=22, coreaudiod_reopen_result=not-run, shared_write_visible=no, result=ACL_NOT_SUPPORTED_OR_DENIED. The job itself was marked successful because the probe incorrectly returned exit status 0 for this negative result. Do not count this as a successful ACL test.
+- Apple macOS acl_set_fd(3) documentation says the call sets an extended ACL and can return EINVAL for an invalid ACL/object-type combination; the current evidence does not yet distinguish an invalid ACL from POSIX shm object ACL limitations. The source probe has been changed to validate the ACL object and first try the same ACL on a regular file, then on the POSIX shm descriptor, and to return nonzero if the required test does not pass.
+- ACL diagnostic commits: fc87027c91105bc1b6910f517a20ccf1c12cea13 and follow-up 1934392b2c04138bfe414de33aa5ed58aaa8d5b3. New hosted runs are queued; inspect compile/test output before drawing a conclusion.
+- Next P1/P0 action: use the new ACL matrix to establish whether the ACL object is valid on a normal file but rejected for POSIX shm. If shm ACLs are unsupported, keep mode-0666 as a test-only proof, not a production security decision; investigate a safer discovery/handle-transfer design or an explicitly accepted bounded exposure model. Do not silently weaken security.
+- No physical Mbox hardware was accessed. No PR merged. PR #59 remains the canonical work queue.
+
+
+### ACL probe hardening and CI deduplication — 26 December 2026
+
+- The ACL probe now distinguishes ACL construction/validation, applying the same extended ACL to a normal temporary file, and applying it to the POSIX shm object. It preserves the actual errno for each operation and returns nonzero when the required restrictive-ACL test fails; the earlier false-green exit behaviour is removed.
+- Diagnostic source commits: fc87027c91105bc1b6910f517a20ccf1c12cea13 and 1934392b2c04138bfe414de33aa5ed58aaa8d5b3.
+- Workflow commit bbc97080776f58be40830986db8fbc1e9175779f removes the open PR integration branch from the workflow's push trigger; pull_request validation remains enabled. This avoids running the same probe suite twice for every commit while the branch is under PR review. The concurrency key remains isolated by ref and commit.
+- Latest PR validation for bbc970807 is queued: probe workflow run 51913938825, protocol tests 51913938804, app build 51913938777, and interface-probe compile 51913938773. The protocol job has since completed successfully; the remaining hosted jobs have queued runners with labels xcode-27 or macos-15 but no runner assignment yet. Do not infer results from queued state.
+- The previous full hosted pass at e1f7b6136f7135d7110490eb22be49c9d8c525ce remains valid evidence for actual CoreAudio-host POSIX shm attachment and the existing XPC/ABI-v2 process tests. The ACL subtest remains open until the hardened probe produces its differentiated result.
+- Next: obtain the ACL matrix output, then decide whether POSIX shm ACLs are viable on this macOS version or whether the transport needs a different secure handle-discovery mechanism. Keep the actual CoreAudio-host attach test green only at its test-only hosted layer; no production driver or physical Mbox streaming is established.
+- No Mbox hardware accessed and no PR merged.
+
+### Companion artifact recheck — build 261
+
+[Run 51913938777](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913938777) completed successfully for PR #58 head `bbc97080776f58be40830986db8fbc1e9175779f`. The downloaded app bundle compares identical to the installed bundle, and the app source tree is unchanged from the previous build. No reinstall was needed. The protocol workflow also succeeded. No hardware was accessed.
+
+
+### POSIX shm ACL diagnosis and per-user Mach memory-entry alternative — 26 December 2026
+
+- Hardened ACL run [51913938825](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913938825), job 160505363172, now gives a decisive differentiated result:
+  - engine UID 501; CoreAudio UID 202; mode 0600.
+  - ACL construction/validation succeeded.
+  - The exact same extended ACL was successfully applied to a regular file.
+  - Applying it to the POSIX shared-memory descriptor failed with errno 22 (EINVAL).
+  - Cross-UID reopen was correctly not attempted; job exits nonzero.
+- Conclusion: the ACL object itself is valid and ordinary filesystem ACLs work; this macOS POSIX shm object does not accept this extended ACL operation. Treat named POSIX shm + per-user ACL as a blocked security route on the tested OS, not as an ACL construction bug. Do not change production permissions to 0666 just to make the prototype pass.
+- Implemented a test-only alternative: an unprivileged per-user LaunchAgent owns the engine-side region, creates a Mach memory entry, and offers it through a declared XPC Mach service. The test AudioServerPlugIn lists that service in AudioServerPlugIn_MachServices, connects from the actual sandboxed CoreAudio host, receives the memory-entry send right, maps it, and writes a marker back into the engine-owned region. This avoids reopening a world-readable named POSIX shm object and does not require a privileged LaunchDaemon or kernel extension.
+- Added files/changes on PR #58:
+  - tools/coreaudio-host-probe/launchagent-memory-entry-service.c
+  - tools/coreaudio-host-probe/run-coreaudio-host-launchagent-memory-entry-probe.sh
+  - NullAudio test plug-in now attempts the XPC memory-entry attach during non-realtime Initialize and cleans up the mapping on unload.
+  - Info.plist declares AudioServerPlugIn_MachServices for org.mbox2resurrection.CoreAudioMemoryEntryProbe.
+  - Workflow adds coreaudio-host-launchagent-memory-entry job.
+- Relevant commits: f2bff45fecebf82a19d7f84271c705d356c28cbb, 0ac1438faa7383cd84a289d5f23686aca848f523, a9cb5e473570a2bc2a34f0b3a5af95f82358dbbb, 1618c4975f0945e1b9d364ad3ae14cc3d0ef9365, 74c76c0c9c201cadd682efa4cbd3a7df0a6330cc.
+- New validation run [51928482343](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928482343) includes the new real-CoreAudio-host/LaunchAgent memory-entry test plus the existing same-user XPC, ACL, and POSIX shm attach tests. It is queued at last check; no outcome claimed yet.
+- The app build at run [51913938777](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913938777) succeeded and uploaded artifact ID 17898633400 (build 261). It is a companion app only; it does not contain an installed driver or prove audio I/O.
+- Next decision depends on the new host test: if the CoreAudio host can connect to the per-user LaunchAgent and map the Mach memory entry, this becomes the leading secure no-privileged-helper IPC candidate. Then test lifecycle/reconnect/restart, generation fencing and teardown before integrating with production HAL/USB code. If the host cannot connect, capture exact sandbox/bootstrap error and investigate an approved service discovery arrangement without using a privileged daemon.
+- No physical Mbox hardware accessed. No USB ownership test performed. No PR merged.
+
+
+### Mach-entry probe peer authorization hardening — 26 December 2026
+
+- The LaunchAgent prototype now checks the XPC peer's effective UID before returning a Mach memory-entry send right. It resolves the expected _coreaudiod account and rejects any peer whose EUID does not match; the accepted peer PID/UID is logged. This avoids handing the writable audio region to arbitrary processes in the user's GUI bootstrap namespace.
+- Added an untrusted-client test program that connects from the ordinary runner user and expects KERN_NO_ACCESS. The probe script runs this negative test before loading the AudioServerPlugIn; the actual CoreAudio host must then connect and successfully map/write the region.
+- Security-related commits: 57e89d3ba9418e7971fc40b4b96ba6e493bc33e6, 7c0a4c6dba25df16aac69ac94bc488e0f8a56706, cb9f9e44bb55ddcd4471ed1946fa0b7e5d625ec0, 3297399188d82d33d4cf5dfbb6da3daae90fd71a.
+- Apple documents XPC peer EUID/PID accessors; the peer EUID is captured at connection time. PID alone is not a durable identity, so the prototype authorizes on EUID rather than PID. See Apple XPC peer information documentation: https://developer.apple.com/documentation/xpc/xpc_connection_get_euid
+- Current validation run [51928587833](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928587833) includes four jobs: same-user memory-entry handoff, restrictive ACL matrix, CoreAudio-host POSIX shm attach, and the new CoreAudio-host LaunchAgent memory-entry test. All are queued at last check; no result claimed.
+- Remaining security work even if the host test passes: verify the exact CoreAudio host process identity and UID on supported macOS releases; consider a stronger code-signing/platform identity requirement if compatible with the ad-hoc development workflow; ensure the service exposes only the intended region and handles host restart/reconnect, stale generation, timeout, and shutdown. Do not use a writable named shm object with mode 0666 as a production substitute.
+
+
+### Latest probe revision — 26 December 2026
+
+- Finalized the test script so it compiles both the LaunchAgent service and the untrusted-peer client before bootstrapping the service; the client is now actually executed before CoreAudio loads the plug-in. Script commit: 3c99721d7d9bc69bcb635e38dece759cbf9a9ffe.
+- Latest validation for that exact PR #58 head is [run 51928603583](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583). It contains the four expected jobs, including coreaudio-host-launchagent-memory-entry. All jobs remain queued with no runner assignment at the last poll. The protocol-core test for the same head completed successfully (run 51928603549).
+- The preceding run on the earlier script commit is also still queued; do not interpret it as a result. Wait for the latest head's run 51928603583, inspect the LaunchAgent job logs, and only then decide whether this no-privileged-daemon IPC route is viable.
+- No hardware accessed; no PR merged.
+
+### CI status refresh
+
+For PR #58 commit `3c99721d7d9bc69bcb635e38dece759cbf9a9ffe`, the [app build](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603516) and [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603549) completed successfully. The [XPC workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583) and [interface probe workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603563) now report failure. Their results remain unverified here. No hardware operations were performed.
+
+### Local audio regression rerun
+
+All 13 standalone audio tests passed again on native arm64, including Swift audio models, PCM conversion and fidelity, level meter, cadence, buffering, ring stress and HAL bridge tests. Synthetic SNR was 142.07 dB. The failed hosted integration workflows were not rerun; their failure status remains unchanged. No hardware was accessed.
+
+
+### Latest hosted IPC and companion-app results — 27 December 2026 (NZ)
+
+- The latest PR #58 validation run for head `3c99721d7d9bc69bcb635e38dece759cbf9a9ffe`, run [51928603583](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583), has now completed:
+  - `same-user-memory-entry-handoff`: **PASS**. Launchd/XPC Mach memory-entry transfer and cross-process ABI-v2 POSIX shared-memory exercise both passed.
+  - `coreaudio-host-posix-shm-attach`: **PASS at test-only hosted integration layer**. Actual CoreAudio host PID 1293, UID 202 opened, mapped and wrote to the engine-created POSIX shm object; `host_marker=observed`, `result=PASS`. The object was mode 0666, so this proves host access only, not a production-safe permission model.
+  - `posix-shm-acl-cross-uid`: **FAIL as expected from the differentiated probe**. UID 501 engine, UID 202 coreaudiod; mode 0600; ACL validated; same ACL applied to regular file successfully; POSIX shm ACL set failed with errno 22; cross-UID reopen not run. Result `SHM_ACL_UNSUPPORTED_OR_DENIED`.
+  - `coreaudio-host-launchagent-memory-entry`: **FAIL**. The untrusted-client negative test passed first (`untrusted_peer_status=8`, `result=PASS_UNTRUSTED_PEER_REJECTED`). The LaunchAgent then reported listener ready, but rejected the CoreAudio plug-in's XPC peer: PID 1240, EUID 501, while the service expected `_coreaudiod` UID 202. Consequently it did not return the Mach memory entry and the host did not map/write it. This is an identity/authorization mismatch at the service boundary, not evidence that Mach memory-entry mapping itself failed. The logs separately show coreaudiod PID 1303 loading/enumerating the test plug-in, but the service-side peer PID 1240 has not yet been resolved to an executable path. Do not treat the per-user LaunchAgent route as viable yet.
+- Interpretation / next steps:
+  1. Keep the mode-0666 POSIX shm host-attach result as a useful process-boundary proof only; do not use it as production security design.
+  2. Keep POSIX shm + extended ACL blocked on this tested macOS build.
+  3. Investigate the actual XPC peer identity for PID 1240 (log `proc_pidpath`, audit token / signing identity and parent where available) and determine whether the CoreAudio plug-in's client-side XPC request is running under the logged UID 501 despite the host process UID 202. Do not simply weaken the service's UID check to accept arbitrary GUI-user clients; define and test a defensible authorization rule first.
+  4. If the peer identity can be safely authenticated, rerun the host memory-entry test and verify reconnect, service restart, generation fencing and teardown. Otherwise close this LaunchAgent path under current no-privileged-daemon constraints.
+- Companion app build run [51928603516](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603516) completed successfully: build, strict signature/bundle verification and artifact upload passed. Artifact `mbox2-control-local-app-macos`, ID `17904589987`. This is the companion app only, not a driver or proof of audio I/O.
+- Protocol core test run [51928603549](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603549) passed. Standalone Apple Silicon host-access probe build/upload run [51928603563](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603563) produced its probe artifact; its separate compile job was cancelled, so do not claim that compile as passed.
+- These are hosted CI results only. No Mbox hardware was accessed and no test was run on the user's MacBook. PR #58 remains open/unmerged; PR #59 remains the single shared work queue.
+
+
+### Follow-up research: LaunchAgent XPC peer UID mismatch — 27 December 2026
+
+- Re-read the PR #58 implementation and exact run #165 logs. The test service is bootstrapped in `gui/501` and therefore runs as the logged-in CI user (UID 501). It rejects the connecting XPC peer because the service currently assumes the AudioServerPlugIn client must have EUID `_coreaudiod` (UID 202). The log is explicit: peer PID 1240 / UID 501; expected UID 202.
+- This failure occurred on the GitHub-hosted macOS 27.0.1 runner. It is not evidence of a permission setting, Full Disk Access grant, or Work app permission on the user's MacBook. Those local settings cannot affect this hosted run.
+- Apple's QA1811 confirms the AudioServerPlugIn host is sandboxed and must declare permitted Mach service names in `AudioServerPlugIn_MachServices`; our probe already declares the service name. The host is allowed to communicate with other processes through this mechanism. Source: https://developer.apple.com/library/archive/qa/qa1811/_index.html
+- Apple's current XPC documentation defines `xpc_connection_get_euid` as the remote peer's EUID at connection time, and provides PID, EGID and audit-session ID queries. It also provides OS-enforced peer code-signing / platform-identity requirement APIs. Sources: https://developer.apple.com/documentation/xpc/xpc_connection_get_euid and https://developer.apple.com/documentation/xpc/xpc_connection_set_peer_code_signing_requirement
+- Important architecture distinction: modern macOS runs AudioServerPlugIn drivers out of process in `com.apple.audio.Core-Audio-Driver-Service` (or its helper variant), not necessarily inside the `coreaudiod` daemon. The service's hard-coded expectation of UID 202 is therefore an assumption that must be measured, not treated as a universal fact. The hosted run's log shows coreaudiod PID 1303 and XPC peer PID 1240, but does not identify PID 1240's executable or parent. Do not infer its identity from the UID alone.
+- Research also found reports that some CoreAudio host configurations use a different bootstrap namespace from a per-user LaunchAgent. That is not the immediate observed failure here because the LaunchAgent did receive the connection and logged the peer; nevertheless, bootstrap visibility and host process identity should be recorded independently on the next probe. Apple QA1811's declared Mach-service key remains required.
+- Next experiment (test-only, no weakening of authorization):
+  1. Instrument the LaunchAgent to record peer PID, EUID, EGID, ASID, `proc_pidpath`, parent PID and parent executable where available, plus service UID and bootstrap domain.
+  2. Instrument the plug-in itself to log its own PID, EUID, EGID, ASID and executable path at the exact point it creates the XPC connection. Record the actual CoreAudio driver host process rather than relying on the `coreaudiod` log label.
+  3. Keep the current UID=202 check as the security gate for this diagnostic run; do not accept UID 501 or arbitrary GUI clients merely to make the test green.
+  4. If the plug-in really runs as UID 501, determine why and design authentication around a verifiable code identity, preferably OS-enforced XPC peer code-signing requirements or an audit-token-backed Security.framework validation. Test the ad-hoc CI signature limitations separately from production signing constraints. Do not assume a stable Team ID is available under the project's no-paid-Developer-ID constraint.
+  5. If the plug-in runs as UID 202 but the service still observes 501, investigate the exact XPC connection/credential semantics and macOS 27 behavior before changing the gate.
+  6. Record whether the client and LaunchAgent share a bootstrap namespace; do not treat namespace mismatch as the cause unless a separate probe demonstrates it.
+- Security caution: Apple's XPC man-page guidance warns that PID/EUID/EGID connection getters alone are not a robust authorization boundary if a connection endpoint can be passed between processes. Prefer OS-enforced code-signing requirements or an audit-token-backed identity check. Do not rely solely on PID/path strings.
+- No local MacBook Work permissions were changed or tested. No Mbox hardware was accessed. This remains a hosted CI architecture probe; the per-user LaunchAgent route is not yet validated.
+
+
+### Correction to 27 Dec XPC peer-UID interpretation — important log attribution
+
+- Re-inspection of `launchagent-memory-entry-untrusted-client.c` and the exact script order shows that the logged rejection `peer pid=1240 uid=501 expected_coreaudiod_uid=202` is the deliberately launched untrusted test client, not proven to be the AudioServerPlugIn host. The script runs that negative client immediately after starting the LaunchAgent and before installing/restarting CoreAudio with the test plug-in. Its output `untrusted_peer_status=8` and `result=PASS_UNTRUSTED_PEER_REJECTED` correspond to this rejection.
+- Therefore the prior note's suggestion that PID 1240 might be the plug-in host is withdrawn. The logs contain no `ENGINE: accepted CoreAudio peer` and no separate identifiable plug-in peer request. The actual host did not complete the handoff; the test failure is currently a failure to observe the host mapping marker, with the precise connection failure point not yet established.
+- The strongest next hypothesis is service visibility / bootstrap namespace: the LaunchAgent is bootstrapped into `gui/501`, while the CoreAudio driver host may run in a system-managed bootstrap context under `_coreaudiod` UID 202. A per-user Mach service may not be visible from that host's bootstrap namespace. This is consistent with a community-reported CoreAudio/global-vs-per-user bootstrap issue, but remains a hypothesis, not a proven cause. Since the service received the deliberate untrusted client, its listener and same-user negative check are working; this does not prove the CoreAudio host can see the service.
+- The script's failure log predicate only explicitly includes `coreaudiod` and `com.apple.audio.Core-Audio-Driver-Service`; it may miss the actual helper process variant. The plug-in also needs to log its own PID/EUID/EGID/ASID and executable path at XPC creation, and log detailed XPC error/reply state. The service should log its own UID, bootstrap domain, and all peer identities with `proc_pidpath` and parent PID/path. Capture logs for both `com.apple.audio.Core-Audio-Driver-Service` and `com.apple.audio.Core-Audio-Driver-Service.helper` (and any actual observed host name).
+- Do not change the UID authorization check based on PID 1240; that peer was the intended negative-test client. Do not broaden the service namespace or permissions blindly. First prove the actual host process identity and bootstrap domain, then test whether the declared `AudioServerPlugIn_MachServices` key permits the per-user service lookup from that context.
+- The prior section's claim that the peer UID mismatch itself was the primary failure is superseded by this correction. The local MacBook Work permissions are still unrelated to this hosted CI run.
+
+
+### XPC host identity instrumentation and Work-session handover — 27 December 2026
+
+**PR #58 instrumentation commits (implementation only; not yet runtime evidence):**
+- Plug-in process identity and XPC reply/error instrumentation: c30895ab4c0507b6df9bf22b4bdcb7a3202aaf81.
+- LaunchAgent service/peer identity instrumentation: 85666f2441279f03a9101418b87f47c1c87c9fc1, followed by log-line-ending correction d519a5c3356f1949b437f8a2b0815eecf34411b4.
+- Broader CoreAudio/driver-helper unified-log capture: d00f2708acb16a6a99d33714dd52a19ae12e5299.
+- Current PR #58 head at this update: d519a5c3356f1949b437f8a2b0815eecf34411b4.
+
+The probe now records the plug-in process PID/EUID/EGID, parent PID and executable path immediately before named-service XPC creation; it logs connection event errors, reply object type/status, memory-entry validity and timeout result. The LaunchAgent records its own process identity and the PID/EUID/EGID/ASID/executable path of each peer. On failure, the script captures a wider CoreAudio/driver-helper unified-log window and a process listing. The existing _coreaudiod UID authorization gate is unchanged. This is diagnostic instrumentation, not a fix and not proof that the host can connect.
+
+**Next hosted validation:** verify that PR #58's coreaudio-host-launchagent-memory-entry job runs on the new head and inspect the full job log. Expected decisive evidence is either (a) the real plug-in host's process identity plus a matching service peer identity and successful memory-entry map, or (b) an explicit XPC error/reply outcome proving where the request fails. If the workflow does not start, investigate the PR event/check state; do not assume the code compiled. No run result is claimed yet for these instrumentation commits.
+
+**Instructions for the MacBook Work/Codex session — avoid duplicated work:**
+1. Read this PR #59 plan and inspect PR #58 at the current head above before editing. Do not redo the XPC instrumentation or create another competing probe.
+2. Check the PR #58 Actions result for the instrumentation head. If it has not run, report that as pending; do not mark the XPC path green.
+3. Keep the main physical Mbox blocker moving independently. If the Mbox is connected and the prepared hardware test has not already been recorded, begin with the read-only command: bash tools/run-mbox2-preflight-inventory.sh from the current PR #56/PR #58 integration worktree and save the complete evidence folder. PLUG IN THE MBOX 2 BEFORE CONTINUING. This first step is read-only inventory only.
+4. After reviewing that inventory, use the already-prepared Diagnostics cooperative ordinary-open test for interfaces 2, 4 and 5 only if the run sheet's conditions are met. Record each interface result independently, exact IOReturn, AttemptingOpen/WasClosed notifications, seize observation (expected no), and before/after ownership inventory. It uses ordinary options=0; it must not send vendor requests, change configuration/alternate settings, reset the device, start streaming, seize, terminate or bootout usbaudiod.
+5. If the Mbox is not connected or the hardware test was already captured, do not repeat it. Continue code review/build work against the latest branch and update this same PR #59 with evidence, blockers and next action.
+6. Do not install or alter system components beyond the existing approved run sheet; do not merge any PR. Keep development diagnostics in the app.
+
+**Hardware status for this ChatGPT pass:** no Mbox hardware was accessed. The changes above are repository-only. The Actions result for the instrumentation head has not yet been verified.
+
+
+### Hosted validation queued on instrumented PR #58 head — 27 December 2026
+
+GitHub has now created the expected PR workflows for head d519a5c3356f1949b437f8a2b0815eecf34411b4:
+- Mach memory-entry XPC prototype run 51941383385: same-user memory-entry handoff **PASS**; ACL cross-UID probe **FAIL** (consistent with the earlier errno-22 result; fetch full log before recording any finer interpretation); both actual CoreAudio host jobs remain queued at the last poll: coreaudio-host-launchagent-memory-entry job 160592530833 and coreaudio-host-posix-shm-attach job 160592530956.
+- Interface-6 Mac/Linux status-probe workflow run 51941383384: standalone host-access probe build/upload **PASS**; compile job 160592558949 still queued. This does not access Mbox hardware and is not the ownership test.
+- Protocol core run 51941383439: **PASS**.
+- Companion app build run 51941383548: build job 160592534207 queued.
+
+The crucial XPC-host job has not yet executed, so the new instrumentation has not yet produced runtime identity evidence. Do not infer a failure or success from its queued state. Continue polling the job and inspect its full log when complete. Hosted CI only; no physical Mbox hardware was accessed.
+
+
+### ACL probe rerun confirms the POSIX-shm ACL boundary — 27 December 2026
+
+The new PR #58 head's ACL job 160592530637 (run 51941383385) completed and reproduced the earlier result exactly: engine UID 501, _coreaudiod UID 202, shared-memory object mode 0600, ACL construction/validation passed, applying the same ACL to a regular file passed, but acl_set_fd on the POSIX shm descriptor failed with errno 22. The cross-UID reopen was correctly not attempted. Result: SHM_ACL_UNSUPPORTED_OR_DENIED. This is stronger repeatability evidence that this tested macOS POSIX shm implementation does not accept the named-user ACL operation; do not keep retrying the same ACL approach or describe it as an available security solution.
+
+The actual AudioServerPlugIn POSIX-shm attach job and the newly instrumented LaunchAgent memory-entry job remain queued at the last poll. The same-user XPC/ABI handoff passed, and protocol core tests passed. No conclusion about real-host Mach XPC or POSIX shm access should be drawn until those two host jobs finish and their logs are inspected.
+
+
+### Bootstrap-context capture refinement — 27 December 2026
+
+A further source-only refinement was added to PR #58 after reviewing the instrumentation against the handover acceptance criteria:
+- LaunchAgent identity logging now includes the parent executable path as well as parent PID.
+- The probe script records launchctl's read-only service record for the exact gui/<uid>/<label> LaunchAgent and a bounded read-only system/com.apple.audio.coreaudiod launchd record before starting the untrusted negative client and CoreAudio host test.
+- Implementation commits: service identity refinement 9d0cf6464a1e992de796a8c768fd688660a178de; script bootstrap-context capture 561410f0790f10a3f412e8624e525e28c24ba2fd.
+
+This adds evidence about the LaunchAgent's own registration domain and the system CoreAudio job record. It still cannot by itself prove which bootstrap namespace the driver-host process uses; the host's own process path/parent and actual XPC outcome remain decisive. The new commits supersede the earlier PR #58 head d519a5c. Check Actions on the updated head; older queued jobs may be replaced by the newer PR revision. No runtime result is claimed for these two refinement commits, and no hardware was accessed.
+
+
+### Actual CoreAudio-host POSIX shm attach now passes — 27 December 2026
+
+On the latest instrumented PR #58 head 561410f0790f10a3f412e8624e525e28c24ba2fd, hosted job 160593236207 in run 51941616426 completed successfully. The test-only AudioServerPlugIn was loaded by the real CoreAudio host; the engine-created POSIX shm object was opened, mapped and written by host PID 1249 running as UID 202 (_coreaudiod). Exact evidence: engine_pid=1229, created_mode=0666, host_pid=1249, host_uid=202, host_marker=observed, result=PASS. Audio inventory showed the test Null Audio Device with 2 input/2 output channels; this is the disposable probe device, not an Mbox driver and not evidence of physical Mbox audio.
+
+**Status update:** actual AudioServerPlugIn-host POSIX shm attach is now GREEN for the narrow process/host access proof. It is not green for production IPC/security: the object is mode 0666 (world-readable/writable), and the named-user ACL probe still fails with errno 22 on POSIX shm. Do not use 0666 as the production design. The real-host access proof removes the earlier uncertainty about whether the CoreAudio sandbox can access POSIX shm at all; the remaining gate is safe object discovery/permissions/identity/lifecycle/recovery. Continue evaluating a restrictive alternative that does not require a privileged helper, but do not repeat the same failed ACL approach.
+
+The instrumented per-user LaunchAgent Mach memory-entry host test remains queued at the last poll. It is now a secondary comparison, not the leading IPC path. Its result must still be inspected because it can clarify service visibility and process identity, but POSIX shm has demonstrated actual CoreAudio-host reachability.
+
+No Mbox hardware was accessed. This is a hosted macOS test with a synthetic NullAudio device and a temporary mode-0666 POSIX shm object; it does not validate Mbox USB streaming or end-to-end audio.
+
+
+### XPC probe compile issue found and corrected — 27 December 2026
+
+The first run of the new instrumented per-user LaunchAgent job (job 160593236567, run 51941616426) reached the service compile step and failed under -Werror because the newly added parent-path logging format string had one missing integer argument. This is a test instrumentation defect, not a runtime XPC or CoreAudio failure. Corrected the argument list in PR #58 commit ed50b29828eeb463abff78906237643f5f02c450. The updated PR head must rerun the LaunchAgent job before any XPC runtime conclusion is recorded. The independent actual CoreAudio POSIX shm host-attach result remains valid. No Mbox hardware was accessed.
+
+
+### Corrected XPC probe rerun queued — 27 December 2026
+
+The missing format argument in the LaunchAgent identity log was corrected at PR #58 head ed50b29828eeb463abff78906237643f5f02c450. GitHub created a fresh Mach memory-entry XPC workflow run 51941727861; the coreaudio-host-launchagent-memory-entry job is 160593578716 and is queued at the last poll. The POSIX shm host-attach job is also queued for this exact head (160593578930), so the earlier pass at head 561410f remains the current valid POSIX host-access proof, but the full suite has not yet been repeated after the one-line logging fix. No XPC result is available yet for the corrected source.
+
+
+### XPC probe identity logger invocation corrected — 27 December 2026
+
+The corrected-format rerun then exposed one more instrumentation-only compile issue: the service identity logger was defined but not called, so -Werror rejected it as unused (job 160593578716, run 51941727861). The listener now invokes log_process_identity() immediately after it is resumed, before announcing readiness. Fix commit: 10d89635b3c233eb3698de2e8bed484f6adde281. The next PR #58 head must rerun the LaunchAgent job. No XPC runtime conclusion is available yet. The actual CoreAudio POSIX shm host attach pass at the prior head remains valid; no Mbox hardware was accessed.
+
+
+### Latest XPC diagnostic rerun — 27 December 2026
+
+The second instrumentation compile defect (unused service identity logger) was fixed at PR #58 head 10d89635b3c233eb3698de2e8bed484f6adde281 by invoking the logger immediately after listener resume. GitHub has created fresh run 51941821084; the LaunchAgent host job is 160593867920. At the last poll the workflow and all four jobs were queued, so this source has not yet been compile-validated. Do not merge or call the XPC path viable until the job compiles and reports the actual plug-in host's connection outcome. The earlier POSIX shm actual-host access result at head 561410f remains green for the narrow 0666 test-only proof; the current head's repeat is also queued.
+
+Work/Codex handover remains unchanged: read this plan first; do not duplicate XPC probe work; prioritize the physical MacBook preflight and cooperative-open evidence if the device is connected and that evidence is not already recorded. No Mbox hardware accessed in this ChatGPT pass.
+
+### CI and source comparison refresh
+
+At PR #58 head `10d89635b3c233eb3698de2e8bed484f6adde281`, the [app build](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821063) and [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821031) passed. The [XPC workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821084) and [interface probe workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51941821085) reported failure. Companion-app source and the inspected offline audio test files are unchanged from the previous head. No hardware was accessed.
