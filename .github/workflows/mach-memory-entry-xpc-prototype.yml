@@ -2,7 +2,7 @@ name: Mach memory-entry XPC prototype
 
 concurrency:
   group: mach-memory-entry-xpc-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   pull_request:
