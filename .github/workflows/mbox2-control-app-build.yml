@@ -33,7 +33,8 @@ jobs:
       - name: Inspect CoreAudio host and sandbox profile (read-only)
         run: |
           ps -axo user,pid,comm | grep -E 'coreaudiod|DriverHelper|SandboxHelper' || true
-          find /System/Library/Sandbox/Profiles -maxdepth 1 -type f \\( -iname '*audio*' -o -iname '*driver*' \\) -print
+          find /System/Library/Sandbox/Profiles -maxdepth 1 -type f -iname '*audio*' -print
+          find /System/Library/Sandbox/Profiles -maxdepth 1 -type f -iname '*driver*' -print
           for profile in /System/Library/Sandbox/Profiles/*audio* /System/Library/Sandbox/Profiles/*Audio*; do
             if [ -f "$profile" ]; then
               echo "----- $profile -----"
