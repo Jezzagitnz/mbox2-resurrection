@@ -139,6 +139,7 @@ int main(void) {
             handle_peer((xpc_connection_t)event);
     });
     xpc_connection_resume(listener);
+    log_process_identity();
     fprintf(stderr, "ENGINE: LaunchAgent listener ready (%s)\n", SERVICE_NAME);
     fflush(stderr);
 
