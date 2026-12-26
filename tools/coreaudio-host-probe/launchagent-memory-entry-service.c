@@ -7,6 +7,8 @@
 #include <string.h>
 #include <pwd.h>
 #include <unistd.h>
+#include <stdlib.h>
+#include <libproc.h>
 
 #define SERVICE_NAME "org.mbox2resurrection.CoreAudioMemoryEntryProbe"
 #define REGION_BYTES 4096u
@@ -25,6 +27,20 @@ static mach_vm_address_t g_region_address = 0;
 static mach_port_t g_memory_entry = MACH_PORT_NULL;
 static dispatch_source_t g_watchdog = NULL;
 
+static void log_process_identity(void) {
+    char executable[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    const pid_t pid = getpid();
+    const int path_result = proc_pidpath(pid, executable, sizeof(executable));
+    fprintf(stderr,
+            "ENGINE: service_identity pid=%d uid=%u gid=%u ppid=%d path_result=%d path=%s USER=%s HOME=%s XPC_SERVICE_NAME=%s\\n",
+            pid, (unsigned)geteuid(), (unsigned)getegid(), getppid(), path_result,
+            path_result > 0 ? executable : "<unavailable>",
+            getenv("USER") ? getenv("USER") : "<unset>",
+            getenv("HOME") ? getenv("HOME") : "<unset>",
+            getenv("XPC_SERVICE_NAME") ? getenv("XPC_SERVICE_NAME") : "<unset>");
+    fflush(stderr);
+}
+
 static void handle_peer(xpc_connection_t peer) {
     xpc_connection_set_event_handler(peer, ^(xpc_object_t event) {
         if (xpc_get_type(event) == XPC_TYPE_ERROR) return;
@@ -37,6 +53,15 @@ static void handle_peer(xpc_connection_t peer) {
         const uid_t expected_uid = coreaudiod_account ? coreaudiod_account->pw_uid : (uid_t)-1;
         const uid_t peer_uid = xpc_connection_get_euid(peer);
         const pid_t peer_pid = xpc_connection_get_pid(peer);
+        const gid_t peer_gid = xpc_connection_get_egid(peer);
+        const int peer_asid = (int)xpc_connection_get_asid(peer);
+        char peer_path[PROC_PIDPATHINFO_MAXSIZE] = {0};
+        const int peer_path_result = proc_pidpath(peer_pid, peer_path, sizeof(peer_path));
+        fprintf(stderr,
+                "ENGINE: peer_identity pid=%d uid=%u gid=%u asid=%d path_result=%d path=%s\\n",
+                peer_pid, (unsigned)peer_uid, (unsigned)peer_gid, peer_asid,
+                peer_path_result, peer_path_result > 0 ? peer_path : "<unavailable>");
+        fflush(stderr);
         if (expected_uid == (uid_t)-1 || peer_uid != expected_uid) {
             fprintf(stderr, "ENGINE: rejected peer pid=%d uid=%u expected_coreaudiod_uid=%u\\n",
                     peer_pid, (unsigned)peer_uid, (unsigned)expected_uid);
