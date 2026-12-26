@@ -182,3 +182,18 @@ Before a hardware session:
 2. If GitHub's API surface cannot expose the missing check-suite annotations or runner configuration, record that as the exact evidence gap and use a controlled workflow_dispatch or a minimal test workflow only when the repository has an authorised dispatch mechanism. Do not rewrite the build workflow speculatively.
 3. When the MacBook is available, use the existing read-only CoreAudio inventory before any USB ownership experiment. This is a no-USB-state-change diagnostic.
 4. Continue the ordinary-access ownership investigation from existing IORegistry/interface evidence; do not repeat completed device enumeration and do not use forced takeover, daemon bootout, SIP reduction or privileged paths.
+
+
+### Apple IOUSBHost API boundary review — 26 December 2026
+
+Official Apple documentation clarifies two important points relevant to P0:
+
+- `IOUSBHostObject.initWithIOService(...)` establishes exclusive ownership of the selected `IOUSBHostDevice` or `IOUSBHostInterface` service. Apple says initialisation fails if that kernel service is already open for exclusive access. This matches the observed ordinary-open ownership barrier; it is not a shared-open API. Source: https://developer.apple.com/documentation/iousbhost/iousbhostobject/initwithioservice%3Aoptions%3Aqueue%3Aerror%3Ainteresthandler%3A
+- `IOUSBHostDevice.configureWithValue:matchInterfaces:error:` sends a configuration selection and uses `matchInterfaces` to decide whether the new interfaces are registered for matching. With `NO`, interface matching is skipped. Source: https://developer.apple.com/documentation/iousbhost/iousbhostdevice/configurewithvalue%3Amatchinterfaces%3Aerror%3A
+- Apple's USBDriverKit `IOUSBHostDevice::SetConfiguration` documentation states that selecting a configuration terminates all previously configured child interfaces and sends a USB `SET_CONFIGURATION` request; `matchInterfaces=false` skips matching. Source: https://developer.apple.com/documentation/usbdriverkit/iousbhostdevice/setconfiguration
+
+**Interpretation / plan adjustment:** the existing `performNoMatchConfigurationHandoff()` diagnostic is not a passive or ordinary-access workaround. It performs a state-changing configuration request, terminates the current child-interface services, and deliberately suppresses automatic matching for the replacement interfaces. Although it does not set the explicit `deviceCapture` or `deviceSeize` option, it is still a disruptive ownership-handoff experiment and can interrupt Apple's USB-audio service. Keep it separate from the primary cooperative ordinary-open investigation. Do not run it as part of routine diagnostics or without a separately approved hardware test plan that includes a reliable restore path.
+
+The cooperative ordinary-open probe remains the non-seize path worth investigating first: it uses options=0, observes `kIOMessageServiceIsAttemptingOpen` / `kIOMessageServiceWasClosed`, and retries only once after a close notification. It must not be described as a bypass unless a reproducible successful open of interfaces 2/4/5 is actually observed.
+
+This API review was documentation/source review only. No Mbox was connected or accessed, no USB request was sent, and no configuration was changed.
