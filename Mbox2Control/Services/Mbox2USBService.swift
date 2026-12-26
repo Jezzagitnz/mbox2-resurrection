@@ -562,8 +562,9 @@ final class Mbox2USBService {
             var observedSeizeAttempt = false
             var message = ""
 
-            try withMbox2HostInterface(interfaceNumber: interfaceNumber) { service in
-                let observer = try Mbox2USBInterfaceOpenObserver(service: service)
+            do {
+                try withMbox2HostInterface(interfaceNumber: interfaceNumber) { service in
+                    let observer = try Mbox2USBInterfaceOpenObserver(service: service)
 
                 do {
                     let hostInterface = try IOUSBHostInterface(
@@ -635,9 +636,12 @@ final class Mbox2USBService {
                 }
 
                 observedSeizeAttempt = observer.didObserveSeizeAttempt
-                if observedSeizeAttempt {
-                    message += " A separate client also attempted an open carrying kIOServiceSeize (0x1); this diagnostic used options=0 and did not seize."
+                    if observedSeizeAttempt {
+                        message += " A separate client also attempted an open carrying kIOServiceSeize (0x1); this diagnostic used options=0 and did not seize."
+                    }
                 }
+            } catch {
+                message = "Could not complete the ordinary-open observation for interface \(interfaceNumber): \(error.localizedDescription)"
             }
 
             let result = Mbox2CooperativeInterfaceOpenResult(
@@ -653,10 +657,9 @@ final class Mbox2USBService {
                 message: message
             )
             results.append(result)
-
-            guard result.succeeded else {
-                break
-            }
+            // Continue to the next interface even when this one is unavailable.
+            // Each open attempt is bounded and its handle is destroyed before
+            // the next interface is inspected.
         }
 
         return results
