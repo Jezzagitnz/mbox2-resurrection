@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <pwd.h>
+#include <unistd.h>
 
 #define SERVICE_NAME "org.mbox2resurrection.CoreAudioMemoryEntryProbe"
 #define REGION_BYTES 4096u
@@ -30,6 +32,26 @@ static void handle_peer(xpc_connection_t peer) {
 
         const char *operation = xpc_dictionary_get_string(event, "operation");
         if (operation == NULL || strcmp(operation, "map-region") != 0) return;
+
+        struct passwd *coreaudiod_account = getpwnam("_coreaudiod");
+        const uid_t expected_uid = coreaudiod_account ? coreaudiod_account->pw_uid : (uid_t)-1;
+        const uid_t peer_uid = xpc_connection_get_euid(peer);
+        const pid_t peer_pid = xpc_connection_get_pid(peer);
+        if (expected_uid == (uid_t)-1 || peer_uid != expected_uid) {
+            fprintf(stderr, "ENGINE: rejected peer pid=%d uid=%u expected_coreaudiod_uid=%u\\n",
+                    peer_pid, (unsigned)peer_uid, (unsigned)expected_uid);
+            fflush(stderr);
+            xpc_object_t denied = xpc_dictionary_create_reply(event);
+            if (denied) {
+                xpc_dictionary_set_int64(denied, "status", KERN_NO_ACCESS);
+                xpc_connection_send_message(peer, denied);
+                xpc_release(denied);
+            }
+            return;
+        }
+        fprintf(stderr, "ENGINE: accepted CoreAudio peer pid=%d uid=%u\\n",
+                peer_pid, (unsigned)peer_uid);
+        fflush(stderr);
 
         if (g_region_address == 0) {
             kern_return_t kr = mach_vm_allocate(
