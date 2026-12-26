@@ -83,7 +83,10 @@ if [[ -f "$SERVICE_LOG" ]]; then cat "$SERVICE_LOG"; else echo "service log miss
 
 if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "result=PASS" "$SERVICE_LOG"; then
     echo "FAIL: CoreAudio host did not connect to the per-user LaunchAgent and map its memory entry."
-    log show --last 3m --style compact --predicate 'process == "coreaudiod" OR process == "com.apple.audio.Core-Audio-Driver-Service"' 2>/dev/null | tail -n 120 || true
+    echo "----- Broad CoreAudio/XPC unified log -----"
+    log show --last 5m --style compact --predicate '(process == "coreaudiod") OR (process CONTAINS[c] "Core-Audio") OR (eventMessage CONTAINS[c] "Mbox2HostProbe") OR (eventMessage CONTAINS[c] "CoreAudioMemoryEntryProbe")' 2>/dev/null | tail -n 240 || true
+    echo "----- Driver service processes -----"
+    ps -axo pid,ppid,uid,gid,comm | grep -E 'coreaudiod|Core-Audio-Driver-Service' | grep -v grep || true
     exit 1
 fi
 
