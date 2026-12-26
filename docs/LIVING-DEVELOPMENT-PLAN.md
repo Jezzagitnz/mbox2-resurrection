@@ -502,3 +502,12 @@ This is the next useful physical-MacBook task. The offline audio tests and read-
 - Current companion artifact remains build #255 from [run `51907923562`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51907923562), artifact ID `17896671351`, SHA-256 `064e049eeba8127bf9b68f9b69d80772be21f24ecd1ae65b75f494a31cb5c4b1`. The MacBook Work session's recorded offline 13-test pass and read-only 0-in/0-out inventory remain the only MacBook evidence; the cooperative USB ownership test has not yet been reported.
 - PR #60, [companion app release evidence checklist](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60), is open, draft and unmerged. It adds a checklist template only; no package verification is claimed by that PR.
 - **Next actions:** preserve the queued CoreAudio-host/ACL jobs and poll their exact IDs; do not touch the relevant workflow paths or cancel the older run. Await the MacBook cooperative ownership evidence bundle for interfaces 2, 4 and 5 as specified above. No Mbox hardware was accessed by this ChatGPT pass, no PR was merged, and PR #59 remains the single shared work queue.
+
+
+### CI runner queue correction — 26 December 2026
+
+- The two decisive jobs in run [`51902937498`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51902937498) were not merely waiting behind another active job: the GitHub jobs API showed both still queued with no runner assigned and the unavailable label `xcode-27-arm64`. The completed sibling job used `macos-15`.
+- Independently verified that the repository's successful macOS 27 app build and interface-probe compile jobs were assigned to runner label `xcode-27` (not `xcode-27-arm64`). This establishes the usable label from actual recent runs rather than assumption.
+- Corrected the two affected jobs in `.github/workflows/mach-memory-entry-xpc-prototype.yml` from `xcode-27-arm64` to `xcode-27`.
+- Implementation commit: [`3d584081c3db15b23837f1bb5194424e976f0392`](https://github.com/Jezzagitnz/mbox2-resurrection/commit/3d584081c3db15b23837f1bb5194424e976f0392). PR #58 now points to this head. The change affects hosted CI runner selection only; it does not alter probe logic, install anything on the user's Mac, or access Mbox hardware.
+- Await the new workflow attempt on this head. Do not call either the CoreAudio-host attach or ACL test green until its respective job actually executes and passes. If the new jobs remain queued, inspect their assigned labels/runner state again before changing anything else.
