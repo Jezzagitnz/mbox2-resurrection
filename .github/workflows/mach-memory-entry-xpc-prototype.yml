@@ -54,3 +54,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Load test-only AudioServerPlugIn and attach to engine-created POSIX shm
         run: bash tools/coreaudio-host-probe/run-coreaudio-host-posix-shm-probe.sh
+
+  coreaudio-host-launchagent-memory-entry:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connect sandboxed CoreAudio host to per-user LaunchAgent and map Mach memory entry
+        run: bash tools/coreaudio-host-probe/run-coreaudio-host-launchagent-memory-entry-probe.sh
