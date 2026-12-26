@@ -318,3 +318,5 @@ The read-only inventory, run in the normal host environment, found **Mbox 2** in
 ### Offline PCM level statistics
 
 Added a non-real-time per-channel peak and RMS meter with clipped and non-finite sample counts. Native arm64 tests passed for silence, full-scale and over-range samples, non-finite values and counter exhaustion. The meter has no live device integration.
+
+The PCM level meter now also passes a native arm64 1 kHz sine-wave check at 0.5 full-scale amplitude, comparing measured peak and RMS against their analytical values.
