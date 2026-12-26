@@ -598,3 +598,7 @@ The running companion app’s visible window was checked without invoking device
 - Latest validation for that exact PR #58 head is [run 51928603583](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583). It contains the four expected jobs, including coreaudio-host-launchagent-memory-entry. All jobs remain queued with no runner assignment at the last poll. The protocol-core test for the same head completed successfully (run 51928603549).
 - The preceding run on the earlier script commit is also still queued; do not interpret it as a result. Wait for the latest head's run 51928603583, inspect the LaunchAgent job logs, and only then decide whether this no-privileged-daemon IPC route is viable.
 - No hardware accessed; no PR merged.
+
+### CI status refresh
+
+For PR #58 commit `3c99721d7d9bc69bcb635e38dece759cbf9a9ffe`, the [app build](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603516) and [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603549) completed successfully. The [XPC workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583) and [interface probe workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603563) now report failure. Their results remain unverified here. No hardware operations were performed.
