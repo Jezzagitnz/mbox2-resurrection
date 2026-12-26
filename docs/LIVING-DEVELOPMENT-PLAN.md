@@ -557,3 +557,26 @@ The running companion app’s visible window was checked without invoking device
 ### Companion artifact recheck — build 261
 
 [Run 51913938777](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913938777) completed successfully for PR #58 head `bbc97080776f58be40830986db8fbc1e9175779f`. The downloaded app bundle compares identical to the installed bundle, and the app source tree is unchanged from the previous build. No reinstall was needed. The protocol workflow also succeeded. No hardware was accessed.
+
+
+### POSIX shm ACL diagnosis and per-user Mach memory-entry alternative — 26 December 2026
+
+- Hardened ACL run [51913938825](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913938825), job 160505363172, now gives a decisive differentiated result:
+  - engine UID 501; CoreAudio UID 202; mode 0600.
+  - ACL construction/validation succeeded.
+  - The exact same extended ACL was successfully applied to a regular file.
+  - Applying it to the POSIX shared-memory descriptor failed with errno 22 (EINVAL).
+  - Cross-UID reopen was correctly not attempted; job exits nonzero.
+- Conclusion: the ACL object itself is valid and ordinary filesystem ACLs work; this macOS POSIX shm object does not accept this extended ACL operation. Treat named POSIX shm + per-user ACL as a blocked security route on the tested OS, not as an ACL construction bug. Do not change production permissions to 0666 just to make the prototype pass.
+- Implemented a test-only alternative: an unprivileged per-user LaunchAgent owns the engine-side region, creates a Mach memory entry, and offers it through a declared XPC Mach service. The test AudioServerPlugIn lists that service in AudioServerPlugIn_MachServices, connects from the actual sandboxed CoreAudio host, receives the memory-entry send right, maps it, and writes a marker back into the engine-owned region. This avoids reopening a world-readable named POSIX shm object and does not require a privileged LaunchDaemon or kernel extension.
+- Added files/changes on PR #58:
+  - tools/coreaudio-host-probe/launchagent-memory-entry-service.c
+  - tools/coreaudio-host-probe/run-coreaudio-host-launchagent-memory-entry-probe.sh
+  - NullAudio test plug-in now attempts the XPC memory-entry attach during non-realtime Initialize and cleans up the mapping on unload.
+  - Info.plist declares AudioServerPlugIn_MachServices for org.mbox2resurrection.CoreAudioMemoryEntryProbe.
+  - Workflow adds coreaudio-host-launchagent-memory-entry job.
+- Relevant commits: f2bff45fecebf82a19d7f84271c705d356c28cbb, 0ac1438faa7383cd84a289d5f23686aca848f523, a9cb5e473570a2bc2a34f0b3a5af95f82358dbbb, 1618c4975f0945e1b9d364ad3ae14cc3d0ef9365, 74c76c0c9c201cadd682efa4cbd3a7df0a6330cc.
+- New validation run [51928482343](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928482343) includes the new real-CoreAudio-host/LaunchAgent memory-entry test plus the existing same-user XPC, ACL, and POSIX shm attach tests. It is queued at last check; no outcome claimed yet.
+- The app build at run [51913938777](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51913938777) succeeded and uploaded artifact ID 17898633400 (build 261). It is a companion app only; it does not contain an installed driver or prove audio I/O.
+- Next decision depends on the new host test: if the CoreAudio host can connect to the per-user LaunchAgent and map the Mach memory entry, this becomes the leading secure no-privileged-helper IPC candidate. Then test lifecycle/reconnect/restart, generation fencing and teardown before integrating with production HAL/USB code. If the host cannot connect, capture exact sandbox/bootstrap error and investigate an approved service discovery arrangement without using a privileged daemon.
+- No physical Mbox hardware accessed. No USB ownership test performed. No PR merged.
