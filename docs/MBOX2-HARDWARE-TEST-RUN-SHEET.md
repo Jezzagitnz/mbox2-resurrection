@@ -38,6 +38,8 @@ Do not proceed to Stage 2 if Stage 1 reports that the Mbox is not found. Save th
 
 Use the current Mbox 2 Control app build containing the **Diagnostics → Cooperative ordinary-open request** action.
 
+The current Apple Silicon development app has been built and signature-verified on the Xcode 27 / macOS 27.0.1 runner. Download the ZIP artifact **mbox2-control-local-app-macos** from [successful build run 51897676783](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783). It contains `mBox2-Control-0.1-build-235.dmg` and the `.app` bundle. The artifact is retained for 14 days. This is an ad-hoc signed companion-app build only; it is not a driver installer and does not enable audio I/O.
+
 1. Confirm the app reports the standard Mbox 2 as detected.
 2. Open Diagnostics and locate **Cooperative ordinary-open request**.
 3. Read the on-screen warning, then run **Test cooperative ordinary open** once.
