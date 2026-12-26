@@ -62,5 +62,29 @@ int main() {
     assert(mbox2_pcm_cadence_init(&cadence, 48000, 1000, 2, 3, 0) ==
            MBOX2_PCM_CADENCE_INVALID_ARGUMENT);
 
+    // Fractional cadence stays exact over a full second at 125 us intervals.
+    // This is an arithmetic test, independent of any device endpoint.
+    assert(mbox2_pcm_cadence_init(&cadence, 44100, 125, 4, 3, 100) ==
+           MBOX2_PCM_CADENCE_OK);
+    std::uint64_t frames_total = 0;
+    for (std::uint32_t i = 1; i <= 8000; ++i) {
+        assert(mbox2_pcm_cadence_next(&cadence, &result) ==
+               MBOX2_PCM_CADENCE_OK);
+        assert(result.sample_frames == 5 || result.sample_frames == 6);
+        assert(result.payload_bytes == result.sample_frames * 12);
+        frames_total += result.sample_frames;
+        assert(frames_total == (std::uint64_t(i) * 44100 * 125) / 1000000);
+    }
+    assert(frames_total == 44100);
+    assert(cadence.phase_numerator == 0);
+
+    cadence.phase_numerator = MBOX2_PCM_CADENCE_DENOMINATOR;
+    assert(mbox2_pcm_cadence_next(&cadence, &result) ==
+           MBOX2_PCM_CADENCE_INVALID_ARGUMENT);
+    assert(mbox2_pcm_cadence_next(nullptr, &result) ==
+           MBOX2_PCM_CADENCE_INVALID_ARGUMENT);
+    assert(mbox2_pcm_cadence_next(&cadence, nullptr) ==
+           MBOX2_PCM_CADENCE_INVALID_ARGUMENT);
+
     return 0;
 }
