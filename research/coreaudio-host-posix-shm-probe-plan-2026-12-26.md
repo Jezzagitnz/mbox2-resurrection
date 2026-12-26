@@ -50,6 +50,8 @@ A process-level test under UID `_coreaudiod` is not a substitute. A plug-in load
 
 ## Current status
 
+- Review correction before CI execution: the vendored NullAudio sample's internal `kPlugIn_BundleID` was aligned with the test bundle's `CFBundleIdentifier` (`org.mbox2.hostprobe.ci`) in commit `058c3154dfaa6b30fe2f90ade196c091c7103673`. This avoids a sample-identity mismatch in bundle resource lookup (notably the device-icon property). The host-load result remains pending; this source correction is not runtime evidence.
+
 - ABI-v2 normal-user to `_coreaudiod` process exchange: PASS.
 - Actual CoreAudio-host sandbox attach: NOT YET IMPLEMENTED / TESTED.
 - Mode-0600 named-user ACL: QUEUED in Actions run 51898417559.
