@@ -25,6 +25,8 @@ A minimal user-space driver.
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
+#include <stdlib.h>
+#include <libproc.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <xpc/xpc.h>
@@ -71,22 +73,45 @@ static dispatch_semaphore_t gMbox2HostProbeReplySemaphore = NULL;
 static int64_t gMbox2HostProbeReplyStatus = -1;
 static uint64_t gMbox2HostProbeReplyBytes = 0;
 
+static void Mbox2HostProbeLogProcessIdentity(const char* phase)
+{
+    char executable[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    char parentExecutable[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    const pid_t pid = getpid();
+    const pid_t parentPID = getppid();
+    const int pathResult = proc_pidpath(pid, executable, sizeof(executable));
+    const int parentPathResult = proc_pidpath(parentPID, parentExecutable, sizeof(parentExecutable));
+    syslog(LOG_NOTICE,
+           "Mbox2HostProbe: identity phase=%s pid=%d euid=%u egid=%u ppid=%d path_result=%d path=%s parent_path_result=%d parent_path=%s",
+           phase, pid, (unsigned)geteuid(), (unsigned)getegid(), parentPID,
+           pathResult, pathResult > 0 ? executable : "<unavailable>",
+           parentPathResult, parentPathResult > 0 ? parentExecutable : "<unavailable>");
+}
+
 static void Mbox2HostProbeAttachMemoryEntry(void)
 {
+    Mbox2HostProbeLogProcessIdentity("before-xpc-create");
     xpc_connection_t connection = xpc_connection_create_mach_service(
         MBOX2_HOST_PROBE_XPC_SERVICE, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), 0);
     if(connection == NULL)
     {
-        syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection creation failed");
+        syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection creation returned NULL");
         return;
     }
 
     gMbox2HostProbeReplySemaphore = dispatch_semaphore_create(0);
     xpc_connection_set_event_handler(connection, ^(xpc_object_t event) {
         if(xpc_get_type(event) == XPC_TYPE_ERROR)
-            syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection event error");
+        {
+            char* description = xpc_copy_description(event);
+            syslog(LOG_NOTICE, "Mbox2HostProbe: XPC event error=%s",
+                   description ? description : "<no-description>");
+            free(description);
+        }
     });
     xpc_connection_resume(connection);
+    syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection resumed service=%s",
+           MBOX2_HOST_PROBE_XPC_SERVICE);
 
     xpc_object_t request = xpc_dictionary_create(NULL, NULL, 0);
     xpc_dictionary_set_string(request, "operation", "map-region");
@@ -99,6 +124,18 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
                 gMbox2HostProbeReplyBytes = xpc_dictionary_get_uint64(reply, "region-bytes");
                 gMbox2HostProbeMemoryEntry =
                     xpc_dictionary_copy_mach_send(reply, "memory-entry");
+                syslog(LOG_NOTICE,
+                       "Mbox2HostProbe: XPC dictionary reply status=%lld bytes=%llu memory_entry_valid=%d",
+                       (long long)gMbox2HostProbeReplyStatus,
+                       (unsigned long long)gMbox2HostProbeReplyBytes,
+                       MACH_PORT_VALID(gMbox2HostProbeMemoryEntry));
+            }
+            else
+            {
+                char* description = xpc_copy_description(reply);
+                syslog(LOG_NOTICE, "Mbox2HostProbe: XPC reply was not a dictionary: %s",
+                       description ? description : "<no-description>");
+                free(description);
             }
             dispatch_semaphore_signal(gMbox2HostProbeReplySemaphore);
         });
@@ -107,6 +144,7 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
     const long waitResult = dispatch_semaphore_wait(
         gMbox2HostProbeReplySemaphore,
         dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
+    syslog(LOG_NOTICE, "Mbox2HostProbe: XPC reply wait completed wait_result=%ld", waitResult);
     xpc_connection_cancel(connection);
     xpc_release(connection);
 
@@ -114,9 +152,10 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
        gMbox2HostProbeReplyBytes != MBOX2_HOST_PROBE_MEMORY_BYTES ||
        !MACH_PORT_VALID(gMbox2HostProbeMemoryEntry))
     {
-        syslog(LOG_NOTICE, "Mbox2HostProbe: XPC memory-entry request failed wait=%ld status=%lld bytes=%llu",
+        syslog(LOG_NOTICE, "Mbox2HostProbe: XPC memory-entry request failed wait=%ld status=%lld bytes=%llu entry_valid=%d",
                waitResult, (long long)gMbox2HostProbeReplyStatus,
-               (unsigned long long)gMbox2HostProbeReplyBytes);
+               (unsigned long long)gMbox2HostProbeReplyBytes,
+               MACH_PORT_VALID(gMbox2HostProbeMemoryEntry));
         return;
     }
 
