@@ -241,3 +241,25 @@ The cooperative ordinary-open action was refined on PR #56 implementation branch
 - Corrected app workflow run `51897676783` is now executing on the configured Xcode 27 runner. Job `build-macos-app` has completed checkout and `xcodebuild -list`; full app build, signature verification and DMG artifact upload are pending at time of this update.
 
 **Hardware status:** no Mbox hardware was accessed. The test refinement and CI work are repository/hosted-build only. The MacBook hardware test remains pending.
+
+
+### Companion app build recovered and DMG published — 26 December 2026
+
+The malformed heredoc indentation in `.github/workflows/mbox2-control-app-build.yml` is fixed. The dedicated app workflow now creates a real job and completed successfully:
+
+- Run: `51897676783` — [Build mBox 2 Control app](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783).
+- Commit: `d10422667c9a89b9cb566e6fe76df41149d5f3ef`.
+- Runner: `xcode-27-arm64`, macOS 27.0.1, Xcode 27.1.
+- `xcodebuild -list`: passed.
+- Full Debug app build: **BUILD SUCCEEDED**.
+- Strict deep code-signature verification: passed; bundle identifier `org.mbox2control.app`.
+- DMG creation and artifact upload: passed.
+- Artifact: `mbox2-control-local-app-macos`, ID `17892033724`, 2,671,689 bytes, 14-day retention. ZIP contains `mBox2-Control-0.1-build-235.dmg` and the app bundle.
+
+The run sheet now links directly to this successful run and identifies the artifact to download. This is an ad-hoc signed Apple Silicon companion app, not a driver installer; it does not itself publish audio streams or enable audio I/O.
+
+The separate hardware-readiness candidate build also passed on PR #56 merge commit `f0287216ebbd89cf0da6ff86b93b6aacfeb1d3b0`: read-only USB ownership inventory, device-open probe, CoreAudio inventory, backend gate, offline sample-rate encoding tests, and IOUSBHost isochronous API compile check all built/passed. Its `--build-only` mode did not access hardware.
+
+**Current test readiness:** the MacBook can use the newly built app for the cooperative ordinary-open test. First run the read-only preflight script, then run the app diagnostic once and capture all three interface results. Hardware test still pending.
+
+**Hardware status:** no physical Mbox was connected or accessed during these hosted builds. No USB operation or hardware test was performed.
