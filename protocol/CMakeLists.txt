@@ -174,3 +174,11 @@ add_test(NAME mbox2_pcm_buffer_timing_tests COMMAND mbox2_pcm_buffer_timing_test
 # Run manually to measure local CPU performance. Timing is not a CI threshold.
 add_executable(mbox2_pcm_buffer_benchmark tests/pcm_buffer_benchmark.cpp)
 target_link_libraries(mbox2_pcm_buffer_benchmark PRIVATE mbox2_protocol)
+
+add_executable(mbox2_pcm_level_meter_tests tests/pcm_level_meter_tests.c)
+target_include_directories(mbox2_pcm_level_meter_tests PRIVATE include)
+set_target_properties(mbox2_pcm_level_meter_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+if(UNIX AND NOT APPLE)
+    target_link_libraries(mbox2_pcm_level_meter_tests PRIVATE m)
+endif()
+add_test(NAME mbox2_pcm_level_meter_tests COMMAND mbox2_pcm_level_meter_tests)
