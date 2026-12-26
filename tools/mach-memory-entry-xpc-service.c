@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #define REGION_BYTES 4096u
 #define REQUEST_MAGIC UINT64_C(0x4d424f58324d454d)
