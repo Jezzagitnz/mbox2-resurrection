@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - integration/consolidated-driver-2026-12-25
+      - integration/pcm24-reconciled-2026-12-26
     paths:
       - "Mbox2Control/**"
       - "Mbox2Control.xcodeproj/**"
