@@ -729,3 +729,10 @@ The missing format argument in the LaunchAgent identity log was corrected at PR 
 ### XPC probe identity logger invocation corrected — 27 December 2026
 
 The corrected-format rerun then exposed one more instrumentation-only compile issue: the service identity logger was defined but not called, so -Werror rejected it as unused (job 160593578716, run 51941727861). The listener now invokes log_process_identity() immediately after it is resumed, before announcing readiness. Fix commit: 10d89635b3c233eb3698de2e8bed484f6adde281. The next PR #58 head must rerun the LaunchAgent job. No XPC runtime conclusion is available yet. The actual CoreAudio POSIX shm host attach pass at the prior head remains valid; no Mbox hardware was accessed.
+
+
+### Latest XPC diagnostic rerun — 27 December 2026
+
+The second instrumentation compile defect (unused service identity logger) was fixed at PR #58 head 10d89635b3c233eb3698de2e8bed484f6adde281 by invoking the logger immediately after listener resume. GitHub has created fresh run 51941821084; the LaunchAgent host job is 160593867920. At the last poll the workflow and all four jobs were queued, so this source has not yet been compile-validated. Do not merge or call the XPC path viable until the job compiles and reports the actual plug-in host's connection outcome. The earlier POSIX shm actual-host access result at head 561410f remains green for the narrow 0666 test-only proof; the current head's repeat is also queued.
+
+Work/Codex handover remains unchanged: read this plan first; do not duplicate XPC probe work; prioritize the physical MacBook preflight and cooperative-open evidence if the device is connected and that evidence is not already recorded. No Mbox hardware accessed in this ChatGPT pass.
