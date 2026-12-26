@@ -518,3 +518,5 @@ This is the next useful physical-MacBook task. The offline audio tests and read-
 - The app source tree and downloaded app bundle match the installed build #255. No reinstall was needed. This comparison does not establish live audio functionality.
 - Read-only DMG inspection confirmed the app and `READ-ME-FIRST.txt` are present. The readme explicitly identifies the package as companion-only. The DMG was detached after inspection.
 - [PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60) now records package evidence. Diagnostics UI coverage and driver acceptance remain unverified. No Mbox operations were performed for this check.
+
+The running companion app’s visible window was checked without invoking device controls. It shows hardware connection, driver status and device diagnostics. Audio configuration controls are labeled preview only. The observed window does not establish a working driver. The UI observation and remaining limits are recorded in PR #60.
