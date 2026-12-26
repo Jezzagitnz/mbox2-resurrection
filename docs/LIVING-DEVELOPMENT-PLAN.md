@@ -95,7 +95,8 @@ The earlier zero-job runs were caused by a malformed YAML block: the README here
 1. **Run the app's read-only CoreAudio inventory on the target MacBook when available.**
    - Record physical AudioDeviceID, UID/model UID, transport, alive/running state, stream IDs, direction, stream format and channel configuration.
    - Determine whether CoreAudio publishes zero stream objects or publishes streams with unusable formats/configuration.
-   - Acceptance: a timestamped, saved diagnostic report with the exact device and stream properties. No USB state change.
+   - Prepared command: `bash tools/run-mbox2-preflight-inventory.sh` from the PR #56 repository root. It compiles and runs the existing read-only USB ownership and CoreAudio inventories, saving a timestamped evidence folder under `~/Documents/Mbox2/hardware-evidence/`.
+   - Acceptance: run it on the target MacBook with the Mbox connected, then retain the complete USB ownership and CoreAudio reports. No USB state change in this stage.
 2. **Continue ordinary-access ownership investigation for interfaces 2/4/5.**
    - Distinguish device-level open, interface open, interface claim, alternate-setting selection and pipe creation.
    - Compare ordinary open behaviour and IORegistry ownership evidence without seizing or forcibly stopping Apple's service.
