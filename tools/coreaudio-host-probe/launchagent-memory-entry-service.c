@@ -38,7 +38,7 @@ static void log_process_identity(void) {
     fprintf(stderr,
             "ENGINE: service_identity pid=%d uid=%u gid=%u ppid=%d path_result=%d path=%s parent_path_result=%d parent_path=%s USER=%s HOME=%s XPC_SERVICE_NAME=%s\n",
             pid, (unsigned)geteuid(), (unsigned)getegid(), parent_pid, path_result,
-            path_result > 0 ? executable : "<unavailable>",
+            path_result > 0 ? executable : "<unavailable>", parent_path_result,
             parent_path_result > 0 ? parent_executable : "<unavailable>",
             getenv("USER") ? getenv("USER") : "<unset>",
             getenv("HOME") ? getenv("HOME") : "<unset>",
