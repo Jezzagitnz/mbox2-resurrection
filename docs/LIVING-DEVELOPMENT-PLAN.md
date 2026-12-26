@@ -724,3 +724,8 @@ The first run of the new instrumented per-user LaunchAgent job (job 160593236567
 ### Corrected XPC probe rerun queued — 27 December 2026
 
 The missing format argument in the LaunchAgent identity log was corrected at PR #58 head ed50b29828eeb463abff78906237643f5f02c450. GitHub created a fresh Mach memory-entry XPC workflow run 51941727861; the coreaudio-host-launchagent-memory-entry job is 160593578716 and is queued at the last poll. The POSIX shm host-attach job is also queued for this exact head (160593578930), so the earlier pass at head 561410f remains the current valid POSIX host-access proof, but the full suite has not yet been repeated after the one-line logging fix. No XPC result is available yet for the corrected source.
+
+
+### XPC probe identity logger invocation corrected — 27 December 2026
+
+The corrected-format rerun then exposed one more instrumentation-only compile issue: the service identity logger was defined but not called, so -Werror rejected it as unused (job 160593578716, run 51941727861). The listener now invokes log_process_identity() immediately after it is resumed, before announcing readiness. Fix commit: 10d89635b3c233eb3698de2e8bed484f6adde281. The next PR #58 head must rerun the LaunchAgent job. No XPC runtime conclusion is available yet. The actual CoreAudio POSIX shm host attach pass at the prior head remains valid; no Mbox hardware was accessed.
