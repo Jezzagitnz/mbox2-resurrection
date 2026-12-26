@@ -347,3 +347,10 @@ PR #58 implementation update: a disposable actual-host smoke-test harness has be
 - The host smoke-test implementation is present in PR #58. It uses a disposable test-only NullAudio-derived AudioServerPlugIn, a per-run mode-0666 POSIX shm smoke-test record, and a marker written during plug-in initialization. It is deliberately not the full ABI-v2 region, not a production ACL design, and does not yet assert an observable detach marker.
 - Next CI gate: obtain actual runner execution for `coreaudio-host-posix-shm-attach` and `posix-shm-acl-cross-uid`. If the host test fails, inspect whether the plug-in loaded before interpreting shm errors; distinguish bundle/factory/host-loading failure from `shm_open` or `mmap` denial. If it passes, extend to full ABI-v2 validation and observable teardown.
 - No Mbox hardware was accessed. These results are hosted CI and repository inspection only.
+
+
+### CoreAudio host probe source review correction — 26 December 2026, evening (NZ)
+
+Static review found that the vendored NullAudio sample still declared its upstream bundle identifier `com.apple.audio.NullAudio`, while the test bundle's Info.plist correctly declares `org.mbox2.hostprobe.ci`. The mismatch could make the sample's bundle-resource lookup fail (including its device-icon property). Corrected the internal constant to match the test bundle in PR #58 commit `058c3154dfaa6b30fe2f90ade196c091c7103673`, and recorded the correction in the probe plan. This is a source-level correctness fix only; it does not establish that the host loads the plug-in or that POSIX shm access succeeds.
+
+The push should trigger a fresh PR workflow run for the corrected head. Recheck the run and wait for actual job assignment before interpreting any result. The prior host/ACL run remained pending with no job records at the last poll. No Mbox hardware was accessed.
