@@ -24,6 +24,11 @@ jobs:
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
+      - name: Report selected Xcode toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcodebuild -showsdks
       - name: Show Xcode project targets
         run: xcodebuild -list -project Mbox2Control.xcodeproj
       - name: Build ad-hoc signed, unsandboxed local app
