@@ -363,3 +363,12 @@ The push should trigger a fresh PR workflow run for the corrected head. Recheck 
 - On the same head, protocol core run `51904183440` has built and passed its test step; the job is still finalising. Companion app build run `51904183443` is executing on `xcode-27-arm64` and has passed checkout, toolchain reporting and read-only CoreAudio/sandbox inspection; project target listing is in progress. No new app artifact should be claimed until upload completes.
 - Next: leave PR #58 implementation branch untouched until run `51904183421` gets its runner and completes; poll the host/ACL jobs and inspect logs before making further commits. The corrected NullAudio bundle identity is included in the PR head under test.
 - No Mbox hardware was accessed.
+
+
+### Latest polling update — 26 December 2026, evening (NZ)
+
+- Corrected-head protocol core run `51904183440` is now fully completed with conclusion **success**; Build and Run tests both completed successfully.
+- Companion app run `51904183443` remains in progress on `xcode-27-arm64`; the build step is active. The previous app artifact from run `51903083393` remains the latest completed artifact until this run finishes signature verification and upload.
+- CoreAudio-host/ACL run `51904183421` remains pending with an empty jobs list. The host/ACL tests have not started; do not infer a failure or pass from the queue delay.
+- PR #58 is intentionally being left unchanged while that workflow is pending, to avoid replacing its single pending concurrency slot with another commit.
+- No Mbox hardware was accessed.
