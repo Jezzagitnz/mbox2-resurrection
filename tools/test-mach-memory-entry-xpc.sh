@@ -13,6 +13,7 @@ fi
 PLIST="$TMP/$LABEL.plist"
 SERVICE="$TMP/mach-memory-entry-xpc-service"
 CLIENT="$TMP/mach-memory-entry-xpc-client"
+SERVICE_LOG="$TMP/service.log"
 BOOTSTRAPPED=0
 
 cleanup() {
@@ -44,6 +45,10 @@ cat > "$PLIST" <<PLIST_EOF
         <key>$LABEL</key>
         <true/>
     </dict>
+    <key>StandardOutPath</key>
+    <string>$SERVICE_LOG</string>
+    <key>StandardErrorPath</key>
+    <string>$SERVICE_LOG</string>
 </dict>
 </plist>
 PLIST_EOF
@@ -51,7 +56,22 @@ PLIST_EOF
 plutil -lint "$PLIST"
 launchctl bootstrap "$DOMAIN" "$PLIST"
 BOOTSTRAPPED=1
-# Force the on-demand MachServices job to start before the client connects.
-launchctl kickstart -k "$DOMAIN/$LABEL"
-launchctl print "$DOMAIN/$LABEL"
+
+# Do not kickstart the job: the first Mach-service connection must be the
+# demand that starts the listener. The explicit listener is registered by
+# launchd and receives the client's connection through the MachServices key.
+set +e
 "$CLIENT"
+CLIENT_STATUS=$?
+set -e
+
+# Let launchd flush the service's diagnostic output before collecting it.
+sleep 1
+if [[ -f "$SERVICE_LOG" ]]; then
+    echo "----- XPC service log -----"
+    cat "$SERVICE_LOG"
+else
+    echo "XPC service log was not created."
+fi
+
+exit "$CLIENT_STATUS"
