@@ -73,7 +73,7 @@ This is the last verified snapshot. Recheck live GitHub status at the beginning 
 - **PR #57 — original offline PCM validation source:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/57  
   Last checked 26 Dec: open draft; head `243a219717eb1a84e3f10c0e62763776ba2ac7a1`. Retain as historical source/reference. Do not close or merge it as part of routine reconciliation without project-owner approval.
 - **PR #58 — PCM validation reconciled with latest XPC integration:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/58  
-  Last checked 26 Dec: open draft; head `226738b3b9c59fe82f8e30cd469cfbb3824b2e5d`. Its hosted Protocol core tests passed **31/31**. It is still a draft and must not be merged without explicit approval.
+  Last checked 26 Dec: open draft; head `af64c29025303b8dbd3305be40b4f9711c1e844d`. Its hosted Protocol core tests passed **31/31**. It is still a draft and must not be merged without explicit approval.
 - **This coordination PR — #59:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/59. Keep it open as the durable shared work plan. Do not merge it while it is serving as the active handover surface.
 
 ### Recent verified test details
@@ -318,6 +318,9 @@ The parallel PCM/integration branch `integration/pcm24-reconciled-2026-12-26` (P
 - The test uses mode `0666`; this is world-readable/writable and is not an acceptable security conclusion by itself. APM44 Bridge and Line 6 provide real-world HAL/POSIX-shm precedents, but APM44 also documents the local IPC security tradeoff.
 - I added a focused ACL probe to PR #58: `tools/posix-shm-acl-cross-uid-probe.c` and `tools/test-posix-shm-acl-cross-uid.sh`. It creates a mode-0600 POSIX shm object as the normal user, attempts to grant only the `_coreaudiod` user an extended ACL, then tests reopen/map/write as that account. Its Xcode 27 CI job is queued in run `51898417559`. The result will determine whether a more restrictive per-user permission model is available on this OS.
 - Production direction is now **POSIX shm as the preferred candidate**, subject to actual plug-in sandbox proof and a safe permission/discovery design. The Mach memory-entry/XPC prototype remains useful technical evidence but is no longer the assumed production IPC path. No LaunchDaemon, privileged helper, DriverKit, kernel extension or SIP change is permitted.
-- PR #58 is currently based on the older PR #56 head `7b84d1a` and reports mergeable=false. Do not merge it; reconcile/rebase its new POSIX evidence onto the current PR #56 head after the parallel session has finished its changes.
+- PR #58 currently reports mergeable=true. The last direct API read showed its base ref as `integration/consolidated-driver-2026-12-25` at `7b84d1a`, while PR #56 is now at `6851ecd`; verify branch alignment before any merge. Do not merge either PR without explicit project-owner approval.
 
 No Mbox hardware was accessed for the POSIX test or ACL probe preparation.
+
+
+ACL permission probe status: run `51898417559` is queued with both the existing same-user XPC test and the new `posix-shm-acl-cross-uid` job on `xcode-27-arm64`. It will report whether a normal user can grant `_coreaudiod` access to a mode-0600 POSIX shm object using a named-user ACL. No MacBook or Mbox hardware is involved.
