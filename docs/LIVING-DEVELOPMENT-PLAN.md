@@ -703,3 +703,14 @@ A further source-only refinement was added to PR #58 after reviewing the instrum
 - Implementation commits: service identity refinement 9d0cf6464a1e992de796a8c768fd688660a178de; script bootstrap-context capture 561410f0790f10a3f412e8624e525e28c24ba2fd.
 
 This adds evidence about the LaunchAgent's own registration domain and the system CoreAudio job record. It still cannot by itself prove which bootstrap namespace the driver-host process uses; the host's own process path/parent and actual XPC outcome remain decisive. The new commits supersede the earlier PR #58 head d519a5c. Check Actions on the updated head; older queued jobs may be replaced by the newer PR revision. No runtime result is claimed for these two refinement commits, and no hardware was accessed.
+
+
+### Actual CoreAudio-host POSIX shm attach now passes — 27 December 2026
+
+On the latest instrumented PR #58 head 561410f0790f10a3f412e8624e525e28c24ba2fd, hosted job 160593236207 in run 51941616426 completed successfully. The test-only AudioServerPlugIn was loaded by the real CoreAudio host; the engine-created POSIX shm object was opened, mapped and written by host PID 1249 running as UID 202 (_coreaudiod). Exact evidence: engine_pid=1229, created_mode=0666, host_pid=1249, host_uid=202, host_marker=observed, result=PASS. Audio inventory showed the test Null Audio Device with 2 input/2 output channels; this is the disposable probe device, not an Mbox driver and not evidence of physical Mbox audio.
+
+**Status update:** actual AudioServerPlugIn-host POSIX shm attach is now GREEN for the narrow process/host access proof. It is not green for production IPC/security: the object is mode 0666 (world-readable/writable), and the named-user ACL probe still fails with errno 22 on POSIX shm. Do not use 0666 as the production design. The real-host access proof removes the earlier uncertainty about whether the CoreAudio sandbox can access POSIX shm at all; the remaining gate is safe object discovery/permissions/identity/lifecycle/recovery. Continue evaluating a restrictive alternative that does not require a privileged helper, but do not repeat the same failed ACL approach.
+
+The instrumented per-user LaunchAgent Mach memory-entry host test remains queued at the last poll. It is now a secondary comparison, not the leading IPC path. Its result must still be inspected because it can clarify service visibility and process identity, but POSIX shm has demonstrated actual CoreAudio-host reachability.
+
+No Mbox hardware was accessed. This is a hosted macOS test with a synthetic NullAudio device and a temporary mode-0666 POSIX shm object; it does not validate Mbox USB streaming or end-to-end audio.
