@@ -116,25 +116,38 @@ int main(void) {
     struct passwd *coreaudiod_account = getpwnam("_coreaudiod");
     const bool cross_uid_test = getuid() == 0 && coreaudiod_account != NULL;
 
+    const uid_t original_euid = geteuid();
+    const gid_t original_egid = getegid();
+    if (cross_uid_test &&
+        (setegid(engine_gid) != 0 || seteuid(engine_uid) != 0)) {
+        fprintf(stderr, "could not assume engine uid/gid: errno=%d\n", errno);
+        return 2;
+    }
+
+    /* POSIX shm permissions are fixed at creation; macOS may reject fchmod later. */
     const mode_t previous_umask = umask(0);
     const int fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0666);
     const int create_errno = errno;
     umask(previous_umask);
     if (fd < 0) {
+        if (cross_uid_test) {
+            (void)seteuid(original_euid);
+            (void)setegid(original_egid);
+        }
         fprintf(stderr, "shm_open create failed: errno=%d\n", create_errno);
-        return 2;
-    }
-    if (getuid() == 0 && fchown(fd, engine_uid, engine_gid) != 0) {
-        fprintf(stderr, "shared-memory ownership change failed: errno=%d\n", errno);
-        close(fd);
-        shm_unlink(name);
         return 3;
     }
-    if (ftruncate(fd, REGION_BYTES) != 0) {
-        fprintf(stderr, "ftruncate failed: errno=%d\n", errno);
+    const int truncate_result = ftruncate(fd, REGION_BYTES);
+    const int truncate_errno = errno;
+    if (cross_uid_test) {
+        (void)seteuid(original_euid);
+        (void)setegid(original_egid);
+    }
+    if (truncate_result != 0) {
+        fprintf(stderr, "ftruncate failed: errno=%d\n", truncate_errno);
         close(fd);
         shm_unlink(name);
-        return 3;
+        return 4;
     }
 
     void *mapping = mmap(NULL, REGION_BYTES, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
