@@ -60,7 +60,7 @@ This is the last verified snapshot. Recheck live GitHub status at the beginning 
 | Physical CoreAudio stream publication | ORANGE — PRIMARY BLOCKER | Must discover why the already-visible physical device has no valid streams/formats/channel configuration. Read-only CoreAudio inventory is the next evidence step when the MacBook is available. |
 | Actual USB isochronous transport | ORANGE | Transport primitives exist, but do not bypass interface ownership and do not yet demonstrate stable live capture/playback. Cancellation/unplug teardown remains conservative and incomplete. |
 | AudioServerPlugIn production integration | RED / NOT IMPLEMENTED | No installable production AudioServerPlugIn driver is yet established. The shared-memory/HAL work is prototype/foundation only. |
-| Companion-app development DMG | RED / UNVERIFIED | Latest app-build workflow run failed with zero jobs. Root cause not yet established; no verified DMG artifact from that run. |
+| Companion-app development DMG | GREEN for development packaging | Xcode 27.1 / macOS 27.0.1 Apple Silicon build succeeded; strict signature verification passed; DMG uploaded as artifact `mbox2-control-local-app-macos`. This is a companion app only, not an audio driver. |
 | End-to-end Mbox playback and capture | RED / NOT DEMONSTRATED | No successful live audio round-trip has been demonstrated. |
 | Custom firmware feasibility | ORANGE / SECONDARY | Static feasibility only. No firmware writes or flashing. |
 | Line 6 / MboxDIY reference research | GREEN as reference review | Useful architectural/diagnostic findings recorded; not proof that those drivers solve Mbox ownership. |
@@ -68,11 +68,11 @@ This is the last verified snapshot. Recheck live GitHub status at the beginning 
 ## Active implementation PRs and evidence
 
 - **PR #56 — consolidated driver/app/USB/shared-memory foundation:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/56  
-  Last checked 26 Dec: open draft; head `7b84d1abb06c8e82f4f370c3773d2da4bed8ccc9`. The consolidated hosted checks passed, including the standalone same-user XPC memory-entry prototype. The XPC test is a prototype milestone, not coreaudiod integration.
+  Last checked 26 Dec NZ afternoon: open draft; head `2ed4b083af4f2f9af595c5d69331bc31ae393676`. The cooperative ordinary-open action now reports interfaces 2, 4 and 5 independently. The app source type-checks, and the Apple Silicon development DMG build/signature/artifact upload passed in run `51897676783`. The XPC test remains a prototype milestone, not coreaudiod integration.
 - **PR #57 — original offline PCM validation source:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/57  
-  Retain as historical source/reference. Do not close or merge it as part of routine reconciliation without project-owner approval.
+  Last checked 26 Dec: open draft; head `243a219717eb1a84e3f10c0e62763776ba2ac7a1`. Retain as historical source/reference. Do not close or merge it as part of routine reconciliation without project-owner approval.
 - **PR #58 — PCM validation reconciled with latest XPC integration:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/58  
-  Last checked 26 Dec: open draft, head `bc684415108d8232720883570170ff80c81dd5a0`, based on the latest PR #56 head at creation. Its hosted Protocol core tests passed **31/31**. It is still a draft and must not be merged without explicit approval.
+  Last checked 26 Dec: open draft; head `226738b3b9c59fe82f8e30cd469cfbb3824b2e5d`. Its hosted Protocol core tests passed **31/31**. It is still a draft and must not be merged without explicit approval.
 - **This coordination PR — #59:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/59. Keep it open as the durable shared work plan. Do not merge it while it is serving as the active handover surface.
 
 ### Recent verified test details
@@ -81,12 +81,12 @@ This is the last verified snapshot. Recheck live GitHub status at the beginning 
 - Reconciled protocol suite: **100% tests passed, 31/31**, total test time 0.45 s in the recorded hosted run.
 - These are hosted tests. No Mbox hardware was accessed for these results.
 
-### App build workflow failure
+### App build workflow — recovered
 
 Workflow: `.github/workflows/mbox2-control-app-build.yml`  
-Run: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51873691017
+Successful run: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783
 
-The run is marked failed but GitHub returned **zero jobs**. The cause is not yet known. Do not claim this is an Xcode compile failure or runner-label issue without further evidence. Inspect the workflow run/check-suite/event metadata and determine why the job was not created. Then fix and rerun. The workflow currently specifies `runs-on: xcode-27`; verify runner availability against the actual repository/Actions configuration rather than guessing.
+The earlier zero-job runs were caused by a malformed YAML block: the README here-document body and terminator were not indented within the `run: |` scalar. This has been fixed. The corrected workflow ran on `xcode-27-arm64` / macOS 27.0.1 with Xcode 27.1; `xcodebuild -list`, full Debug build, strict deep signature verification, DMG creation and artifact upload all passed. Bundle ID: `org.mbox2control.app`. Artifact `mbox2-control-local-app-macos` (ID `17892033724`, 14-day retention) contains `mBox2-Control-0.1-build-235.dmg` and the app bundle. This proves companion-app packaging only, not audio-driver installation or streaming.
 
 ## Ordered work queue
 
@@ -119,7 +119,7 @@ The run is marked failed but GitHub returned **zero jobs**. The cause is not yet
 
 ### P2 — companion app and release engineering
 
-10. Fix the app-build workflow's zero-job failure and produce a verifiable development DMG.
+10. **COMPLETE:** fixed the app-build workflow's YAML heredoc indentation and produced a verified Apple Silicon development DMG (run `51897676783`; see above).
 11. Keep the complete diagnostics UI and code in development builds, with read-only checks clearly separated from state-changing tests.
 12. Ensure the DMG readme states that the package is a companion app only unless/until it genuinely includes a functional driver installer.
 13. Add a release checklist that verifies app signature, bundle contents, diagnostic coverage, architecture and actual driver installation/streaming separately.
@@ -263,3 +263,22 @@ The separate hardware-readiness candidate build also passed on PR #56 merge comm
 **Current test readiness:** the MacBook can use the newly built app for the cooperative ordinary-open test. First run the read-only preflight script, then run the app diagnostic once and capture all three interface results. Hardware test still pending.
 
 **Hardware status:** no physical Mbox was connected or accessed during these hosted builds. No USB operation or hardware test was performed.
+
+
+## Current verified handover — 26 December 2026, NZ afternoon
+
+**Implementation branch:** PR #56, head `2ed4b083af4f2f9af595c5d69331bc31ae393676`.  
+**Coordination branch:** this PR #59, head will advance with this update.  
+**App build:** green for companion-app packaging. Successful run `51897676783` created the current Apple Silicon development DMG and uploaded artifact `mbox2-control-local-app-macos`. Download it from the [Actions run](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51897676783).  
+**Test preparation:** run sheet `docs/MBOX2-HARDWARE-TEST-RUN-SHEET.md` is updated with the artifact link. The first-stage script `tools/run-mbox2-preflight-inventory.sh` uses the existing read-only IORegistry and CoreAudio inventories. Their compile paths passed the hosted hardware-readiness build-only job.  
+**Cooperative ownership probe:** now tests interfaces 2, 4 and 5 independently; a failure on one no longer suppresses evidence from the others. The test still uses options=0, a single retry only after WasClosed, and no configuration/alternate-setting changes, pipe creation, transfer, reset or daemon action. The revised Swift source passed Xcode 27 parse/typecheck and existing scheduler/topology tests.
+
+### Next actions
+
+1. When the MacBook is available, run the read-only preflight script and save the complete output.
+2. Download the successful DMG artifact from run `51897676783`, install/run the companion app, and perform the cooperative ordinary-open diagnostic once. Return all three interface results and exact notification/IOReturn details.
+3. Analyse the physical CoreAudio inventory and per-interface ownership snapshot together; decide whether ordinary cooperative ownership is viable on this macOS version.
+4. Continue the XPC/coreaudiod security and lifetime investigation in parallel, but do not promote the shared-memory prototype to production until real CoreAudio-process access and restart/recovery are proven.
+5. Keep end-to-end audio, production AudioServerPlugIn and physical stream publication orange/red until actual hardware evidence exists.
+
+**Hardware status:** no Mbox hardware was accessed in this pass. All results above are hosted builds or source changes. No USB open, request, reset or device setting change was performed.
