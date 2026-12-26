@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <pwd.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -108,6 +109,13 @@ int main(void) {
     (void)snprintf(name, sizeof(name), "/mbox2_abi_v2_%ld", (long)getpid());
 
     /* Match the cross-user access mode used by the Line 6 CoreAudio reference. */
+    const uid_t engine_uid = getenv("SUDO_UID")
+        ? (uid_t)strtoul(getenv("SUDO_UID"), NULL, 10) : getuid();
+    const gid_t engine_gid = getenv("SUDO_GID")
+        ? (gid_t)strtoul(getenv("SUDO_GID"), NULL, 10) : getgid();
+    struct passwd *coreaudiod_account = getpwnam("_coreaudiod");
+    const bool cross_uid_test = getuid() == 0 && coreaudiod_account != NULL;
+
     const mode_t previous_umask = umask(0);
     const int fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0666);
     const int create_errno = errno;
@@ -115,6 +123,13 @@ int main(void) {
     if (fd < 0) {
         fprintf(stderr, "shm_open create failed: errno=%d\n", create_errno);
         return 2;
+    }
+    if (getuid() == 0 &&
+        (fchown(fd, engine_uid, engine_gid) != 0 || fchmod(fd, 0666) != 0)) {
+        fprintf(stderr, "shared-memory ownership/permissions failed: errno=%d\n", errno);
+        close(fd);
+        shm_unlink(name);
+        return 3;
     }
     if (ftruncate(fd, REGION_BYTES) != 0) {
         fprintf(stderr, "ftruncate failed: errno=%d\n", errno);
@@ -149,6 +164,11 @@ int main(void) {
     if (child == 0) {
         /* Prove a fresh open/map, not just the mapping inherited across fork. */
         munmap(mapping, REGION_BYTES);
+        if (cross_uid_test) {
+            if (setgid(coreaudiod_account->pw_gid) != 0 ||
+                setuid(coreaudiod_account->pw_uid) != 0)
+                _exit(20);
+        }
         _exit(hal_plugin_attach_and_exchange(name));
     }
 
@@ -173,6 +193,7 @@ int main(void) {
         playback.samples[1] == -0.5f;
 
     printf("engine_created_region=yes\n");
+    printf("hal_plugin_uid=%s\n", cross_uid_test ? "_coreaudiod" : "same-user");
     printf("hal_plugin_reopen=%s\n",
            WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "yes" : "no");
     printf("hal_plugin_read_capture=%s\n",
