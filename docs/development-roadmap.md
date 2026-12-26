@@ -290,3 +290,5 @@ No hardware was accessed for this check. Live capture, playback, clock stability
 The fractional PCM cadence test also passed locally at 44.1 kHz over 8,000 hypothetical 125 µs intervals, checking the cumulative sample count at every interval. This arithmetic test makes no claim about the device's endpoint configuration.
 
 Additional local tests passed for 4,096 changing four-channel capture frames and 4,096 stereo playback frames, checking channel order, low-bit values and playback sample timestamps.
+
+The PCM conversion and cadence tests were also compiled with `xcrun clang` and `xcrun clang++` from Xcode 27.3 for `arm64` on the development laptop. Both native Mach-O executables passed. This validates these standalone tests only; no driver bundle was built or installed.
