@@ -453,3 +453,14 @@ No PR was merged. PR #59 remains the sole shared work queue.
 - The real CoreAudio-host/ACL workflow on the same PR head is run `51907929747`; status remains `pending`, with no job records. No host attach or ACL test has executed. The earlier pending run `51904183421` is superseded by the newer run; continue monitoring run `51907929747`.
 - The standalone Apple Silicon IOUSBHost probe artifact `17896461954` is also available, but its separate compile job remains queued. It has only been compiled/signed, not run against the Mbox.
 - No hardware was accessed. PR #59 remains the shared work queue; no PR was merged.
+
+
+### Runner-queue recheck and current artifact confirmation — 26 December 2026, evening (NZ)
+
+- Re-polled older workflow run `51902937498`. The `same-user-memory-entry-handoff` job completed successfully, including both the launchd XPC memory-entry exercise and cross-process ABI-v2 POSIX shared-memory exercise. The two remaining jobs are explicitly still `queued`: `coreaudio-host-posix-shm-attach` (job `160470405246`) and `posix-shm-acl-cross-uid` (job `160470405326`). These are the outstanding actual-host and mode-0600 ACL checks.
+- Newer actual-host workflow run `51907929747` still has no job records and no artifacts; it has not executed. The earlier corrected-head run `51904183421` is now cancelled/superseded, so do not continue treating it as the active queued run.
+- Confirmed the current cooperative-diagnostic app build #255, run `51907923562`, completed successfully. Build, strict signature verification and artifact upload all passed. Artifact `mbox2-control-local-app-macos`, ID `17896671351`, SHA-256 `064e049eeba8127bf9b68f9b69d80772be21f24ecd1ae65b75f494a31cb5c4b1`, expires 9 January 2027. It is built from PR #58 commit `509b9de29c72d06ec20794ff36341d2a064ae6f7` and includes the per-interface continuation correction.
+- The separate non-root Apple Silicon IOUSBHost probe job completed and uploaded artifact ID `17896461954` (SHA-256 `f2b5c3ff2bb2a481af5385e1fc290f3a0eca76f91720624fa650fa739813d3e3`). Its separate `compile` job remains queued. This is a compile/sign artifact only, not physical Mbox testing.
+- The app artifact is now confirmed and can be treated as current for PR #58 commit `509b9de`. Do not confuse it with the earlier artifact from `9ccd7d9`.
+- Queue interpretation: the older run's two xcode-27-arm64 jobs are waiting for runner assignment; the successful macos-15 job does not satisfy either check. Keep both outstanding until their own logs show completion. Avoid changing paths in the host-probe workflow while these jobs are queued, since that can supersede/cancel the pending run.
+- No Mbox hardware was accessed. No PR was merged. PR #59 remains the sole shared Work/Codex queue.
