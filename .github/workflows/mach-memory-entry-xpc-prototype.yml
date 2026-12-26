@@ -1,7 +1,9 @@
 name: Mach memory-entry XPC prototype
 
 concurrency:
-  group: mach-memory-entry-xpc-${{ github.ref }}
+  # A stale queued run on an earlier commit must not block validation of the
+  # current PR head. Keep runs isolated by ref and commit.
+  group: mach-memory-entry-xpc-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 on:
