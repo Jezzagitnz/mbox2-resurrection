@@ -472,3 +472,22 @@ No PR was merged. PR #59 remains the sole shared work queue.
 - Read-only host inventory found the connected Mbox 2 in USB and Core Audio at 48 kHz with **0 input and 0 output channels**. No device settings were changed and no audio was streamed.
 - System-ownership, USB state-changing and system-access tests were not run. The basic app launch does not establish driver installation or working audio.
 - Next: retain the read-only findings and keep live audio acceptance open. PR #59 remains the shared plan.
+
+
+### Immediate MacBook Work/Codex task — cooperative USB ownership evidence
+
+This is the next useful physical-MacBook task. The offline audio tests and read-only inventory are already complete; do not repeat them.
+
+**Purpose:** determine whether Apple's current `usbaudiod` owner voluntarily releases any of the Mbox audio interfaces when an ordinary competing client requests access. This directly tests the remaining allowed ownership path without daemon termination, forced seizure, SIP changes or a privileged helper.
+
+**Before starting:** `PLUG IN THE MBOX 2 BEFORE CONTINUING`. This diagnostic performs ordinary USB interface open attempts and registers for IOKit service-interest notifications. It is not a read-only inventory, but it must not send vendor requests, change configuration/alternate settings, reset the device, start audio streaming, or use `kIOServiceSeize`.
+
+1. Use the current companion app build #255 (artifact ID `17896671351`, run [`51907923562`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51907923562)); preserve the existing app installation/rollback copy.
+2. In the app's Diagnostics section, run the **cooperative ordinary-open ownership test** for interfaces **2, 4 and 5**. The test must run each interface independently and continue even if one fails. Do not run the interface-6 initialisation/bulk-transfer diagnostics as part of this task.
+3. For each interface, record: open result; exact IOReturn/error; whether `kIOMessageServiceIsAttemptingOpen` was observed; whether `kIOMessageServiceWasClosed` was observed; whether any observed attempt included `kIOServiceSeize` (expected: no); and the bounded wait/retry result. Preserve the complete app diagnostic output/log.
+4. Capture a fresh **read-only** USB ownership inventory immediately before and after the cooperative test, so we can correlate interface ownership/PIDs with any close notification. Do not use SIGTERM, launchctl bootout, force-quit, or otherwise manipulate `usbaudiod`.
+5. Report results in this plan before attempting any alternative ownership mechanism. If an interface returns `WasClosed` and the ordinary retry succeeds, preserve that as positive evidence for the cooperative handoff path. If no notification occurs, report only that cooperation was not observed in this bounded test—not that it is impossible.
+6. Stop after evidence capture. No audio stream, vendor control request, firmware operation, interface seizure or configuration change is authorised by this task.
+
+**Acceptance:** one evidence bundle with before/after inventories and per-interface diagnostic results for 2, 4 and 5. This is the current highest-value MacBook task because it addresses the actual hardware ownership blocker; do not spend the session repeating synthetic PCM tests or the already-green companion build.
+
