@@ -292,3 +292,15 @@ The fractional PCM cadence test also passed locally at 44.1 kHz over 8,000 hypot
 Additional local tests passed for 4,096 changing four-channel capture frames and 4,096 stereo playback frames, checking channel order, low-bit values and playback sample timestamps.
 
 The PCM conversion and cadence tests were also compiled with `xcrun clang` and `xcrun clang++` from Xcode 27.3 for `arm64` on the development laptop. Both native Mach-O executables passed. This validates these standalone tests only; no driver bundle was built or installed.
+
+### Additional offline audio validation
+
+- Added synthetic 997 Hz, 1733 Hz and 311 Hz signals plus a silent channel. The native arm64 test measured 142.07 dB conversion SNR and a maximum error of 8.94e-8 full scale against the synthetic reference.
+- Deterministic ten-second buffering simulations passed at 44.1 and 48 kHz with 128-frame consumer blocks and occasional delayed wakeups. No overruns or underruns were observed in this simulation.
+- Existing capture/playback ring unit and threaded stress tests passed when compiled natively with Xcode 27.3 command-line Clang.
+- The single-thread benchmark measured median capture push/pop at 14.79 ns/frame and playback write/read at 11.82 ns/frame on this machine. These are local CPU measurements across five runs and do not measure end-to-end audio latency.
+- Run `mbox2_pcm_buffer_benchmark` manually after building. Run the registered fidelity and timing tests through CTest.
+
+### Connected-device observation
+
+The local USB registry listed an Mbox 2. A read-only Core Audio device-list query returned zero devices in the execution environment. This does not establish whether the physical Mac publishes the Mbox streams. No audio was streamed, no configuration was changed, and no hardware fidelity or latency result is claimed. The read-only inventory tool is in `tools/mbox2-coreaudio-inventory.swift`.
