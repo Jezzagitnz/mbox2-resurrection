@@ -542,3 +542,14 @@ The running companion app’s visible window was checked without invoking device
 - ACL diagnostic commits: fc87027c91105bc1b6910f517a20ccf1c12cea13 and follow-up 1934392b2c04138bfe414de33aa5ed58aaa8d5b3. New hosted runs are queued; inspect compile/test output before drawing a conclusion.
 - Next P1/P0 action: use the new ACL matrix to establish whether the ACL object is valid on a normal file but rejected for POSIX shm. If shm ACLs are unsupported, keep mode-0666 as a test-only proof, not a production security decision; investigate a safer discovery/handle-transfer design or an explicitly accepted bounded exposure model. Do not silently weaken security.
 - No physical Mbox hardware was accessed. No PR merged. PR #59 remains the canonical work queue.
+
+
+### ACL probe hardening and CI deduplication — 26 December 2026
+
+- The ACL probe now distinguishes ACL construction/validation, applying the same extended ACL to a normal temporary file, and applying it to the POSIX shm object. It preserves the actual errno for each operation and returns nonzero when the required restrictive-ACL test fails; the earlier false-green exit behaviour is removed.
+- Diagnostic source commits: fc87027c91105bc1b6910f517a20ccf1c12cea13 and 1934392b2c04138bfe414de33aa5ed58aaa8d5b3.
+- Workflow commit bbc97080776f58be40830986db8fbc1e9175779f removes the open PR integration branch from the workflow's push trigger; pull_request validation remains enabled. This avoids running the same probe suite twice for every commit while the branch is under PR review. The concurrency key remains isolated by ref and commit.
+- Latest PR validation for bbc970807 is queued: probe workflow run 51913938825, protocol tests 51913938804, app build 51913938777, and interface-probe compile 51913938773. The protocol job has since completed successfully; the remaining hosted jobs have queued runners with labels xcode-27 or macos-15 but no runner assignment yet. Do not infer results from queued state.
+- The previous full hosted pass at e1f7b6136f7135d7110490eb22be49c9d8c525ce remains valid evidence for actual CoreAudio-host POSIX shm attachment and the existing XPC/ABI-v2 process tests. The ACL subtest remains open until the hardened probe produces its differentiated result.
+- Next: obtain the ACL matrix output, then decide whether POSIX shm ACLs are viable on this macOS version or whether the transport needs a different secure handle-discovery mechanism. Keep the actual CoreAudio-host attach test green only at its test-only hosted layer; no production driver or physical Mbox streaming is established.
+- No Mbox hardware accessed and no PR merged.
