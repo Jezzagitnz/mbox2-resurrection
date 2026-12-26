@@ -29,12 +29,17 @@ static dispatch_source_t g_watchdog = NULL;
 
 static void log_process_identity(void) {
     char executable[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    char parent_executable[PROC_PIDPATHINFO_MAXSIZE] = {0};
     const pid_t pid = getpid();
+    const pid_t parent_pid = getppid();
     const int path_result = proc_pidpath(pid, executable, sizeof(executable));
+    const int parent_path_result = proc_pidpath(parent_pid, parent_executable,
+                                                 sizeof(parent_executable));
     fprintf(stderr,
-            "ENGINE: service_identity pid=%d uid=%u gid=%u ppid=%d path_result=%d path=%s USER=%s HOME=%s XPC_SERVICE_NAME=%s\n",
-            pid, (unsigned)geteuid(), (unsigned)getegid(), getppid(), path_result,
+            "ENGINE: service_identity pid=%d uid=%u gid=%u ppid=%d path_result=%d path=%s parent_path_result=%d parent_path=%s USER=%s HOME=%s XPC_SERVICE_NAME=%s\n",
+            pid, (unsigned)geteuid(), (unsigned)getegid(), parent_pid, path_result,
             path_result > 0 ? executable : "<unavailable>",
+            parent_path_result > 0 ? parent_executable : "<unavailable>",
             getenv("USER") ? getenv("USER") : "<unset>",
             getenv("HOME") ? getenv("HOME") : "<unset>",
             getenv("XPC_SERVICE_NAME") ? getenv("XPC_SERVICE_NAME") : "<unset>");
