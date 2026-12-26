@@ -55,7 +55,8 @@ This is the last verified snapshot. Recheck live GitHub status at the beginning 
 | S24_3BE / float32 conversion and offline PCM validation | GREEN for offline validation | Reconciled validation branch includes exhaustive signed 24-bit conversion coverage and the hosted protocol suite passed 31/31. No hardware audio proven. |
 | Ring buffers, cadence, bridge and synthetic buffering | GREEN for offline tests | Hosted tests pass; production scheduling, clocking, underrun/overrun and device integration still need proof. |
 | Same-user XPC memory-entry prototype | GREEN for prototype | Hosted macOS test verified launchd activation, memory-entry transfer, service mapping, shared write visibility and client reply. Does not prove coreaudiod access or production lifecycle. |
-| Cross-process XPC/shared memory with coreaudiod | ORANGE | Must validate permissions, memory-entry lifetime, service lifecycle, stale-owner cleanup, crash/restart and negotiation in the real CoreAudio process context. |
+| POSIX shm ABI-v2 cross-UID process test | GREEN for process-level proof only | PR #58 hosted test created the region as the normal user and reopened it as `_coreaudiod`, exchanging four-channel capture and stereo playback. It is not sandboxed and currently uses mode 0666; security and actual plug-in attach remain open. |
+| AudioServerPlugIn IPC in the real CoreAudio host | ORANGE | POSIX shm is now the preferred no-privileged-helper candidate: PR #58 has a cross-UID process-level ABI-v2 pass, but not an actual AudioServerPlugIn sandbox attach. Mach memory-entry/XPC remains a validated prototype; its named-service bootstrap path is constrained. |
 | Physical USB streaming-interface ownership (interfaces 2/4/5) | ORANGE — PRIMARY BLOCKER | Ordinary access/ownership path remains unresolved. Do not treat interface 6 access or a device-level open as proof that streaming interfaces can be opened. |
 | Physical CoreAudio stream publication | ORANGE — PRIMARY BLOCKER | Must discover why the already-visible physical device has no valid streams/formats/channel configuration. Read-only CoreAudio inventory is the next evidence step when the MacBook is available. |
 | Actual USB isochronous transport | ORANGE | Transport primitives exist, but do not bypass interface ownership and do not yet demonstrate stable live capture/playback. Cancellation/unplug teardown remains conservative and incomplete. |
@@ -112,7 +113,7 @@ The earlier zero-job runs were caused by a malformed YAML block: the README here
 
 ### P1 — make the transport/HAL foundation production-capable
 
-5. Validate the XPC memory-entry design in the actual CoreAudio process/security context. Test entitlement/permission boundaries, memory lifetime, restart, stale owner cleanup and failure recovery.
+5. Validate the preferred POSIX shm ABI-v2 path in an actual AudioServerPlugIn loaded by the real Core Audio host. The cross-UID process test is already green; next prove the host sandbox can open/map an engine-created region, test a restrictive per-user ACL alternative to world-writable mode 0666, and implement safe discovery, generation, object identity, restart and stale-owner recovery. Keep Mach XPC as a prototype/reference unless the named-service bootstrap gate is solved.
 6. Integrate the existing ring bridge with a clearly defined producer/consumer lifecycle, clock model, sample-time progression and non-realtime wakeup strategy.
 7. Complete isochronous transport stop/cancel/unplug teardown only where Apple API guarantees support it. Do not free interface/session/transaction memory while callbacks may still be outstanding.
 8. Add a real AudioServerPlugIn target only when its USB ownership and macOS matching strategy is technically viable within project constraints. Do not present a virtual 2-in/2-out device as a working Mbox until actual USB capture/playback is connected.
@@ -306,3 +307,17 @@ PR #56 run-sheet refinement: the test instructions now include safe download/mou
 
 
 The hardware run sheet now also pins the current PR #56 implementation head and tells the MacBook operator to check local Git status before updating, without discarding any Work/Codex changes. Latest PR #56 head: `6851ecd9854cf4c858170c4ccde16c996f332c19`.
+
+
+### POSIX shared-memory IPC evidence from PR #58 — 26 December 2026
+
+The parallel PCM/integration branch `integration/pcm24-reconciled-2026-12-26` (PR #58, current observed head `af64c29025303b8dbd3305be40b4f9711c1e844d`) now contains a stronger no-privileged-helper IPC candidate than the named XPC path:
+
+- Its hosted run `51880195775` passed the ABI-v2 POSIX shm exchange. The creator ran as the normal CI user, created the shared region, and the receiver reopened/mapped it after switching to UID `_coreaudiod`. The receiver read the four-channel capture ring and wrote stereo playback; the engine observed the playback write. Exact log: `hal_plugin_uid=_coreaudiod`, `hal_plugin_reopen=yes`, `hal_plugin_read_capture=yes`, `engine_read_playback=yes`, `result=PASS`.
+- This proves cross-UID POSIX shm access and ABI-v2 ring exchange at process level. It does **not** run inside the actual CoreAudio Driver Service sandbox or load an AudioServerPlugIn.
+- The test uses mode `0666`; this is world-readable/writable and is not an acceptable security conclusion by itself. APM44 Bridge and Line 6 provide real-world HAL/POSIX-shm precedents, but APM44 also documents the local IPC security tradeoff.
+- I added a focused ACL probe to PR #58: `tools/posix-shm-acl-cross-uid-probe.c` and `tools/test-posix-shm-acl-cross-uid.sh`. It creates a mode-0600 POSIX shm object as the normal user, attempts to grant only the `_coreaudiod` user an extended ACL, then tests reopen/map/write as that account. Its Xcode 27 CI job is queued in run `51898417559`. The result will determine whether a more restrictive per-user permission model is available on this OS.
+- Production direction is now **POSIX shm as the preferred candidate**, subject to actual plug-in sandbox proof and a safe permission/discovery design. The Mach memory-entry/XPC prototype remains useful technical evidence but is no longer the assumed production IPC path. No LaunchDaemon, privileged helper, DriverKit, kernel extension or SIP change is permitted.
+- PR #58 is currently based on the older PR #56 head `7b84d1a` and reports mergeable=false. Do not merge it; reconcile/rebase its new POSIX evidence onto the current PR #56 head after the parallel session has finished its changes.
+
+No Mbox hardware was accessed for the POSIX test or ACL probe preparation.
