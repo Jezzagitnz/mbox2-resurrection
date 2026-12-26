@@ -590,3 +590,11 @@ The running companion app’s visible window was checked without invoking device
 - Apple documents XPC peer EUID/PID accessors; the peer EUID is captured at connection time. PID alone is not a durable identity, so the prototype authorizes on EUID rather than PID. See Apple XPC peer information documentation: https://developer.apple.com/documentation/xpc/xpc_connection_get_euid
 - Current validation run [51928587833](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928587833) includes four jobs: same-user memory-entry handoff, restrictive ACL matrix, CoreAudio-host POSIX shm attach, and the new CoreAudio-host LaunchAgent memory-entry test. All are queued at last check; no result claimed.
 - Remaining security work even if the host test passes: verify the exact CoreAudio host process identity and UID on supported macOS releases; consider a stronger code-signing/platform identity requirement if compatible with the ad-hoc development workflow; ensure the service exposes only the intended region and handles host restart/reconnect, stale generation, timeout, and shutdown. Do not use a writable named shm object with mode 0666 as a production substitute.
+
+
+### Latest probe revision — 26 December 2026
+
+- Finalized the test script so it compiles both the LaunchAgent service and the untrusted-peer client before bootstrapping the service; the client is now actually executed before CoreAudio loads the plug-in. Script commit: 3c99721d7d9bc69bcb635e38dece759cbf9a9ffe.
+- Latest validation for that exact PR #58 head is [run 51928603583](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51928603583). It contains the four expected jobs, including coreaudio-host-launchagent-memory-entry. All jobs remain queued with no runner assignment at the last poll. The protocol-core test for the same head completed successfully (run 51928603549).
+- The preceding run on the earlier script commit is also still queued; do not interpret it as a result. Wait for the latest head's run 51928603583, inspect the LaunchAgent job logs, and only then decide whether this no-privileged-daemon IPC route is viable.
+- No hardware accessed; no PR merged.
