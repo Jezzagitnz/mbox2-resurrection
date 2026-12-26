@@ -39,17 +39,16 @@ static int initialize_region(Mbox2TransportRegion *region) {
     region->capture_ring_offset = CAPTURE_OFFSET;
     region->playback_ring_offset = PLAYBACK_OFFSET;
 
-    Mbox2PlaybackSlot *playback_slots =
-        (Mbox2PlaybackSlot *)((uint8_t *)region + PLAYBACK_OFFSET);
-    Mbox2PlaybackFrame playback = {
-        .sample_time = PLAYBACK_SAMPLE_TIME,
-        .samples = {0.25f, -0.5f}
+    Mbox2CaptureFrame *capture_slots =
+        (Mbox2CaptureFrame *)((uint8_t *)region + CAPTURE_OFFSET);
+    Mbox2CaptureFrame capture = {
+        .samples = {0.125f, -0.25f, 0.5f, -0.75f}
     };
-    return Mbox2PlaybackRingWrite(region, playback_slots, &playback, GENERATION)
-        == MBOX2_PLAYBACK_RING_OK ? 0 : 1;
+    return Mbox2CaptureRingPush(region, capture_slots, &capture, GENERATION)
+        == MBOX2_CAPTURE_RING_OK ? 0 : 1;
 }
 
-static int child_attach_and_exchange(const char *name) {
+static int hal_plugin_attach_and_exchange(const char *name) {
     int fd = shm_open(name, O_RDWR, 0);
     if (fd < 0) return 10;
 
@@ -78,26 +77,30 @@ static int child_attach_and_exchange(const char *name) {
         return 12;
     }
 
-    const Mbox2PlaybackSlot *playback_slots =
-        (const Mbox2PlaybackSlot *)((const uint8_t *)region + PLAYBACK_OFFSET);
-    Mbox2PlaybackFrame playback = {0};
-    const Mbox2PlaybackRingResult playback_result = Mbox2PlaybackRingRead(
-        region, playback_slots, PLAYBACK_SAMPLE_TIME, GENERATION, &playback);
-    if (playback_result != MBOX2_PLAYBACK_RING_OK ||
-        playback.samples[0] != 0.25f || playback.samples[1] != -0.5f) {
+    const Mbox2CaptureFrame *capture_slots =
+        (const Mbox2CaptureFrame *)((const uint8_t *)region + CAPTURE_OFFSET);
+    Mbox2CaptureFrame captured = {0};
+    const Mbox2CaptureRingResult capture_result = Mbox2CaptureRingPop(
+        region, capture_slots, &captured, GENERATION);
+    if (capture_result != MBOX2_CAPTURE_RING_OK ||
+        captured.samples[0] != 0.125f ||
+        captured.samples[1] != -0.25f ||
+        captured.samples[2] != 0.5f ||
+        captured.samples[3] != -0.75f) {
         munmap(mapping, REGION_BYTES);
         return 13;
     }
 
-    Mbox2CaptureFrame capture = {
-        .samples = {0.125f, -0.25f, 0.5f, -0.75f}
+    Mbox2PlaybackSlot *playback_slots =
+        (Mbox2PlaybackSlot *)((uint8_t *)region + PLAYBACK_OFFSET);
+    Mbox2PlaybackFrame playback = {
+        .sample_time = PLAYBACK_SAMPLE_TIME,
+        .samples = {0.25f, -0.5f}
     };
-    Mbox2CaptureFrame *capture_slots =
-        (Mbox2CaptureFrame *)((uint8_t *)region + CAPTURE_OFFSET);
-    const Mbox2CaptureRingResult capture_result = Mbox2CaptureRingPush(
-        region, capture_slots, &capture, GENERATION);
+    const Mbox2PlaybackRingResult playback_result = Mbox2PlaybackRingWrite(
+        region, playback_slots, &playback, GENERATION);
     munmap(mapping, REGION_BYTES);
-    return capture_result == MBOX2_CAPTURE_RING_OK ? 0 : 14;
+    return playback_result == MBOX2_PLAYBACK_RING_OK ? 0 : 14;
 }
 
 int main(void) {
@@ -146,7 +149,7 @@ int main(void) {
     if (child == 0) {
         /* Prove a fresh open/map, not just the mapping inherited across fork. */
         munmap(mapping, REGION_BYTES);
-        _exit(child_attach_and_exchange(name));
+        _exit(hal_plugin_attach_and_exchange(name));
     }
 
     int status = 0;
