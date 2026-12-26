@@ -9,6 +9,8 @@ on:
     paths:
       - "tools/mach-memory-entry-xpc-*.c"
       - "tools/test-mach-memory-entry-xpc.sh"
+      - "tools/posix-shm-abi-v2-test.c"
+      - "tools/test-posix-shm-abi-v2.sh"
       - ".github/workflows/mach-memory-entry-xpc-prototype.yml"
   push:
     branches:
