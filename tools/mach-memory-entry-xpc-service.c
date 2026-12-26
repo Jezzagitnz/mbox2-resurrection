@@ -96,7 +96,7 @@ static void handle_peer(xpc_connection_t peer) {
                 region->abi_version == MBOX2_TRANSPORT_ABI_VERSION &&
                 region->header_bytes == sizeof(Mbox2TransportRegion) &&
                 region->region_bytes == bytes &&
-                region->generation == generation &&
+                Mbox2AtomicLoadAcquire(&region->generation) == generation &&
                 region->sample_rate == 48000 &&
                 region->active_capture_channels == 4 &&
                 region->active_playback_channels == 2 &&
