@@ -18,42 +18,38 @@
 #define INITIAL_VALUE UINT64_C(0x4d424f583241434c)
 #define CHILD_VALUE UINT64_C(0x434f524541554449)
 
-static int add_coreaudiod_allow_entry(int fd, uid_t target_uid) {
+static acl_t create_coreaudiod_allow_acl(uid_t target_uid) {
     uuid_t target_uuid;
-    if (mbr_uid_to_uuid(target_uid, target_uuid) != 0) {
-        return -1;
-    }
+    if (mbr_uid_to_uuid(target_uid, target_uuid) != 0) return NULL;
 
     acl_t acl = acl_init(1);
-    if (acl == NULL) return -1;
+    if (acl == NULL) return NULL;
 
     acl_entry_t entry;
     acl_permset_t permissions;
-    int result = -1;
+    if (acl_create_entry(&acl, &entry) != 0) goto fail;
+    if (acl_set_tag_type(entry, ACL_EXTENDED_ALLOW) != 0) goto fail;
+    if (acl_set_qualifier(entry, target_uuid) != 0) goto fail;
+    if (acl_get_permset(entry, &permissions) != 0) goto fail;
+    if (acl_clear_perms(permissions) != 0) goto fail;
+    if (acl_add_perm(permissions, ACL_READ_DATA) != 0) goto fail;
+    if (acl_add_perm(permissions, ACL_WRITE_DATA) != 0) goto fail;
+    if (acl_add_perm(permissions, ACL_READ_ATTRIBUTES) != 0) goto fail;
+    if (acl_add_perm(permissions, ACL_WRITE_ATTRIBUTES) != 0) goto fail;
+    if (acl_add_perm(permissions, ACL_READ_EXTATTRIBUTES) != 0) goto fail;
+    if (acl_add_perm(permissions, ACL_WRITE_EXTATTRIBUTES) != 0) goto fail;
+    if (acl_add_perm(permissions, ACL_SYNCHRONIZE) != 0) goto fail;
+    if (acl_set_permset(entry, permissions) != 0) goto fail;
+    if (acl_valid(acl) != 0) goto fail;
+    return acl;
 
-    if (acl_create_entry(&acl, &entry) != 0) goto done;
-    if (acl_set_tag_type(entry, ACL_EXTENDED_ALLOW) != 0) goto done;
-    if (acl_set_qualifier(entry, target_uuid) != 0) goto done;
-    if (acl_get_permset(entry, &permissions) != 0) goto done;
-    if (acl_clear_perms(permissions) != 0) goto done;
-    if (acl_add_perm(permissions, ACL_READ_DATA) != 0) goto done;
-    if (acl_add_perm(permissions, ACL_WRITE_DATA) != 0) goto done;
-    if (acl_add_perm(permissions, ACL_READ_ATTRIBUTES) != 0) goto done;
-    if (acl_add_perm(permissions, ACL_WRITE_ATTRIBUTES) != 0) goto done;
-    if (acl_add_perm(permissions, ACL_READ_EXTATTRIBUTES) != 0) goto done;
-    if (acl_add_perm(permissions, ACL_WRITE_EXTATTRIBUTES) != 0) goto done;
-    if (acl_add_perm(permissions, ACL_SYNCHRONIZE) != 0) goto done;
-    if (acl_set_permset(entry, permissions) != 0) goto done;
-
-    result = acl_set_fd(fd, acl);
-
-done:
+fail:
     {
         int saved_errno = errno;
         acl_free(acl);
         errno = saved_errno;
     }
-    return result;
+    return NULL;
 }
 
 static int child_reopen_and_write(const char *name, const struct passwd *account) {
@@ -160,8 +156,32 @@ int main(void) {
     words[1] = 0;
 
     errno = 0;
-    const int acl_result = add_coreaudiod_allow_entry(fd, coreaudiod_account->pw_uid);
-    const int acl_errno = errno;
+    acl_t acl = create_coreaudiod_allow_acl(coreaudiod_account->pw_uid);
+    const int acl_build_errno = errno;
+    int regular_acl_result = -1;
+    int regular_acl_errno = 0;
+    int shm_acl_result = -1;
+    int shm_acl_errno = 0;
+
+    if (acl != NULL) {
+        char regular_path[] = "/tmp/mbox2-acl-regular-XXXXXX";
+        const int regular_fd = mkstemp(regular_path);
+        if (regular_fd >= 0) {
+            (void)fchmod(regular_fd, 0600);
+            errno = 0;
+            regular_acl_result = acl_set_fd(regular_fd, acl);
+            regular_acl_errno = regular_acl_result == 0 ? 0 : errno;
+            close(regular_fd);
+            (void)unlink(regular_path);
+        } else {
+            regular_acl_errno = errno;
+        }
+
+        errno = 0;
+        shm_acl_result = acl_set_fd(fd, acl);
+        shm_acl_errno = shm_acl_result == 0 ? 0 : errno;
+        acl_free(acl);
+    }
 
     struct stat metadata;
     memset(&metadata, 0, sizeof(metadata));
@@ -174,22 +194,35 @@ int main(void) {
     printf("engine_uid=%u\n", (unsigned)engine_uid);
     printf("coreaudiod_uid=%u\n", (unsigned)coreaudiod_account->pw_uid);
     printf("created_mode=%04o\n", stat_result == 0 ? (unsigned)(metadata.st_mode & 0777) : 0);
-    printf("acl_set=%s\n", acl_result == 0 ? "yes" : "no");
-    printf("acl_errno=%d\n", acl_result == 0 ? 0 : acl_errno);
+    printf("acl_validated=%s\n", acl != NULL ? "yes" : "no");
+    printf("acl_build_errno=%d\n", acl != NULL ? 0 : acl_build_errno);
+    printf("regular_file_acl_set=%s\n", regular_acl_result == 0 ? "yes" : "no");
+    printf("regular_file_acl_errno=%d\n", regular_acl_errno);
+    printf("shm_acl_set=%s\n", shm_acl_result == 0 ? "yes" : "no");
+    printf("shm_acl_errno=%d\n", shm_acl_errno);
 
-    if (acl_result == 0) {
+    int exit_status = 1;
+    if (acl != NULL && regular_acl_result == 0 && shm_acl_result == 0) {
         const int child_result = child_reopen_and_write(name, coreaudiod_account);
         printf("coreaudiod_reopen_result=%d\n", child_result);
         printf("shared_write_visible=%s\n", words[1] == CHILD_VALUE ? "yes" : "no");
-        printf("result=%s\n",
-               child_result == 0 && words[1] == CHILD_VALUE ? "PASS" : "ACL_SET_BUT_CROSS_UID_OPEN_FAILED");
+        if (child_result == 0 && words[1] == CHILD_VALUE) {
+            printf("result=PASS\n");
+            exit_status = 0;
+        } else {
+            printf("result=ACL_SET_BUT_CROSS_UID_OPEN_FAILED\n");
+        }
+    } else if (acl == NULL || regular_acl_result != 0) {
+        printf("coreaudiod_reopen_result=not-run\n");
+        printf("shared_write_visible=no\n");
+        printf("result=ACL_CONSTRUCTION_OR_FILESYSTEM_CONTROL_FAILED\n");
     } else {
         printf("coreaudiod_reopen_result=not-run\n");
         printf("shared_write_visible=no\n");
-        printf("result=ACL_NOT_SUPPORTED_OR_DENIED\n");
+        printf("result=SHM_ACL_UNSUPPORTED_OR_DENIED\n");
     }
 
     munmap(mapping, REGION_BYTES);
     (void)shm_unlink(name);
-    return 0;
+    return exit_status;
 }
