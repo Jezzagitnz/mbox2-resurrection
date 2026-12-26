@@ -27,3 +27,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and exercise Mach memory-entry transfer over launchd XPC
         run: bash tools/test-mach-memory-entry-xpc.sh
+      - name: Exercise ABI-v2 POSIX shared memory across processes
+        run: bash tools/test-posix-shm-abi-v2.sh
