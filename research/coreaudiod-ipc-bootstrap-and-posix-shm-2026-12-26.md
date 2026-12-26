@@ -91,3 +91,14 @@ This makes POSIX shared memory the best-supported no-privileged-helper IPC candi
 - Actual Mbox AudioServerPlugIn access to an engine-created POSIX shm region: **NOT YET IMPLEMENTED / TESTED**.
 - Mbox USB ownership and live USB-to-ring transfer: **NOT RESOLVED**.
 - No Mbox hardware was accessed for this research.
+
+
+## Actual CoreAudio-host attachment test — 26 December 2026
+
+A dedicated test plan has now been added at `research/coreaudio-host-posix-shm-probe-plan-2026-12-26.md` (same PR #58 branch). It defines a test-only standard-C AudioServerPlugIn probe, based on Apple's minimal NullAudio sample, that opens a uniquely named ABI-v2 POSIX shm region created by the ordinary-user engine. The attach/mmap/validation must happen in plug-in initialization, never in realtime callbacks. The test should run only on a disposable hosted macOS runner, install the test-only bundle there, reload the Core Audio host, and record the actual loading executable/PID/parent/effective UID.
+
+Apple's sample is a real standard-C AudioServerPlugIn baseline, not a DriverKit sample. Apple's published instructions install its `.driver` bundle into `/Library/Audio/Plug-Ins/HAL` and restart/reboot to load it. That means a meaningful sandbox test must actually exercise the host; merely compiling the plug-in, running its code in a standalone test process, or dropping a child process to `_coreaudiod` is insufficient. The CI harness must be disposable and must not touch the user's MacBook or Mbox.
+
+The probe's acceptance criteria include successful `shm_open`, expected `fstat` identity/size/mode, `mmap`, ABI-v2 validation, generation-matched write/readback, and clean unmap on teardown. It must not include USB code, Mbox matching, configuration requests, LaunchDaemons, privileged helpers, DriverKit, kernel extensions or SIP changes.
+
+The ACL job `51898417559` remains queued at the time of this note. No conclusion about restrictive ACL support is drawn. No Mbox hardware was accessed.
