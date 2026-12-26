@@ -376,12 +376,12 @@ static UInt32								gPlugIn_RefCount				= 0;
 static AudioServerPlugInHostRef				gPlugIn_Host					= NULL;
 static const AudioObjectPropertySelector	kPlugIn_CustomPropertyID		= 'PCst';
 
-#define										kBox_UID						"NullAudioBox_UID"
+#define										kBox_UID						"Mbox2HostProbeBox_UID"
 static CFStringRef							gBox_Name						= NULL;
 static Boolean								gBox_Acquired					= true;
 
-#define										kDevice_UID						"NullAudioDevice_UID"
-#define										kDevice_ModelUID				"NullAudioDevice_ModelUID"
+#define										kDevice_UID						"Mbox2HostProbeDevice_UID"
+#define										kDevice_ModelUID				"Mbox2HostProbeDevice_ModelUID"
 static pthread_mutex_t						gDevice_IOMutex					= PTHREAD_MUTEX_INITIALIZER;
 static Float64								gDevice_SampleRate				= 44100.0;
 static UInt64								gDevice_IOIsRunning				= 0;
