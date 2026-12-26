@@ -97,5 +97,18 @@ int main(void) {
     assert(playback_round_trip.samples[1] ==
            (8388607.0f / 8388608.0f));
 
+    // Every signed 24-bit integer is exactly representable after scaling
+    // by 2^-23 in float32. Verify the entire wire domain, including the
+    // low eight bits that distinguish genuine 24-bit capture.
+    for (int32_t value = MBOX2_S24_3BE_MIN;
+         value <= MBOX2_S24_3BE_MAX; ++value) {
+        uint8_t original[3];
+        uint8_t round_trip[3];
+        assert(Mbox2S24_3BEEncode(value, original));
+        const float sample = Mbox2S24_3BEToFloat32(original);
+        assert(Mbox2Float32ToS24_3BE(sample, round_trip));
+        assert(memcmp(original, round_trip, sizeof(original)) == 0);
+    }
+
     return 0;
 }
