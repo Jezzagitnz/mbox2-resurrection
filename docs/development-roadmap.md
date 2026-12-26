@@ -279,3 +279,42 @@ A separate source audit corrected the Linux boot-poll parameter order: Linux cal
 - Corrected three status-string interpolation escapes in that Swift diagnostic immediately after source review. The latest type-check still needs a clean CI run; the prior run was cancelled by subsequent pushes before validation completed.
 
 - **Consolidation follow-up:** the repository cleanup material has now been carried into this branch: the 15 pre-change source snapshots and historical progress RTF are retained under `research/archive/`, and the canonical 646-byte descriptor fixture is restored at `research/usb/mbox2_configuration_descriptor.bin`. The README and project goals now reflect the 25 December status and mandatory genuine 24-bit capture. DriverKit preparation/status documents are explicitly marked historical last-resort material.
+
+
+## Offline PCM validation — 26 December 2026
+
+The PCM conversion test now round-trips all 16,777,216 signed 24-bit sample values through float32 and packed S24_3BE. The test passed locally with C11, optimization enabled, and assertions enabled. This validates the conversion's full integer domain, including its low bits. It does not establish that the physical interface supplies valid 24-bit audio.
+
+No hardware was accessed for this check. Live capture, playback, clock stability and Core Audio publication still require separate validation.
+
+The fractional PCM cadence test also passed locally at 44.1 kHz over 8,000 hypothetical 125 µs intervals, checking the cumulative sample count at every interval. This arithmetic test makes no claim about the device's endpoint configuration.
+
+Additional local tests passed for 4,096 changing four-channel capture frames and 4,096 stereo playback frames, checking channel order, low-bit values and playback sample timestamps.
+
+The PCM conversion and cadence tests were also compiled with `xcrun clang` and `xcrun clang++` from Xcode 27.3 for `arm64` on the development laptop. Both native Mach-O executables passed. This validates these standalone tests only; no driver bundle was built or installed.
+
+### Additional offline audio validation
+
+- Added synthetic 997 Hz, 1733 Hz and 311 Hz signals plus a silent channel. The native arm64 test measured 142.07 dB conversion SNR and a maximum error of 8.94e-8 full scale against the synthetic reference.
+- Deterministic ten-second buffering simulations passed at 44.1 and 48 kHz with 128-frame consumer blocks and occasional delayed wakeups. No overruns or underruns were observed in this simulation.
+- Existing capture/playback ring unit and threaded stress tests passed when compiled natively with Xcode 27.3 command-line Clang.
+- The single-thread benchmark measured median capture push/pop at 14.79 ns/frame and playback write/read at 11.82 ns/frame on this machine. These are local CPU measurements across five runs and do not measure end-to-end audio latency.
+- Run `mbox2_pcm_buffer_benchmark` manually after building. Run the registered fidelity and timing tests through CTest.
+
+### Connected-device observation
+
+The local USB registry listed an Mbox 2. A read-only Core Audio device-list query returned zero devices in the execution environment. This does not establish whether the physical Mac publishes the Mbox streams. No audio was streamed, no configuration was changed, and no hardware fidelity or latency result is claimed. The read-only inventory tool is in `tools/mbox2-coreaudio-inventory.swift`.
+
+### Companion app build attempt
+
+The main branch's `project.xcproj` was not accepted by Xcode as a project file. A temporary, standard Xcode project was generated locally from the main-branch app sources for a native arm64 Debug build. Xcode reached compilation but failed to load the Observation and SwiftUI macro implementations in the execution environment. No app bundle was produced or installed. This was a baseline build attempt and does not validate the integrated PR's app.
+
+### Follow-up on the connected Mac
+
+A native arm64 Debug build of the main-branch companion app succeeded using a locally generated standard Xcode project, with signing disabled. The generated build used the main-branch source files and omitted the optional hardware image resource. The app was not installed or launched.
+
+The read-only inventory, run in the normal host environment, found **Mbox 2** in Core Audio at 48 kHz with **0 input and 0 output channels**. The USB registry also listed Mbox 2. The earlier zero-device result came from the restricted execution environment. No audio was streamed or settings changed.
+
+### Offline PCM level statistics
+
+Added a non-real-time per-channel peak and RMS meter with clipped and non-finite sample counts. Native arm64 tests passed for silence, full-scale and over-range samples, non-finite values and counter exhaustion. The meter has no live device integration.
