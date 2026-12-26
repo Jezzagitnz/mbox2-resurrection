@@ -213,3 +213,18 @@ Reviewed Apple's archived *User-Mode USB Device Arbitration* documentation along
 **Next evidence needed:** run the existing bounded diagnostic against interfaces 2, 4 and 5 on the MacBook and retain the exact per-interface open result, IOReturn, AttemptingOpen/WasClosed observations, and any seize-option observation. Compare those observations with the already-recorded usbaudiod ownership state. Do not add polling loops, seizure, daemon termination, or configuration changes as substitutes.
 
 This is source/documentation review only. No hardware was accessed.
+
+
+### Prepared MacBook hardware test — 26 December 2026
+
+A focused, bounded test package is now present on the PR #56 implementation branch (integration/consolidated-driver-2026-12-25), latest commit `66e9f6a4aa107fa7773f6db91c9ed43202b2d8c8`:
+
+- `tools/run-mbox2-preflight-inventory.sh` builds and runs the existing read-only IORegistry ownership inventory and CoreAudio stream inventory. It records host/macOS/source metadata, interface-owner observations for 2/4/5/6, CoreAudio stream/channel/format data, and SHA-256 hashes in a timestamped folder under `~/Documents/Mbox2/hardware-evidence/`.
+- `docs/MBOX2-HARDWARE-TEST-RUN-SHEET.md` gives the exact two-stage test sequence, safety boundary, expected outcomes, and evidence to return.
+- The existing app action `Diagnostics → Cooperative ordinary-open request` is already implemented in the same PR #56 source. It attempts ordinary IOUSBHostInterface opens (options=0) on interfaces 2, 4, then 5; on failure it waits for WasClosed and retries at most once only when that notification arrives. It stops at the first interface that remains unavailable. It does not seize, change configuration/alternate settings, create pipes, send transfers, reset the device, or stop `usbaudiod`.
+
+**Run sequence:** first run `bash tools/run-mbox2-preflight-inventory.sh` from the repository root; inspect/save both inventory outputs; then run the cooperative-open action once in a companion-app build containing the current PR #56 code and save the full per-interface messages. The test run sheet begins with the required **PLUG IN THE MBOX 2 BEFORE CONTINUING** instruction.
+
+**Build caveat:** the companion-app build workflow is still RED / UNVERIFIED because the previously investigated Actions run failed with zero jobs. The source action exists, but a fresh packaged app containing it has not yet been verified. Use a locally built app from the current PR #56 branch if available; do not assume an older installed app contains this diagnostic. The read-only shell preflight can be run independently of the app.
+
+**Hardware status:** this preparation changed repository files only. No Mbox hardware was accessed, no USB operation was attempted, and no app build or MacBook test was run in this pass.
