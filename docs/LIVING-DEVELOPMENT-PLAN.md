@@ -73,7 +73,7 @@ This is the last verified snapshot. Recheck live GitHub status at the beginning 
   Retain as historical source/reference. Do not close or merge it as part of routine reconciliation without project-owner approval.
 - **PR #58 — PCM validation reconciled with latest XPC integration:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/58  
   Last checked 26 Dec: open draft, head `bc684415108d8232720883570170ff80c81dd5a0`, based on the latest PR #56 head at creation. Its hosted Protocol core tests passed **31/31**. It is still a draft and must not be merged without explicit approval.
-- **This coordination PR:** keep open as the durable shared work plan. Do not merge it while it is serving as the active handover surface.
+- **This coordination PR — #59:** https://github.com/Jezzagitnz/mbox2-resurrection/pull/59. Keep it open as the durable shared work plan. Do not merge it while it is serving as the active handover surface.
 
 ### Recent verified test details
 
