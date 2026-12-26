@@ -29,6 +29,9 @@ launchctl print "$DOMAIN" >/dev/null
 clang -std=c11 -fblocks -Wall -Wextra -Werror \
     "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-service.c" \
     -o "$SERVICE"
+clang -std=c11 -fblocks -Wall -Wextra -Werror \
+    "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-untrusted-client.c" \
+    -o "$UNTRUSTED_CLIENT"
 
 cat > "$SERVICE_PLIST" <<PLIST_EOF
 <?xml version="1.0" encoding="UTF-8"?>
