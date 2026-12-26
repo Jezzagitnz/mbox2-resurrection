@@ -57,18 +57,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mbox2-dmg-root"
           ditto "$APP" "$RUNNER_TEMP/mbox2-dmg-root/mBox 2 Control.app"
           cat > "$RUNNER_TEMP/mbox2-dmg-root/READ-ME-FIRST.txt" <<'EOF'
-mBox 2 Control — development test build
-
-This disk image contains the companion application only. It is not an audio-driver
-installer and does not install an AudioServerPlugIn or enable Mbox 2 audio I/O.
-
-The app can be used to inspect its current interface and available diagnostics.
-The physical Mbox 2 stream-publication and USB ownership issues remain unresolved.
-Do not interpret device detection or Audio MIDI Setup visibility as working audio.
-
-This is an ad-hoc signed development build. It is not notarised or intended for
-production deployment. Keep the original app and system configuration backed up.
-EOF
+          mBox 2 Control — development test build
+          
+          This disk image contains the companion application only. It is not an audio-driver
+          installer and does not install an AudioServerPlugIn or enable Mbox 2 audio I/O.
+          
+          The app can be used to inspect its current interface and available diagnostics.
+          The physical Mbox 2 stream-publication and USB ownership issues remain unresolved.
+          Do not interpret device detection or Audio MIDI Setup visibility as working audio.
+          
+          This is an ad-hoc signed development build. It is not notarised or intended for
+          production deployment. Keep the original app and system configuration backed up.
+          EOF
           hdiutil create \
             -volname "mBox 2 Control Development Build" \
             -srcfolder "$RUNNER_TEMP/mbox2-dmg-root" \
