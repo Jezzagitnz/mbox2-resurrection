@@ -88,7 +88,7 @@ This makes POSIX shared memory the best-supported no-privileged-helper IPC candi
 - Same-user launchd/XPC memory-entry mapping of the real ABI-v2 rings: **PASS** on hosted Apple Silicon macOS 15 CI.
 - POSIX shm ABI-v2 exchange in the intended direction, with the creator running under the normal CI user and the attaching process dropping to the real _coreaudiod UID: **PASS** on hosted Apple Silicon macOS 15 CI. The HAL-side process reads the four-channel capture ring and writes stereo playback back. The test uses a unique object name and unlinks it after the exchange.
 - macOS 27.0.1 CI inspection found the system CoreAudio sandbox profile at /System/Library/Sandbox/Profiles/com.apple.audio.coreaudiod.sb contains an unfiltered (allow ipc-posix-shm) rule at line 141. The same runner showed coreaudiod, Core Audio Driver and com.apple.audio.DriverHelper running as _coreaudiod. This is strong platform evidence for POSIX shm, although the exact profile attached to DriverHelper and an actual Mbox plug-in's attach lifecycle remain to be confirmed.
-- Actual Mbox AudioServerPlugIn access to an engine-created POSIX shm region: **NOT YET IMPLEMENTED / TESTED**.
+- Actual CoreAudio-host attachment harness: **IMPLEMENTED, CI PENDING** as a test-only NullAudio-derived plug-in in `tools/coreaudio-host-probe/`. The first smoke test uses a small generation-fenced probe record and mode 0666 to isolate host sandbox access; it is not full ABI-v2 validation and is not production-safe. The hosted job must still load it through the real Core Audio host and observe the marker. Full ABI-v2 attach validation remains a follow-up.
 - Mbox USB ownership and live USB-to-ring transfer: **NOT RESOLVED**.
 - No Mbox hardware was accessed for this research.
 
@@ -102,3 +102,6 @@ Apple's sample is a real standard-C AudioServerPlugIn baseline, not a DriverKit 
 The probe's acceptance criteria include successful `shm_open`, expected `fstat` identity/size/mode, `mmap`, ABI-v2 validation, generation-matched write/readback, and clean unmap on teardown. It must not include USB code, Mbox matching, configuration requests, LaunchDaemons, privileged helpers, DriverKit, kernel extensions or SIP changes.
 
 The ACL job `51898417559` remains queued at the time of this note. No conclusion about restrictive ACL support is drawn. No Mbox hardware was accessed.
+
+
+The new host smoke-test workflow is `coreaudio-host-posix-shm-attach`. Its runner installs the test-only bundle into the disposable hosted macOS HAL directory, restarts Core Audio on that runner, and removes the bundle during cleanup. It records the host PID/effective UID through the shared marker. Do not run this script on a user's Mac: it restarts Core Audio and installs a temporary HAL bundle. It is CI-only and contains no Mbox USB operations. The ACL job remains separate; mode 0666 is used here solely to isolate the sandbox/open/map question.
