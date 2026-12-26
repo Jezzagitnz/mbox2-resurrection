@@ -304,3 +304,7 @@ The PCM conversion and cadence tests were also compiled with `xcrun clang` and `
 ### Connected-device observation
 
 The local USB registry listed an Mbox 2. A read-only Core Audio device-list query returned zero devices in the execution environment. This does not establish whether the physical Mac publishes the Mbox streams. No audio was streamed, no configuration was changed, and no hardware fidelity or latency result is claimed. The read-only inventory tool is in `tools/mbox2-coreaudio-inventory.swift`.
+
+### Companion app build attempt
+
+The main branch's `project.xcproj` was not accepted by Xcode as a project file. A temporary, standard Xcode project was generated locally from the main-branch app sources for a native arm64 Debug build. Xcode reached compilation but failed to load the Observation and SwiftUI macro implementations in the execution environment. No app bundle was produced or installed. This was a baseline build attempt and does not validate the integrated PR's app.
