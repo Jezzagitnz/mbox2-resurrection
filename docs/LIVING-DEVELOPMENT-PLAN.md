@@ -197,3 +197,19 @@ Official Apple documentation clarifies two important points relevant to P0:
 The cooperative ordinary-open probe remains the non-seize path worth investigating first: it uses options=0, observes `kIOMessageServiceIsAttemptingOpen` / `kIOMessageServiceWasClosed`, and retries only once after a close notification. It must not be described as a bypass unless a reproducible successful open of interfaces 2/4/5 is actually observed.
 
 This API review was documentation/source review only. No Mbox was connected or accessed, no USB request was sent, and no configuration was changed.
+
+
+### Dynamic USB arbitration protocol review — 26 December 2026
+
+Reviewed Apple's archived *User-Mode USB Device Arbitration* documentation alongside current XNU `IOService::open` implementation and the existing cooperative-open diagnostic.
+
+- XNU's `IOService::open` broadcasts `kIOMessageServiceIsAttemptingOpen` to interested clients before it enters open arbitration. The notification is advisory; it does not grant access or override an exclusive owner. Source: https://github.com/apple-oss-distributions/xnu/blob/main/iokit/Kernel/IOService.cpp
+- Apple's documented dynamic arbitration model describes the intended cooperation explicitly: the existing owner must register for general-interest notifications, receive an ordinary-open request, decide to release the device/interface, close it, and then the requester observes `kIOMessageServiceWasClosed` and retries. Source: https://leopard-adc.pepas.com/documentation/DeviceDrivers/Conceptual/ClassicUSBDeviceArb.html
+- The archived document's example owner (Classic) releases only after its own activity timer says no I/O has occurred recently. This is a cooperative policy implemented by that owner, not a general macOS rule that every driver must yield.
+- The same document warns each client to ignore notifications caused by its own open/close operations to avoid self-arbitration loops. Our probe's observation is bounded and does not retry after a successful open; retain this safeguard if the probe is extended.
+
+**Assessment:** the cooperative-open path is technically valid only if the current owner voluntarily participates in this notification protocol. There is no documented mechanism by which our ordinary open can force `usbaudiod` to release an interface. The current diagnostic correctly tests for evidence of participation, but a timeout/no-`WasClosed` result means no cooperative release was observed in that test window; it does not establish that the protocol is impossible for every owner or macOS version.
+
+**Next evidence needed:** run the existing bounded diagnostic against interfaces 2, 4 and 5 on the MacBook and retain the exact per-interface open result, IOReturn, AttemptingOpen/WasClosed observations, and any seize-option observation. Compare those observations with the already-recorded usbaudiod ownership state. Do not add polling loops, seizure, daemon termination, or configuration changes as substitutes.
+
+This is source/documentation review only. No hardware was accessed.
