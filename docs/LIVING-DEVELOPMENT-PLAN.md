@@ -324,3 +324,12 @@ No Mbox hardware was accessed for the POSIX test or ACL probe preparation.
 
 
 ACL permission probe status: run `51898417559` is queued with both the existing same-user XPC test and the new `posix-shm-acl-cross-uid` job on `xcode-27-arm64`. It will report whether a normal user can grant `_coreaudiod` access to a mode-0600 POSIX shm object using a named-user ACL. No MacBook or Mbox hardware is involved.
+
+
+### Actual AudioServerPlugIn-host shared-memory test preparation — 26 December 2026
+
+PR #58 now contains a focused test plan: `research/coreaudio-host-posix-shm-probe-plan-2026-12-26.md` (created in commit `63b62deccb503a6d0674b60bdebbd578e7386633`, then linked from the IPC research note in commit `451ce20b992ef0ced4270e338f24d99de8c10ed4`). It specifies a test-only standard-C AudioServerPlugIn based on Apple's minimal NullAudio sample. The plug-in must open and map a uniquely named ABI-v2 POSIX shm region created by the normal-user engine from its non-realtime initialization path, validate it, exchange a generation-matched marker, and detach cleanly. The test must run on an ephemeral hosted macOS runner, identify the actual host process/UID, and must not install anything on the user's MacBook or touch Mbox USB.
+
+This is now the next implementation gate after the queued ACL test. Merely compiling the plug-in or repeating a process-level `_coreaudiod` UID test is insufficient; the test must load the bundle through the real Core Audio host. Apple's standard-C sample is an appropriate baseline; do not use the DriverKit sample or add a dext.
+
+ACL job `51898417559`: the same-user XPC/ABI-v2 job passed; the `posix-shm-acl-cross-uid` job remains queued at the latest poll. No ACL outcome is claimed. POSIX shm remains the preferred candidate, not production-validated. No Mbox hardware was accessed.
