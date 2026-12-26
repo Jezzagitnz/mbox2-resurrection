@@ -520,3 +520,13 @@ This is the next useful physical-MacBook task. The offline audio tests and read-
 - [PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60) now records package evidence. Diagnostics UI coverage and driver acceptance remain unverified. No Mbox operations were performed for this check.
 
 The running companion app’s visible window was checked without invoking device controls. It shows hardware connection, driver status and device diagnostics. Audio configuration controls are labeled preview only. The observed window does not establish a working driver. The UI observation and remaining limits are recorded in PR #60.
+
+
+### Follow-up CI scheduling isolation — 26 December 2026
+
+- The replacement workflow runs on commit `3d584081c3db15b23837f1bb5194424e976f0392` remained `pending` with **zero jobs created**: push run [`51911924380`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51911924380) and PR run [`51911928869`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51911928869). This is distinct from a queued job with a runner label; no runner assignment can yet be inspected for these two runs.
+- Found an older PR workflow run [`51902958529`](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51902958529) still carrying two queued jobs with the old `xcode-27-arm64` label. Its successful `same-user-memory-entry-handoff` sibling completed, but the two queued jobs remain stale. The workflow concurrency group was keyed only by `github.ref` with `cancel-in-progress: false`, so an older run on the same PR ref could hold up a newer PR run. This is a plausible scheduling cause for the PR run's pending state; it does not by itself explain the separate push run.
+- Changed the workflow concurrency key to include both `github.ref` and `github.sha`, isolating validation of a new commit from a stale run on an earlier commit. Runner labels remain `xcode-27`; no probe source or hardware behaviour changed.
+- Workflow change commit: [`e1f7b6136f7135d7110490eb22be49c9d8c525ce`](https://github.com/Jezzagitnz/mbox2-resurrection/commit/e1f7b6136f7135d7110490eb22be49c9d8c525ce) on PR #58 branch.
+- **Next:** verify that the new workflow attempt is created for this commit and that jobs are actually instantiated/assigned. If they appear, inspect runner labels and wait for completion; if they remain pending with no jobs, investigate workflow-level pending/approval or GitHub Actions service state rather than making another runner-label change. Do not mark actual CoreAudio-host attach or restrictive-ACL testing green until those jobs execute and pass.
+- No hardware accessed; no USB operation performed; no PR merged.
