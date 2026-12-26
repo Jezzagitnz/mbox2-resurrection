@@ -12,15 +12,17 @@ Use these labels consistently:
 - **Open question** — not yet answered by available evidence.
 - **Not tested** — no test has yet been performed.
 
-## Current authoritative state — 25 December 2026
+## Current authoritative state — 26 December 2026
 
-**Active integration branch:** `integration/consolidated-driver-2026-12-25`.
+**Active integration branch:** `integration/pcm24-reconciled-2026-12-26` (draft PR #58, based on the latest consolidated PR #56 head).
 
 **Consolidation rule:** this is the sole integration line for current app, USB-engine, and shared-memory/HAL work. Do not add new implementation commits to the source branches for PRs #45, #46 or #47. Preserve those branches and PRs as historical source material until the consolidated PR has been reviewed and accepted.
 
 **Integrated foundations**
 - PR #45 companion-app rebuild and PR #46 corrected topology / asynchronous IOUSBHost transport are the application and USB-engine baseline.
 - PR #47 shared-memory ABI, transport clock, packed-S24/float32 conversion, USB packet-ring adapter, HAL bridge and cross-process tests are integrated as a second parent.
+- PR #58 carries the offline PCM validation from PR #57: exhaustive 24-bit conversion coverage, multichannel sequence checks, fractional cadence, synthetic signal fidelity, buffering simulation and per-channel level-meter tests. PR #57 remains open as source history.
+- The launchd/XPC memory-entry prototype now maps the actual ABI-v2 transport region and exercises both directions: the service reads a client-published playback frame and writes a four-channel capture frame through the shared rings.
 - The app's front-facing Overview / Audio / Preferences / Diagnostics design is retained. The Core Audio stream-publication inventory is included in Diagnostics; the older duplicate Debug-only UI was not copied over.
 - The redundant parent-device firmware-polling diagnostic was removed during integration. The one-shot interface-6 readiness test remains a separate, unperformed hardware experiment.
 - The separate `docs/implementation-roadmap-2026-12-25.md` and repeated ownership passes 8/9 were not copied into the integration branch. Their non-duplicative findings are represented in the existing research notes and this roadmap.
@@ -32,13 +34,13 @@ Use these labels consistently:
 - The codeless-dext requirement for a replacement AudioServerPlugIn remains a no-Dext compatibility gate, not permission to add a dext.
 
 **Next engineering gates**
-1. Obtain a clean CI pass for the consolidated branch: Swift/Objective-C compile checks, topology/scheduler tests, protocol CMake/CTest suite, read-only Core Audio inventory build and Mach memory-entry XPC prototype.
+1. Companion-app Xcode 27 build, signature verification and development DMG packaging are now green. Xcode 27.1 on macOS 27.0.1 built the full app, verified its ad-hoc signature and uploaded the app bundle plus DMG as artifact 17884917224. The DMG is not notarised and is not a driver installer.
 2. Review the merged Swift diagnostic and UI source for type-check and concurrency issues.
 3. Wire the tested USB completion-to-packed-ring adapter into the actual isochronous transport worker.
-4. Implement and validate the Mach memory-entry attachment path in the AudioServerPlugIn lifecycle; POSIX shared-memory access from the sandbox is not assumed.
+4. Integrate the POSIX shared-memory backend into the AudioServerPlugIn lifecycle. APM44 Bridge provides a strong precedent: its HAL plug-in creates/maps a named POSIX shm ring inside CoreAudio and a normal user process opens it, without an ongoing privileged XPC helper. Our same-user ABI-v2 test now exercises the desired reverse direction (engine creates; HAL-side process reopens), but the Mbox plug-in must still prove this under the real CoreAudio host and implement safe discovery, permissions, generation and stale-mapping recovery. Keep Mach XPC as a validated experiment, not the assumed production path.
 5. At the next permitted MacBook session, run the read-only physical Core Audio inventory first. Only after reviewing that baseline should the user decide whether to run the one-shot interface-6 request.
 
-**Hardware status:** no hardware was accessed during this consolidation. No USB requests, interface opens, alternate-setting changes, service termination, resets, or firmware operations were performed.
+**Hardware status:** no Mbox hardware was accessed. No USB requests, interface opens, alternate-setting changes, service termination, resets, or firmware operations were performed.
 
 ---
 
@@ -279,3 +281,56 @@ A separate source audit corrected the Linux boot-poll parameter order: Linux cal
 - Corrected three status-string interpolation escapes in that Swift diagnostic immediately after source review. The latest type-check still needs a clean CI run; the prior run was cancelled by subsequent pushes before validation completed.
 
 - **Consolidation follow-up:** the repository cleanup material has now been carried into this branch: the 15 pre-change source snapshots and historical progress RTF are retained under `research/archive/`, and the canonical 646-byte descriptor fixture is restored at `research/usb/mbox2_configuration_descriptor.bin`. The README and project goals now reflect the 25 December status and mandatory genuine 24-bit capture. DriverKit preparation/status documents are explicitly marked historical last-resort material.
+
+
+## Offline PCM validation — 26 December 2026
+
+The PCM conversion test now round-trips all 16,777,216 signed 24-bit sample values through float32 and packed S24_3BE. The test passed locally with C11, optimization enabled, and assertions enabled. This validates the conversion's full integer domain, including its low bits. It does not establish that the physical interface supplies valid 24-bit audio.
+
+No hardware was accessed for this check. Live capture, playback, clock stability and Core Audio publication still require separate validation.
+
+The fractional PCM cadence test also passed locally at 44.1 kHz over 8,000 hypothetical 125 µs intervals, checking the cumulative sample count at every interval. This arithmetic test makes no claim about the device's endpoint configuration.
+
+Additional local tests passed for 4,096 changing four-channel capture frames and 4,096 stereo playback frames, checking channel order, low-bit values and playback sample timestamps.
+
+The PCM conversion and cadence tests were also compiled with `xcrun clang` and `xcrun clang++` from Xcode 27.3 for `arm64` on the development laptop. Both native Mach-O executables passed. This validates these standalone tests only; no driver bundle was built or installed.
+
+### Additional offline audio validation
+
+- Added synthetic 997 Hz, 1733 Hz and 311 Hz signals plus a silent channel. The native arm64 test measured 142.07 dB conversion SNR and a maximum error of 8.94e-8 full scale against the synthetic reference.
+- Deterministic ten-second buffering simulations passed at 44.1 and 48 kHz with 128-frame consumer blocks and occasional delayed wakeups. No overruns or underruns were observed in this simulation.
+- Existing capture/playback ring unit and threaded stress tests passed when compiled natively with Xcode 27.3 command-line Clang.
+- The single-thread benchmark measured median capture push/pop at 14.79 ns/frame and playback write/read at 11.82 ns/frame on this machine. These are local CPU measurements across five runs and do not measure end-to-end audio latency.
+- Run `mbox2_pcm_buffer_benchmark` manually after building. Run the registered fidelity and timing tests through CTest.
+
+### Connected-device observation
+
+The local USB registry listed an Mbox 2. A read-only Core Audio device-list query returned zero devices in the execution environment. This does not establish whether the physical Mac publishes the Mbox streams. No audio was streamed, no configuration was changed, and no hardware fidelity or latency result is claimed. The read-only inventory tool is in `tools/mbox2-coreaudio-inventory.swift`.
+
+### Companion app build attempt
+
+The main branch's `project.xcproj` was not accepted by Xcode as a project file. A temporary, standard Xcode project was generated locally from the main-branch app sources for a native arm64 Debug build. Xcode reached compilation but failed to load the Observation and SwiftUI macro implementations in the execution environment. No app bundle was produced or installed. This was a baseline build attempt and does not validate the integrated PR's app.
+
+### Follow-up on the connected Mac
+
+A native arm64 Debug build of the main-branch companion app succeeded using a locally generated standard Xcode project, with signing disabled. The generated build used the main-branch source files and omitted the optional hardware image resource. The app was not installed or launched.
+
+The read-only inventory, run in the normal host environment, found **Mbox 2** in Core Audio at 48 kHz with **0 input and 0 output channels**. The USB registry also listed Mbox 2. The earlier zero-device result came from the restricted execution environment. No audio was streamed or settings changed.
+
+### Offline PCM level statistics
+
+Added a non-real-time per-channel peak and RMS meter with clipped and non-finite sample counts. Native arm64 tests passed for silence, full-scale and over-range samples, non-finite values and counter exhaustion. The meter has no live device integration.
+
+
+---
+
+## 26 December 2026 — reconciled PCM and ABI-v2 XPC validation
+
+- The PCM protocol suite passed on the reconciled branch in GitHub Actions. The run built the C/C++ targets and completed all 31 registered tests successfully.
+- The XPC handoff test passed on an Apple Silicon macOS 15 runner. It created a 12,288-byte ABI-v2 region with a 128-byte header, 256-frame capture ring and 256-slot playback ring; the service validated the header, generation, channel counts, capacities, offsets and bounds.
+- The client wrote stereo sample-time 1234 into the shared playback ring. The service read the exact samples, then wrote a four-channel capture frame. The client read back the exact four values. The run reported `service_map_result=0`, `service_playback_read=0`, `service_capture_write=0`, `shared_capture_ring_visible=yes` and `result=PASS`.
+- This proves the same-user launchd/XPC memory-entry boundary can carry the project's real ABI-v2 ring structures in both directions. It does not prove that the sandboxed CoreAudio host can reach a per-user Mach service or that the mapping survives production service restarts.
+- A focused bootstrap-namespace review found that the system domain is separate from per-user LaunchAgent domains. Background Music's working XPC precedent uses a system LaunchDaemon installed with `sudo` (although it drops to an unprivileged account), which conflicts with the project's no-privileged-helper rule.
+- The Line 6 community driver provides a more relevant no-helper IPC precedent: a per-user LaunchAgent creates a named POSIX shared-memory ring, and its AudioServerPlugIn opens that ring directly without declaring an XPC Mach service. This is the leading no-privileged-helper candidate, but actual attachment from the CoreAudio host remains untested. See `research/coreaudiod-ipc-bootstrap-and-posix-shm-2026-12-26.md`.
+- The companion-app build workflow's invalid YAML was traced to an unindented README heredoc. The heredoc is now correctly indented. Xcode 27.1 on macOS 27.0.1 built the complete app, verified the ad-hoc signature and uploaded the app bundle plus development DMG (Actions artifact 17884917224).
+- No Mbox hardware was accessed and no physical USB operations were performed.
