@@ -511,3 +511,10 @@ This is the next useful physical-MacBook task. The offline audio tests and read-
 - Corrected the two affected jobs in `.github/workflows/mach-memory-entry-xpc-prototype.yml` from `xcode-27-arm64` to `xcode-27`.
 - Implementation commit: [`3d584081c3db15b23837f1bb5194424e976f0392`](https://github.com/Jezzagitnz/mbox2-resurrection/commit/3d584081c3db15b23837f1bb5194424e976f0392). PR #58 now points to this head. The change affects hosted CI runner selection only; it does not alter probe logic, install anything on the user's Mac, or access Mbox hardware.
 - Await the new workflow attempt on this head. Do not call either the CoreAudio-host attach or ACL test green until its respective job actually executes and passes. If the new jobs remain queued, inspect their assigned labels/runner state again before changing anything else.
+
+### Companion package verification — build 257
+
+- [Build 257](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/51911928907) succeeded from PR #58 source `3d584081c3db15b23837f1bb5194424e976f0392`. Artifact ID `17898011204` was downloaded.
+- The app source tree and downloaded app bundle match the installed build #255. No reinstall was needed. This comparison does not establish live audio functionality.
+- Read-only DMG inspection confirmed the app and `READ-ME-FIRST.txt` are present. The readme explicitly identifies the package as companion-only. The DMG was detached after inspection.
+- [PR #60](https://github.com/Jezzagitnz/mbox2-resurrection/pull/60) now records package evidence. Diagnostics UI coverage and driver acceptance remain unverified. No Mbox operations were performed for this check.
