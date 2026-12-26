@@ -283,3 +283,17 @@ The separate hardware-readiness candidate build also passed on PR #56 merge comm
 5. Keep end-to-end audio, production AudioServerPlugIn and physical stream publication orange/red until actual hardware evidence exists.
 
 **Hardware status:** no Mbox hardware was accessed in this pass. All results above are hosted builds or source changes. No USB open, request, reset or device setting change was performed.
+
+
+### XPC bootstrap/listener constraint — 26 December 2026
+
+A new static API review is recorded in `research/xpc-audioserverplugin-mach-service-listener-boundary-2026-12-26.md` on PR #56.
+
+- Apple QA1811's `AudioServerPlugIn_MachServices` key is a plug-in sandbox allowlist for named services it accesses; it is not documented as registering a new named service in the host's bootstrap namespace.
+- Apple says a named XPC Mach service must already exist in a bootstrap accessible to the caller and be advertised in a launchd plist.
+- Apple says `XPC_CONNECTION_MACH_SERVICE_LISTENER` may only be used for services in the current process's launchd plist; it cannot dynamically add a service to the bootstrap namespace.
+- `XPC_CONNECTION_MACH_SERVICE_PRIVILEGED` selects a LaunchDaemon service in `/Library/LaunchDaemons`, which would require the privileged installation path explicitly excluded by this project.
+
+**Decision:** do not pursue a reverse-listener implementation inside the plug-in as a namespace workaround. The per-user LaunchAgent remains the only current admissible named-service candidate, but must be tested from the actual AudioServerPlugIn host process. The host may be a separate Core Audio Driver Service helper rather than `coreaudiod`; record the real executable, parent, effective UID and bootstrap context. If it cannot resolve the LaunchAgent service, stop this XPC path under the current constraints rather than introducing a LaunchDaemon.
+
+No Mbox hardware or USB operation is involved in this static review.
