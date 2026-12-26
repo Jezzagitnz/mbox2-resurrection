@@ -336,3 +336,14 @@ Hosted workflow: `coreaudio-host-posix-shm-attach` and `posix-shm-acl-cross-uid`
 
 
 PR #58 implementation update: a disposable actual-host smoke-test harness has been added under `tools/coreaudio-host-probe/` (Apple NullAudio sample source with its MIT license and upstream attribution, a tiny engine-side shm creator/verifier, test-only bundle Info.plist, and install/reload/cleanup script). The workflow now builds and ad-hoc signs this test-only `.driver`, creates a per-run mode-0666 shared-memory record as the normal CI user, installs the bundle only on the ephemeral `xcode-27-arm64` runner, restarts Core Audio there, and checks for a generation-matched marker written by the plug-in. The probe records the actual host PID and effective UID. It does not touch USB or the Mbox and is never packaged in the companion app. This is a host-open/mmap smoke test, not full ABI-v2 integration or a production security test. CI has not completed yet.
+
+
+### Live CI refresh — 26 December 2026, evening (NZ)
+
+- PR #58 implementation head under test: `0ebe4bdf455180904ae0b367cedd10e938efb94f`.
+- Protocol core workflow run `51903083368`: completed successfully.
+- Companion app build run `51903083393`: completed successfully on `xcode-27-arm64`; build, strict signature verification and artifact upload all passed. Artifact `mbox2-control-local-app-macos`, ID `17894781646`, SHA-256 `7175cd3e6e6f648a5d7eeefc831869d5d2ca265d44673e46f7dbecfe307900aa`, expires 9 January 2027. This is a companion-app build, not a driver.
+- Actual CoreAudio-host/ACL workflow run `51903083410`: status `pending`; latest jobs endpoint currently returns 0 job records. No host-attach or ACL result is available yet. Do not count this as a pass or failure until GitHub assigns and completes the jobs.
+- The host smoke-test implementation is present in PR #58. It uses a disposable test-only NullAudio-derived AudioServerPlugIn, a per-run mode-0666 POSIX shm smoke-test record, and a marker written during plug-in initialization. It is deliberately not the full ABI-v2 region, not a production ACL design, and does not yet assert an observable detach marker.
+- Next CI gate: obtain actual runner execution for `coreaudio-host-posix-shm-attach` and `posix-shm-acl-cross-uid`. If the host test fails, inspect whether the plug-in loaded before interpreting shm errors; distinguish bundle/factory/host-loading failure from `shm_open` or `mmap` denial. If it passes, extend to full ABI-v2 validation and observable teardown.
+- No Mbox hardware was accessed. These results are hosted CI and repository inspection only.
