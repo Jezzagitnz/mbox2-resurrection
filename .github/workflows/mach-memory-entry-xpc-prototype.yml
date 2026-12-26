@@ -41,14 +41,14 @@ jobs:
         run: bash tools/test-posix-shm-abi-v2.sh
 
   posix-shm-acl-cross-uid:
-    runs-on: xcode-27-arm64
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
       - name: Probe per-user ACL access to mode-0600 POSIX shared memory
         run: bash tools/test-posix-shm-acl-cross-uid.sh
 
   coreaudio-host-posix-shm-attach:
-    runs-on: xcode-27-arm64
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
       - name: Load test-only AudioServerPlugIn and attach to engine-created POSIX shm
