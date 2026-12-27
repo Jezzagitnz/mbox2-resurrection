@@ -1265,3 +1265,96 @@ A post-edit source review caught duplicate declarations of `gMbox2HostProbeFD` a
 - Latest-head Mach/FD workflow `52043707335`: all jobs queued at last poll, including critical host FD handoff job `160918194835`.
 - The source-level USB worker audit confirms the C adapters and four-channel bridge are already present and covered by tests. The remaining gap is the worker's submit-time sample timeline/generation context and integration with the actual IOUSBHost completion/submission lifetime. Do not infer expected frames from short-packet byte counts or completion timestamps.
 - No physical Mbox hardware accessed. The real device ownership and 4-in/2-out 24-bit audio gates remain unproven. No PR merged; no SIP, forced ownership, privileged helper, LaunchDaemon, kernel extension, DriverKit, firmware write or Mbox USB operation introduced.
+
+
+## Pre-departure integration pass — 27 December 2026
+
+### Repository reconciliation at start of pass
+
+- PR #56 remains the consolidated implementation foundation, open/draft, head `6851ecd9854cf4c858170c4ccde16c996f332c19`.
+- PR #58 remains the active PCM/IPC implementation line, open/draft, base `integration/consolidated-driver-2026-12-25`, head updated during this pass. Do not merge.
+- PR #59 remains this single shared work queue. Do not merge.
+- PR #60 remains the companion-app release evidence checklist, open/draft. Do not merge.
+- The MacBook Work/Codex session is offline for the user's absence. Tasks below are deliberately written so it can start immediately after reconnecting; do not assume it has executed anything while offline.
+
+### New implementation delivered in PR #58
+
+Commits on `integration/pcm24-reconciled-2026-12-26`:
+
+- `44cad9faabd015f3417a1d94eaaa51317e1bb409` — added immutable `Mbox2USBRequestTimeline` to `Mbox2USBFrameScheduler.swift`. It records interface number, transport generation, absolute first sample time, first scheduled USB frame, and expected sample-frame counts per transaction. It validates allowed Mbox streaming interfaces (2, 4, 5), nonzero generation/frame, bounded transaction count and frame geometry, and sample-time overflow. Packed S24 byte counts are derived from the expected sample counts.
+- `e59c4958e58f5b303595fe2ebbd1f74b7e493987` — added optional timeline retention to `Mbox2IOUSBHostIsochronousTransport` pending requests and completion results. If supplied, the timeline must match the scheduled first USB frame and exact submit-time transaction geometry before enqueue. The completion result returns the original immutable context unchanged.
+- `952461ad66f3b921efe79f36815dbff500337523` — added scheduler tests for valid interface-4 capture metadata, byte geometry, absolute sample span, frame mismatch, geometry mismatch, invalid interface, zero generation and sample-range overflow.
+
+**Why this matters:** the transport now has a first-class place to carry the information needed by the worker and ring adapters. A short USB packet cannot silently redefine the expected audio timeline, and completion timestamps are not substituted for the sample clock.
+
+**Not yet complete:** this is a metadata-carrying foundation, not the finished USB-worker-to-ring integration. The transport API keeps the context optional for legacy/diagnostic callers. The production engine worker must supply it for every audio request and reject missing/stale context before touching a ring. The worker must then construct the C completion record using the saved expected frame counts and the actual per-transaction transfer results. Do not claim capture or playback is wired until that path and its synthetic tests pass.
+
+### CI state and interpretation
+
+- Latest previously verified protocol suite: 31/31 passed on PR #58 head `78db53fd5129e2e4177a86d81e41dd292e6dbb3b` (run `52043707355`). The new Swift timeline commits are later than that run.
+- On the prior head, the interface probe compile job `160918196925` passed; its standalone host-access build job `160918197324` was queued.
+- On the prior head, app build job `160918296017` was queued.
+- On the prior head, all four Mach/FD jobs in run `52043707335` were queued, including critical real-CoreAudio FD handoff job `160918194835`.
+- No workflow run was yet associated with new head `952461ad66f3b921efe79f36815dbff500337523` at the time of this update. Do not treat the new Swift tests as CI-passed until the latest-head interface workflow runs and its scheduler test step succeeds. Also inspect the actual-host FD-handoff run separately.
+- The prior identity-only test did prove genuine CoreAudio helper `AUTH_OK` and same-UID wrong-identity `AUTH_NO`. That is not proof that the newer unlinked mode-0600 FD handoff succeeds.
+- The actual-host named POSIX-shm attach passed only in the disposable mode-0666 probe. The mode-0600 POSIX-shm ACL experiment returns Darwin `EINVAL (22)`; that ACL route is parked. Neither result is a production IPC security design.
+- No Mbox hardware was accessed during this pass. No PR was merged.
+
+### MacBook Work/Codex queue — execute in this order after reconnect
+
+The MacBook session should first fetch this plan and the latest PR #56/#58 heads. Do not repeat work already represented by commits above.
+
+#### M0 — physical baseline, only when the Mbox is present
+
+1. Start with the existing read-only preflight script and the current app Diagnostics inventory. Before any device operation, show **PLUG IN THE MBOX 2 BEFORE CONTINUING** and verify VID `0x0dba`, PID `0x3000`, bcdDevice `0x0138`.
+2. Run the existing read-only CoreAudio/IORegistry inventory first. Preserve the complete raw report. Classify whether CoreAudio has no stream objects or stream objects with unusable formats/channel configuration.
+3. If and only if the device is present and baseline captured, run the existing cooperative ordinary-open test separately for interfaces 2, 4 and 5. Use options=0; record exact IOReturn, observer notifications and before/after ownership state. Keep attempts bounded and independent.
+4. No seize, no forced owner displacement, no daemon signal/bootout, no reset, no configuration/alternate-setting change, no vendor request, no firmware operation. Stop after evidence capture. If the Mbox is absent, do not wait: continue with M1–M4.
+
+Acceptance: raw logs plus a concise interface-by-interface conclusion committed to the research/evidence area and linked from this plan. A device-level open or interface-6 success is not evidence for streaming interfaces.
+
+#### M1 — finish the new request-timeline worker integration
+
+1. Inspect PR #58's `Mbox2USBRequestTimeline` and transport result additions; do not recreate them.
+2. Locate the engine's AdaptiveRead submit path and require a timeline for each interface-4 and interface-5 request: current generation, interface number, absolute first sample time, scheduled first USB frame and expected sample counts for both USB frames.
+3. Retain that context keyed by the transport request ID until completion or a documented enqueue-failure rollback. Ensure an accepted request cannot lose its metadata during stop/restart.
+4. On the non-realtime engine event/completion queue, validate request ID, generation, interface and transaction count. Build `Mbox2AdaptiveReadCaptureCompletion` from the saved expected frame counts plus returned actual bytes/status. Never infer expected frames from actual byte counts or callback timestamps.
+5. Feed interface 4 and 5 into their respective packed-S24 rings; drain only the common paired range through `Mbox2PackedCapturePairDrainToTransport`. Preserve the pair's shared read cursor; never let one interface advance independently.
+6. For interface-2 playback, use the engine's explicit absolute sample-time and USB-frame schedule, read/convert float32 to packed S24, and enqueue the exact payload. Do not invent a first frame or a clock anchor.
+7. Add worker-level synthetic tests for out-of-order completion, unequal interface completion, short packet with unchanged expected sample span, stale generation after restart, enqueue failure, completion after stop, 44.1/48 kHz cadence, pair waiting for slower interface, playback underflow silence and invalid metadata causing no partial publication.
+
+Acceptance: all synthetic tests pass; source proves no USB or ring wait occurs in HAL realtime callbacks; every production audio request carries a non-optional valid timeline at the worker boundary. If an engine-owned sample cursor or start/clock-lock contract is missing, stop and document the exact missing contract rather than guessing.
+
+#### M2 — complete the IPC decision without promoting a CI probe to production
+
+1. Inspect the latest PR #58 Mach/FD workflow. For the new mode-0600 unlinked shm + `SCM_RIGHTS` experiment, require all of: real CoreAudio host loaded the probe; positive code-identity `AUTH_OK`; same-UID wrong-identity `AUTH_NO`; exactly one descriptor received; host map/header/generation validation; host marker observed by engine; no descriptor on rejection.
+2. If the FD test passes, review all descriptor/error paths: extra/truncated ancillary descriptors, FD_CLOEXEC, partial reply framing, peer disconnect, stale generation, duplicate completion, descriptor/mapping cleanup and bounded waits.
+3. Keep the test socket/LaunchAgent isolated to CI. The global `/tmp` endpoint, mode-0666 listener and test LaunchAgent are not production components. Do not add a privileged service or weaken the Apple code-identity requirement.
+4. Write a production IPC design decision only after identifying a private per-user endpoint/discovery mechanism and a lifecycle that works from the actual CoreAudio host. The failed per-user Mach named-service route remains a reference, not a reason to loosen permissions.
+
+Acceptance: exact logs and a security review recorded; production IPC remains ORANGE until endpoint ownership, launch/supervision, restart/revocation and stale-owner recovery are designed and tested.
+
+#### M3 — companion app and package
+
+1. Recheck latest-head app build/signature/DMG CI. Keep the Diagnostics UI and code in the development DMG.
+2. Review Overview/Audio/Preferences as the normal front-facing app; keep experimental USB ownership tests in Diagnostics, visibly separated into read-only and state-changing categories.
+3. Do not label preview controls or device visibility as functioning audio. Keep 4-in/2-out and 24-bit capture as explicit acceptance requirements.
+4. Update PR #60's evidence table only from a real artifact and workflow result; record source SHA, artifact, architecture, minimum macOS, signature, DMG contents and diagnostic coverage separately from driver acceptance.
+
+Acceptance: reproducible Apple Silicon development DMG with diagnostics included, clear no-driver/no-live-audio caveat until proven, and completed evidence record.
+
+#### M4 — transport lifecycle and teardown
+
+1. Review the existing cancellation/teardown boundary note before editing. `stopAcceptingRequests()` is admission control only; it is not a drain or abort.
+2. Do not call abort or destroy the pipe/interface until the isochronous completion/abort/device-removal callback lifetime is established from Apple documentation or a controlled disposable test.
+3. Design a single exactly-once request terminalization state machine (normal completion, enqueue failure, abort/removal) with retained request storage until IOUSBHost no longer references it. Never wait while holding the callback's lock.
+4. Add synthetic race tests for completion versus stop, duplicate terminalization, enqueue failure and stale generation. If Apple does not guarantee callback delivery/lifetime, leave the code conservative and record the unresolved contract.
+
+Acceptance: no use-after-free path, no leaked pending request on known terminal paths, and no unsupported abort guarantee assumed.
+
+### ChatGPT-side queue while the MacBook is offline
+
+- Poll the existing PR #58 CI runs; inspect logs for the actual-host FD handoff and new Swift scheduler tests. Do not re-run or duplicate hardware work.
+- Continue static review of the engine/request-pool and ring-adapter contracts, and only implement pieces with fully specified sample-time/generation semantics.
+- Keep PR #59 current as the only shared handover. Do not merge PRs or change hardware constraints.
+- Before departure, ensure this queue and the latest commit/run IDs remain in PR #59 so the MacBook session can start with M0–M4 immediately after reconnect.
