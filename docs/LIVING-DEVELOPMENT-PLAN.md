@@ -1251,3 +1251,17 @@ PR #58 commit `1cb41cfe8a29fc7ee0bb69fbe316758ef55dd436` adds a two-second recei
 ### FD-handoff source review correction — 27 December 2026
 
 A post-edit source review caught duplicate declarations of `gMbox2HostProbeFD` and `gMbox2HostProbeRegion` in the AudioServerPlugIn probe source. They were introduced while moving the state declarations ahead of the new socket receive function. Removed the duplicate pair in PR #58 commit `78db53fd5129e2e4177a86d81e41dd292e6dbb3b`; one definition remains before the function that uses it. This is a source correction, not a test result. Fresh CI for the corrected PR head was queued: protocol `52043707355`, app `52043707315`, interface probe `52043707337`, Mach/FD handoff `52043707335`. Do not claim the new descriptor handoff works until the latter job logs both host-side `unix-socket-fd-handoff-pass` and engine-side `fd_handoff_host_pid=... result=PASS`, plus the same-UID `AUTH_NO` negative result.
+
+
+### Final large-pass checkpoint — 27 December 2026
+
+- PR #58 latest head: `78db53fd5129e2e4177a86d81e41dd292e6dbb3b`. No merge performed.
+- PR #59 latest plan update: this entry. Keep it as the single Work/Codex handover; no competing roadmap.
+- The actual-host audit-token identity proof is GREEN on the preceding harness head: genuine Apple CoreAudio helper `AUTH_OK`; same-UID wrong-code-identity client `AUTH_NO`; both audit-token UID/PID cross-checks passed.
+- The new mode-0600 unlinked POSIX-shm + SCM_RIGHTS FD handoff is implemented in the test harness, with strict positive/negative and shared-marker gates. **Not yet proven**: its fresh hosted job remains queued.
+- Latest-head protocol suite run `52043707355`: PASS.
+- Latest-head interface probe workflow `52043707337`: compile job `160918196925` in progress at last poll; standalone host-access job `160918197324` queued.
+- Latest-head app workflow `52043707315`: build job `160918296017` queued.
+- Latest-head Mach/FD workflow `52043707335`: all jobs queued at last poll, including critical host FD handoff job `160918194835`.
+- The source-level USB worker audit confirms the C adapters and four-channel bridge are already present and covered by tests. The remaining gap is the worker's submit-time sample timeline/generation context and integration with the actual IOUSBHost completion/submission lifetime. Do not infer expected frames from short-packet byte counts or completion timestamps.
+- No physical Mbox hardware accessed. The real device ownership and 4-in/2-out 24-bit audio gates remain unproven. No PR merged; no SIP, forced ownership, privileged helper, LaunchDaemon, kernel extension, DriverKit, firmware write or Mbox USB operation introduced.
