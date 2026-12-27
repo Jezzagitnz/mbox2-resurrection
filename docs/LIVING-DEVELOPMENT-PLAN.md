@@ -1115,3 +1115,40 @@ After PR #58 commit `2142ea71a92ecdb34f7ecab0e438daf36ab3a04a` (BSM link correct
 - Interface probe compile `160913930607` and standalone host-access job `160913930906`, workflow `52042392257`: **QUEUED**.
 
 Do not call queued jobs passes. The next highest-value result remains the corrected audit-token host job; descriptor passing remains gated on positive real-host code identity and same-UID negative rejection.
+
+
+## Engineering integration audit — 27 December 2026 (large pass)
+
+### Existing work is further along than the roadmap shorthand suggests
+
+A source-level audit of PR #56's consolidated integration branch confirms that the pure C transport adapters and the shared float32 bridge already exist:
+
+- `protocol/include/mbox2/usb_packet_ring_adapter.h` implements bounded two-transaction AdaptiveRead completion ingestion into either packed-S24 capture ring, including generation checks, offset/length validation, whole-request capacity preflight, short-packet zero-fill, per-frame error silence and separate aggregate-transfer failure.
+- The same header implements packed playback ring to contiguous S24_3BE USB OUT payload copying, with absolute sample-time lookup and silence for missing frames.
+- `protocol/include/mbox2/pcm_ring_bridge.h` implements paired interface-4/interface-5 capture drain to four-channel float32 ABI-v2 transport and the reverse float32 playback to packed-S24 ring bridge.
+- `protocol/tests/usb_packet_ring_adapter_tests.c` already covers partial capture, per-frame errors, malformed offsets, all-or-nothing capacity preflight, playback packet geometry, missing-frame silence and stale generations.
+
+These are offline/tested building blocks, not a live engine. The missing integration is not another C adapter: it is a production-owned worker that holds the ring state/slot memory and connects real IOUSBHost completion and submission lifetimes to these helpers.
+
+### Exact Swift-to-worker information gap (do not infer it)
+
+The current `Mbox2IOUSBHostIsochronousTransport.swift` returns `requestID`, aggregate transfer status, per-transaction offset/requested/transferred bytes/status/timestamp and copied payload. It does **not** carry the request's explicit expected sample-frame count for each of the two AdaptiveRead transactions, the engine generation, or the absolute sample-time interval assigned when the request was composed.
+
+The C adapter requires each transaction's `expected_sample_frames`; the paired capture reader also needs the two interface streams to represent a common absolute sample timeline. A completion timestamp is expressly not a safe substitute for that timeline, and transferred byte count is not a safe way to infer expected frames for short packets. Therefore the next implementation must preserve the submit-time request metadata in a request context keyed by transport request ID, then reconstruct the C completion struct from that context plus the returned transaction result. Generation must be checked before any ring write. Interface 4 and 5 must have independent request contexts but be assigned corresponding sample ranges from the same transport clock/cadence scheduler.
+
+Playback likewise needs a known absolute sample-time range and a scheduled first USB frame number before it can safely compose the two transaction payload. The existing frame scheduler and hardware clock anchor can supply a framework, but no production stream-start/clock-lock contract has yet been proven against the Mbox.
+
+### Required integration shape and acceptance tests
+
+1. Add an engine/worker-owned request context for each accepted AdaptiveRead request: generation, interface number (4 or 5), two expected sample-frame counts, absolute first sample time, exact per-frame byte geometry, and request ID. Retain it until completion or a documented failed-enqueue rollback.
+2. On the non-realtime completion queue, validate the callback matches the retained request context, construct `Mbox2AdaptiveReadCaptureCompletion`, and call the C adapter for that interface's packed ring. Do not call this from the IOUSBHost completion callback itself or a CoreAudio realtime callback.
+3. Once both interface rings have a common ready range, call `Mbox2PackedCapturePairDrainToTransport` to publish four-channel capture. The pair's common read cursor is authoritative; do not consume one interface ahead of the other.
+4. For playback, choose the absolute sample-time range from the engine clock contract, read/convert float32 playback into packed S24, then copy the exact packed packet into the scheduled interface-2 OUT request. Keep the first USB frame number explicit.
+5. Add synthetic worker-level tests for: mismatched interface completions; out-of-order completion; short packet with preserved expected sample timeline; stale generation after stop/restart; enqueue failure releasing metadata; callback after shutdown; 44.1/48 kHz alternating packet counts; paired capture waiting for the slower interface; playback underflow silence; and no partial publication on invalid metadata.
+6. Keep USB access opt-in and gated behind the separate ordinary-interface-ownership proof. No hardware or USB action is part of these synthetic tests.
+
+**Important boundary:** do not implement a speculative Swift-to-C adapter by deriving expected frames from returned byte counts or callback timestamps. If the upstream request scheduler cannot provide stable sample-time assignment, first implement and test that scheduler contract in isolation; do not claim the live transport is wired.
+
+### Current branch/CI observation for this pass
+
+PR #58 implementation head remains `2142ea71a92ecdb34f7ecab0e438daf36ab3a04a`; PR #56 source head remains `6851ecd9854cf4c858170c4ccde16c996f332c19`. Corrected-head protocol tests passed (run `52042392231`); the CoreAudio-host POSIX shm attach and same-user memory-entry test passed (jobs `160913930387` and `160913930714`). At the time of this note the critical audit-token host job `160913930638` was in progress; no result is claimed. Interface probe compile job `160913930607` passed, but standalone host-access job `160913930906` remained queued. Companion app rebuild job `160913930391` remained queued. No hardware accessed.
