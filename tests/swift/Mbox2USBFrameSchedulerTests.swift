@@ -299,6 +299,94 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("Unexpected frame-number overflow error")
     }
 
+    let captureTimeline = try! Mbox2USBRequestTimeline(
+        interfaceNumber: 4,
+        generation: 7,
+        firstSampleTime: 9_600,
+        firstUSBFrameNumber: 1_024,
+        expectedSampleFrames: [48, 48]
+    )
+    expect(
+        captureTimeline.transactionByteCounts == [288, 288],
+        "Request geometry must be derived from the submitted expected sample counts"
+    )
+    expect(
+        captureTimeline.sampleFrameCount == 96,
+        "The request context must retain its absolute expected sample span"
+    )
+    do {
+        try captureTimeline.validate(
+            transactionByteCounts: [288, 288],
+            firstFrameNumber: 1_024
+        )
+    } catch {
+        fatalError("A matching submit-time timeline was rejected: \\(error)")
+    }
+    do {
+        try captureTimeline.validate(
+            transactionByteCounts: [288, 282],
+            firstFrameNumber: 1_024
+        )
+        fatalError("A short-packet byte count must not replace expected request geometry")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline {
+        // Expected: completion byte counts are not valid submit-time metadata.
+    } catch {
+        fatalError("Unexpected request-timeline validation error")
+    }
+    do {
+        try captureTimeline.validate(
+            transactionByteCounts: [288, 288],
+            firstFrameNumber: 1_025
+        )
+        fatalError("A timeline must not be attached to a different scheduled USB frame")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline {
+        // Expected.
+    } catch {
+        fatalError("Unexpected request-frame validation error")
+    }
+    do {
+        _ = try Mbox2USBRequestTimeline(
+            interfaceNumber: 4,
+            generation: 0,
+            firstSampleTime: 0,
+            firstUSBFrameNumber: 1,
+            expectedSampleFrames: [48, 48]
+        )
+        fatalError("A zero generation must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline {
+        // Expected.
+    } catch {
+        fatalError("Unexpected generation validation error")
+    }
+    do {
+        _ = try Mbox2USBRequestTimeline(
+            interfaceNumber: 3,
+            generation: 7,
+            firstSampleTime: 0,
+            firstUSBFrameNumber: 1,
+            expectedSampleFrames: [48, 48]
+        )
+        fatalError("An unrelated interface number must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline {
+        // Expected.
+    } catch {
+        fatalError("Unexpected interface validation error")
+    }
+    do {
+        _ = try Mbox2USBRequestTimeline(
+            interfaceNumber: 5,
+            generation: 7,
+            firstSampleTime: UInt64.max - 10,
+            firstUSBFrameNumber: 1,
+            expectedSampleFrames: [48, 48]
+        )
+        fatalError("A request whose absolute sample range overflows must be rejected")
+    } catch Mbox2USBFrameScheduler.ScheduleError.sampleTimeOverflow {
+        // Expected.
+    } catch {
+        fatalError("Unexpected sample-range overflow error")
+    }
+
     print("Mbox 2 USB frame scheduler tests passed")
     }
 }
