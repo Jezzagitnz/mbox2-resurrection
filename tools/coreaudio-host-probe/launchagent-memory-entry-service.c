@@ -9,6 +9,11 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <libproc.h>
+#include <pthread.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <sys/stat.h>
+#include <mach/mach.h>
 
 #define SERVICE_NAME "org.mbox2resurrection.CoreAudioMemoryEntryProbe"
 #define REGION_BYTES 4096u
@@ -127,6 +132,75 @@ static void handle_peer(xpc_connection_t peer) {
     xpc_connection_resume(peer);
 }
 
+
+#define UNIX_SOCKET_PATH "/tmp/mbox2-hostprobe-unix.sock"
+
+static void *unix_socket_server(void *unused) {
+    (void)unused;
+    const int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (server_fd < 0) {
+        fprintf(stderr, "ENGINE: unix_socket_create_failed errno=%d\n", errno);
+        fflush(stderr);
+        return NULL;
+    }
+    struct sockaddr_un address;
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    strlcpy(address.sun_path, UNIX_SOCKET_PATH, sizeof(address.sun_path));
+    address.sun_len = SUN_LEN(&address);
+    (void)unlink(UNIX_SOCKET_PATH);
+    if (bind(server_fd, (struct sockaddr *)&address, SUN_LEN(&address)) != 0 ||
+        chmod(UNIX_SOCKET_PATH, 0666) != 0 || listen(server_fd, 4) != 0) {
+        fprintf(stderr, "ENGINE: unix_socket_setup_failed errno=%d\n", errno);
+        fflush(stderr);
+        close(server_fd);
+        (void)unlink(UNIX_SOCKET_PATH);
+        return NULL;
+    }
+    fprintf(stderr, "ENGINE: UNIX_SOCKET_READY path=%s mode=0666\n", UNIX_SOCKET_PATH);
+    fflush(stderr);
+    struct passwd *account = getpwnam("_coreaudiod");
+    const uid_t expected_uid = account ? account->pw_uid : (uid_t)-1;
+    for (;;) {
+        const int peer_fd = accept(server_fd, NULL, NULL);
+        if (peer_fd < 0) {
+            if (errno == EINTR) continue;
+            fprintf(stderr, "ENGINE: unix_socket_accept_failed errno=%d\n", errno);
+            fflush(stderr);
+            break;
+        }
+        char hello = 0;
+        const ssize_t hello_bytes = recv(peer_fd, &hello, sizeof(hello), 0);
+        uid_t peer_uid = (uid_t)-1;
+        gid_t peer_gid = (gid_t)-1;
+        const int credential_result = getpeereid(peer_fd, &peer_uid, &peer_gid);
+        pid_t peer_pid = -1;
+        socklen_t pid_bytes = sizeof(peer_pid);
+        const int pid_result = getsockopt(peer_fd, SOL_LOCAL, LOCAL_PEERPID, &peer_pid, &pid_bytes);
+        audit_token_t peer_token;
+        memset(&peer_token, 0, sizeof(peer_token));
+        socklen_t token_bytes = sizeof(peer_token);
+        const int token_result = getsockopt(peer_fd, SOL_LOCAL, LOCAL_PEERTOKEN, &peer_token, &token_bytes);
+        fprintf(stderr,
+                "ENGINE: unix_peer hello=%d hello_bytes=%ld credential_result=%d uid=%u gid=%u pid_result=%d pid=%d token_result=%d token_bytes=%u expected_uid=%u\n",
+                (int)(unsigned char)hello, (long)hello_bytes, credential_result,
+                (unsigned)peer_uid, (unsigned)peer_gid, pid_result, (int)peer_pid,
+                token_result, (unsigned)token_bytes, (unsigned)expected_uid);
+        fflush(stderr);
+        const char *reply = (hello_bytes == 1 && hello == 'P' &&
+                             credential_result == 0 && peer_uid == expected_uid &&
+                             pid_result == 0 && token_result == 0 &&
+                             token_bytes == sizeof(peer_token)) ? "AUTH_OK" : "AUTH_NO";
+        (void)send(peer_fd, reply, strlen(reply), 0);
+        fprintf(stderr, "ENGINE: unix_peer_auth_result=%s\n", reply);
+        fflush(stderr);
+        close(peer_fd);
+    }
+    close(server_fd);
+    (void)unlink(UNIX_SOCKET_PATH);
+    return NULL;
+}
+
 int main(void) {
     xpc_connection_t listener = xpc_connection_create_mach_service(
         SERVICE_NAME, dispatch_get_main_queue(), XPC_CONNECTION_MACH_SERVICE_LISTENER);
@@ -142,6 +216,14 @@ int main(void) {
     log_process_identity();
     fprintf(stderr, "ENGINE: LaunchAgent listener ready (%s)\n", SERVICE_NAME);
     fflush(stderr);
+
+    pthread_t unix_thread;
+    if (pthread_create(&unix_thread, NULL, unix_socket_server, NULL) == 0) {
+        (void)pthread_detach(unix_thread);
+    } else {
+        fprintf(stderr, "ENGINE: unix_socket_thread_create_failed\n");
+        fflush(stderr);
+    }
 
     g_watchdog = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
                                          dispatch_get_main_queue());

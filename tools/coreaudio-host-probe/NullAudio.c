@@ -31,6 +31,8 @@ A minimal user-space driver.
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <xpc/xpc.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 
 #ifndef MBOX2_HOST_PROBE_SHM_NAME
 #define MBOX2_HOST_PROBE_SHM_NAME "/mbox2_host_probe_default"
@@ -58,6 +60,7 @@ typedef struct
 #define MBOX2_HOST_PROBE_MEMORY_MAGIC UINT64_C(0x4D424F584D454D45)
 #define MBOX2_HOST_PROBE_MEMORY_MARKER UINT64_C(0x484F53544D415050)
 #define MBOX2_HOST_PROBE_MEMORY_BYTES 4096u
+#define MBOX2_HOST_PROBE_UNIX_SOCKET_PATH "/tmp/mbox2-hostprobe-unix.sock"
 
 #ifndef MBOX2_HOST_PROBE_TRACE_PATH
 #define MBOX2_HOST_PROBE_TRACE_PATH "/tmp/mbox2-hostprobe-xpc-trace.log"
@@ -226,6 +229,46 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
     syslog(LOG_NOTICE, "Mbox2HostProbe: LaunchAgent memory-entry attach PASS pid=%d uid=%u",
            getpid(), (unsigned)geteuid());
     Mbox2HostProbeTrace("memory-entry-map-pass", "host marker published", KERN_SUCCESS);
+}
+
+
+static void Mbox2HostProbeAttachUnixSocket(void)
+{
+    const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if(fd < 0)
+    {
+        Mbox2HostProbeTrace("unix-socket-create-failed", "socket(AF_UNIX) failed", errno);
+        return;
+    }
+    struct timeval timeout = { .tv_sec = 2, .tv_usec = 0 };
+    (void)setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    struct sockaddr_un address;
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    strlcpy(address.sun_path, MBOX2_HOST_PROBE_UNIX_SOCKET_PATH, sizeof(address.sun_path));
+    address.sun_len = SUN_LEN(&address);
+    if(connect(fd, (struct sockaddr *)&address, SUN_LEN(&address)) != 0)
+    {
+        const int savedErrno = errno;
+        Mbox2HostProbeTrace("unix-socket-connect-failed", MBOX2_HOST_PROBE_UNIX_SOCKET_PATH, savedErrno);
+        close(fd);
+        return;
+    }
+    const char hello = 'P';
+    if(send(fd, &hello, sizeof(hello), 0) != sizeof(hello))
+    {
+        const int savedErrno = errno;
+        Mbox2HostProbeTrace("unix-socket-send-failed", "hello send failed", savedErrno);
+        close(fd);
+        return;
+    }
+    char reply[8] = {0};
+    const ssize_t received = recv(fd, reply, sizeof(reply), 0);
+    if(received == 7 && memcmp(reply, "AUTH_OK", 7) == 0)
+        Mbox2HostProbeTrace("unix-socket-peer-auth-pass", "LaunchAgent verified kernel peer UID and audit-token delivery", 0);
+    else
+        Mbox2HostProbeTrace("unix-socket-peer-auth-failed", reply, received < 0 ? errno : (long)received);
+    close(fd);
 }
 
 static void Mbox2HostProbeDetachMemoryEntry(void)
@@ -683,6 +726,7 @@ static OSStatus	NullAudio_Initialize(AudioServerPlugInDriverRef inDriver, AudioS
 	Mbox2HostProbeTrace("initialize-entered", "AudioServerPlugIn Initialize callback reached", 0);
 	Mbox2HostProbeAttach();
 	Mbox2HostProbeAttachMemoryEntry();
+	Mbox2HostProbeAttachUnixSocket();
 	
 	//	initialize the box acquired property from the settings
 	CFPropertyListRef theSettingsData = NULL;

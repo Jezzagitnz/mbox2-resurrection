@@ -22,14 +22,15 @@ cleanup() {
     fi
     sudo rm -rf "$INSTALLED" 2>/dev/null || true
     sudo killall coreaudiod 2>/dev/null || true
-    rm -f "$TRACE_LOG"
+    rm -f "$TRACE_LOG" /tmp/mbox2-hostprobe-unix.sock
     rm -rf "$TMP"
 }
 trap cleanup EXIT
 
 launchctl print "$DOMAIN" >/dev/null
-clang -std=c11 -fblocks -Wall -Wextra -Werror \
+clang -std=c11 -D_DARWIN_C_SOURCE -fblocks -Wall -Wextra -Werror \
     "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-service.c" \
+    -framework CoreFoundation -framework Security \
     -o "$SERVICE"
 clang -std=c11 -fblocks -Wall -Wextra -Werror \
     "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-untrusted-client.c" \
@@ -59,11 +60,21 @@ echo "----- System CoreAudio launchd records (read-only) -----"
 launchctl print system/com.apple.audio.coreaudiod 2>&1 | head -n 100 || true
 "$UNTRUSTED_CLIENT"
 
+for attempt in $(seq 1 20); do
+    if [[ -f "$SERVICE_LOG" ]] && grep -q "UNIX_SOCKET_READY" "$SERVICE_LOG"; then break; fi
+    sleep 0.25
+done
+if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "UNIX_SOCKET_READY" "$SERVICE_LOG"; then
+    echo "FAIL: LaunchAgent Unix-domain socket listener did not become ready."
+    cat "$SERVICE_LOG" 2>/dev/null || true
+    exit 1
+fi
+
 mkdir -p "$BUNDLE/Contents/MacOS"
 : > "$TRACE_LOG"
 chmod 0666 "$TRACE_LOG"
 cp "$ROOT/tools/coreaudio-host-probe/Info.plist" "$BUNDLE/Contents/Info.plist"
-clang -std=c11 -O1 -fPIC -fblocks -bundle -Wl,-undefined,dynamic_lookup \
+clang -std=c11 -D_DARWIN_C_SOURCE -O1 -fPIC -fblocks -bundle -Wl,-undefined,dynamic_lookup \
   "$ROOT/tools/coreaudio-host-probe/NullAudio.c" \
   -framework CoreAudio -framework CoreFoundation -framework IOKit \
   -o "$BUNDLE/Contents/MacOS/Mbox2HostProbe"
