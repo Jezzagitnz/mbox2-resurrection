@@ -323,6 +323,19 @@ struct Mbox2USBFrameSchedulerTests {
         fatalError("A matching submit-time timeline was rejected: \\(error)")
     }
     do {
+        try captureTimeline.validatePayloadDirection(hasOutboundPayload: false)
+    } catch {
+        fatalError("Capture interfaces must accept IN requests without an outbound payload: \\(error)")
+    }
+    do {
+        try captureTimeline.validatePayloadDirection(hasOutboundPayload: true)
+        fatalError("Capture interfaces must reject an outbound playback payload")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestDirection {
+        // Expected.
+    } catch {
+        fatalError("Unexpected capture direction validation error")
+    }
+    do {
         try captureTimeline.validate(
             transactionByteCounts: [288, 282],
             firstFrameNumber: 1_024
@@ -355,6 +368,19 @@ struct Mbox2USBFrameSchedulerTests {
         playbackTimeline.transactionByteCounts == [288, 288, 288, 288],
         "Interface-2 AsyncWrite context must preserve its four-transaction request shape"
     )
+    do {
+        try playbackTimeline.validatePayloadDirection(hasOutboundPayload: true)
+    } catch {
+        fatalError("Playback interface must accept an outbound packed-S24 payload: \\(error)")
+    }
+    do {
+        try playbackTimeline.validatePayloadDirection(hasOutboundPayload: false)
+        fatalError("Playback interface must reject an empty outbound payload")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestDirection {
+        // Expected.
+    } catch {
+        fatalError("Unexpected playback direction validation error")
+    }
     do {
         _ = try Mbox2USBRequestTimeline(
             interfaceNumber: 4,
