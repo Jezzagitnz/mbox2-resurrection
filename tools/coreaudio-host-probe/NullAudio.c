@@ -265,11 +265,18 @@ static void Mbox2HostProbeAttachUnixSocket(void)
         return;
     }
     char reply[8] = {0};
-    const ssize_t received = recv(fd, reply, sizeof(reply), 0);
+    size_t received = 0;
+    while(received < 7)
+    {
+        const ssize_t count = recv(fd, reply + received, 7 - received, 0);
+        if(count <= 0)
+            break;
+        received += (size_t)count;
+    }
     if(received == 7 && memcmp(reply, "AUTH_OK", 7) == 0)
-        Mbox2HostProbeTrace("unix-socket-peer-auth-pass", "LaunchAgent verified kernel peer UID and audit-token delivery", 0);
+        Mbox2HostProbeTrace("unix-socket-peer-auth-pass", "LaunchAgent verified audit-token identity and Apple code signature", 0);
     else
-        Mbox2HostProbeTrace("unix-socket-peer-auth-failed", reply, received < 0 ? errno : (long)received);
+        Mbox2HostProbeTrace("unix-socket-peer-auth-failed", reply, received == 0 ? errno : (long)received);
     close(fd);
 }
 
