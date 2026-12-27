@@ -1171,3 +1171,48 @@ The rerun of the Mach workflow on PR #58 commit `89ed8227e84c1a84f890483155fde4a
 The ACL probe again reproduced the already-known Darwin limitation: regular-file ACL succeeds, POSIX-shm ACL returns `EINVAL (22)`, and the CoreAudio reopen is correctly not attempted. Because this is now a documented expected negative result rather than an unresolved regression, PR #58 commit `c3d0eb3dd64b3dcffefc88b2130982b13c7992af` changes only the probe's exit classification: the exact combination of a valid ACL, successful regular-file ACL, failed POSIX-shm ACL and `EINVAL` is emitted as `EXPECTED_UNSUPPORTED_SHM_ACL` and returns success to CI. Unexpected ACL construction/filesystem failures and other errno values still fail. The underlying access-control route remains parked; this does not make mode 0666 acceptable.
 
 Fresh workflow association for `c3d0eb3` was not yet visible at the immediate post-push poll. Recheck the Mach workflow and confirm the expected-negative label in its log before calling this classification change validated.
+
+
+## Authenticated shared-memory FD handoff prototype — 27 December 2026
+
+### Security identity gate is now GREEN for the test harness
+
+On PR #58 commit `c3d0eb3dd64b3dcffefc88b2130982b13c7992af`, workflow `52043174557`, critical job `160916465913` completed successfully. Its durable trace records:
+
+- Real host executable: `/System/Library/Frameworks/CoreAudio.framework/Versions/A/XPCServices/com.apple.audio.Core-Audio-Driver-Service.helper.xpc/Contents/MacOS/com.apple.audio.Core-Audio-Driver-Service.helper`, EUID/EGID 202.
+- Audit-token values cross-check against `getpeereid` and `LOCAL_PEERPID` for both peers.
+- Same-UID negative peer: `code_identity_status=-67050`, `auth_result=AUTH_NO`.
+- Genuine CoreAudio helper: `code_identity_status=0`, `auth_result=AUTH_OK`.
+- The job ended with: `PASS: CoreAudio host passed audit-token code-identity validation; same-UID wrong-identity client was rejected.`
+
+This is hosted test evidence for the socket peer-authentication boundary. It does not prove production lifecycle, path hardening, reconnect/revocation, or real Mbox audio.
+
+### Next gated experiment now implemented in PR #58
+
+After the positive and negative identity cases passed, the test harness was advanced to a test-only mode-0600 POSIX shared-memory descriptor transfer over the authenticated Unix socket using `SCM_RIGHTS`:
+
+- Service creates a uniquely named POSIX shm object with mode 0600, sizes/maps it, then immediately unlinks the name. Only the open descriptor remains available to the service.
+- Only after audit-token + exact Apple code-identity validation does the service send the FD with a bounded `AUTH_FD` response and one `SCM_RIGHTS` descriptor. Untrusted peers receive only `AUTH_NO` and no descriptor.
+- The real CoreAudio helper uses `recvmsg`, requires exactly one rights descriptor with no truncation, reads the complete response, checks descriptor size, maps it, validates ABI header/version/generation, then writes its PID/UID and a release-published marker.
+- The engine-side watchdog checks the matching generation-tagged marker and records the peer identity. The shared object name is already unlinked, so the helper cannot reopen it by name; this specifically tests descriptor capability handoff across UID 501 → UID 202.
+- The existing mode-0666 named-shm test remains a separate workflow; this new FD-handoff build is compiled under `MBOX2_HOST_PROBE_FD_HANDOFF` and does not use the named-shm attach path.
+- The same-UID wrong-identity client remains in the harness and is still required to be rejected.
+
+Implementation commits on PR #58:
+- `35aeaae` — engine creates a private mode-0600 shared region and sends it only after positive identity validation; engine observes the shared marker.
+- `fcd0a57` — CoreAudio plug-in receives one FD with `recvmsg`, validates framing/descriptor/header, maps it and writes the marker.
+- `cd23c39` — harness builds both sides in FD-handoff mode and requires the host mapping trace plus engine-observed shared marker.
+- `8ea0588` — accepted socket sets `SO_NOSIGPIPE` to avoid an untrusted/disconnecting peer terminating the engine process during a reply.
+
+This remains a disposable CI probe. It does not add a production helper, LaunchDaemon, dext, privileged process, or USB operation. Production use would still require a per-user endpoint with path ownership/race hardening, explicit lifecycle/revocation, bounded retries, versioned ABI and generation fencing, and a decision about how the normal user-space engine is launched and supervised. The current global `/tmp` socket and test LaunchAgent are not production-ready.
+
+### Latest CI state before the new FD-handoff commits
+
+- Identity positive + same-UID negative test: **PASS** (job `160916465913`).
+- ACL expected-negative classification: **PASS**, log reports `EXPECTED_UNSUPPORTED_SHM_ACL` with errno 22 (job `160916465640`).
+- Actual CoreAudio mode-0666 POSIX shm attach: **PASS** (job `160916465989`).
+- Same-user Mach memory-entry + ABI-v2 process test: **PASS** (job `160916466115`).
+- Protocol tests: **PASS**, 31/31 (workflow `52043174544`).
+- Interface probe compile and app rebuild were still pending at the last check.
+
+The FD-handoff implementation's fresh Actions run had not yet appeared immediately after commit `8ea0588`; inspect it before claiming compile/runtime success. The critical acceptance gate is now stricter: real host must map the received mode-0600 descriptor and the engine must observe the generation-matched shared write, while same-UID wrong identity remains denied. No descriptor may be sent on AUTH_NO. No physical Mbox hardware accessed.
