@@ -344,6 +344,45 @@ struct Mbox2USBFrameSchedulerTests {
     } catch {
         fatalError("Unexpected request-frame validation error")
     }
+    let playbackTimeline = try! Mbox2USBRequestTimeline(
+        interfaceNumber: 2,
+        generation: 7,
+        firstSampleTime: 9_696,
+        firstUSBFrameNumber: 1_028,
+        expectedSampleFrames: [48, 48, 48, 48]
+    )
+    expect(
+        playbackTimeline.transactionByteCounts == [288, 288, 288, 288],
+        "Interface-2 AsyncWrite context must preserve its four-transaction request shape"
+    )
+    do {
+        _ = try Mbox2USBRequestTimeline(
+            interfaceNumber: 4,
+            generation: 7,
+            firstSampleTime: 0,
+            firstUSBFrameNumber: 1,
+            expectedSampleFrames: [48, 48, 48, 48]
+        )
+        fatalError("AdaptiveRead capture interfaces must use exactly two transactions")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline {
+        // Expected.
+    } catch {
+        fatalError("Unexpected capture transaction-count validation error")
+    }
+    do {
+        _ = try Mbox2USBRequestTimeline(
+            interfaceNumber: 2,
+            generation: 7,
+            firstSampleTime: 0,
+            firstUSBFrameNumber: 1,
+            expectedSampleFrames: [48, 48]
+        )
+        fatalError("AsyncWrite playback interface must use exactly four transactions")
+    } catch Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline {
+        // Expected.
+    } catch {
+        fatalError("Unexpected playback transaction-count validation error")
+    }
     do {
         _ = try Mbox2USBRequestTimeline(
             interfaceNumber: 4,
