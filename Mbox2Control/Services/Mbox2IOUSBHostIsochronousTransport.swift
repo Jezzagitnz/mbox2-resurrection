@@ -406,6 +406,30 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         return requestID
     }
 
+    /// Enqueues an audio request with mandatory immutable sample-timeline
+    /// metadata. Production engine code should use this entry point rather
+    /// than the legacy generic enqueue overload, so every audio completion can
+    /// be associated with its generation, interface, sample range and USB
+    /// frame schedule.
+    ///
+    /// Pass nil payload for capture (USB IN), or an exact packed-S24 payload
+    /// for playback (USB OUT). The expected sample geometry and first frame
+    /// are taken directly from the supplied timeline.
+    @discardableResult
+    func enqueueAudio(
+        timeline: Mbox2USBRequestTimeline,
+        outboundPayload: Data? = nil,
+        completion: @escaping (Mbox2IsochronousTransferResult) -> Void
+    ) throws -> UInt64 {
+        try enqueue(
+            transactionByteCounts: timeline.transactionByteCounts,
+            firstFrameNumber: timeline.firstUSBFrameNumber,
+            outboundPayload: outboundPayload,
+            timeline: timeline,
+            completion: completion
+        )
+    }
+
     private func takePending(_ requestID: UInt64) -> PendingRequest? {
         lock.lock()
         defer { lock.unlock() }
