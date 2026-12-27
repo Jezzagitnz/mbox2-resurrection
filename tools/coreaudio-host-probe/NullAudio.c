@@ -234,6 +234,12 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
 }
 
 
+static int gMbox2HostProbeFD = -1;
+static Mbox2HostProbeRegion* gMbox2HostProbeRegion = NULL;
+
+static int gMbox2HostProbeFD = -1;
+static Mbox2HostProbeRegion* gMbox2HostProbeRegion = NULL;
+
 static void Mbox2HostProbeAttachUnixSocket(void)
 {
     const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -264,13 +270,104 @@ static void Mbox2HostProbeAttachUnixSocket(void)
         close(fd);
         return;
     }
+
+#if defined(MBOX2_HOST_PROBE_FD_HANDOFF)
+    char reply[8] = {0};
+    char control[CMSG_SPACE(sizeof(int) * 2)] = {0};
+    struct iovec iov = { .iov_base = reply, .iov_len = 7 };
+    struct msghdr message;
+    memset(&message, 0, sizeof(message));
+    message.msg_iov = &iov;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    message.msg_controllen = sizeof(control);
+    const ssize_t first_count = recvmsg(fd, &message, 0);
+    int received_fd = -1;
+    unsigned rights_count = 0;
+    if(first_count > 0)
+    {
+        for(struct cmsghdr* header = CMSG_FIRSTHDR(&message);
+            header != NULL; header = CMSG_NXTHDR(&message, header))
+        {
+            if(header->cmsg_level != SOL_SOCKET || header->cmsg_type != SCM_RIGHTS ||
+               header->cmsg_len < CMSG_LEN(sizeof(int)))
+                continue;
+            const size_t bytes = header->cmsg_len - CMSG_LEN(0);
+            const size_t count = bytes / sizeof(int);
+            int* descriptors = (int*)CMSG_DATA(header);
+            for(size_t i = 0; i < count; ++i)
+            {
+                ++rights_count;
+                if(received_fd < 0)
+                    received_fd = descriptors[i];
+                else
+                    close(descriptors[i]);
+            }
+        }
+    }
+    size_t received = first_count > 0 ? (size_t)first_count : 0;
+    while(received < 7)
+    {
+        const ssize_t count = recv(fd, reply + received, 7 - received, 0);
+        if(count <= 0) break;
+        received += (size_t)count;
+    }
+    close(fd);
+    if(first_count <= 0 || (message.msg_flags & (MSG_CTRUNC | MSG_TRUNC)) != 0 ||
+       received != 7 || memcmp(reply, "AUTH_FD", 7) != 0 ||
+       rights_count != 1 || received_fd < 0)
+    {
+        if(received_fd >= 0) close(received_fd);
+        Mbox2HostProbeTrace("unix-socket-fd-handoff-rejected",
+                            "expected AUTH_FD plus exactly one SCM_RIGHTS descriptor",
+                            first_count <= 0 ? errno : (long)received);
+        return;
+    }
+
+    (void)fcntl(received_fd, F_SETFD, FD_CLOEXEC);
+    struct stat metadata = {0};
+    if(fstat(received_fd, &metadata) != 0 ||
+       metadata.st_size < (off_t)sizeof(Mbox2HostProbeRegion))
+    {
+        const int savedErrno = errno;
+        close(received_fd);
+        Mbox2HostProbeTrace("unix-socket-fd-size-invalid", "fstat/size validation failed", savedErrno);
+        return;
+    }
+    void* mapping = mmap(NULL, sizeof(Mbox2HostProbeRegion),
+                         PROT_READ | PROT_WRITE, MAP_SHARED, received_fd, 0);
+    if(mapping == MAP_FAILED)
+    {
+        const int savedErrno = errno;
+        close(received_fd);
+        Mbox2HostProbeTrace("unix-socket-fd-map-failed", "mmap failed", savedErrno);
+        return;
+    }
+    gMbox2HostProbeFD = received_fd;
+    gMbox2HostProbeRegion = (Mbox2HostProbeRegion*)mapping;
+    if(gMbox2HostProbeRegion->magic != MBOX2_HOST_PROBE_MAGIC ||
+       gMbox2HostProbeRegion->version != 1 ||
+       gMbox2HostProbeRegion->region_bytes != sizeof(Mbox2HostProbeRegion) ||
+       gMbox2HostProbeRegion->generation == 0)
+    {
+        Mbox2HostProbeTrace("unix-socket-fd-header-invalid", "shared region ABI header rejected", 0);
+        return;
+    }
+    gMbox2HostProbeRegion->plugin_pid = (uint64_t)getpid();
+    gMbox2HostProbeRegion->plugin_uid = (uint64_t)geteuid();
+    __atomic_store_n(&gMbox2HostProbeRegion->plugin_marker,
+                     MBOX2_HOST_PROBE_MARKER ^ gMbox2HostProbeRegion->generation,
+                     __ATOMIC_RELEASE);
+    Mbox2HostProbeTrace("unix-socket-fd-handoff-pass",
+                        "authenticated mode-0600 shared-memory descriptor mapped",
+                        (long)gMbox2HostProbeRegion->generation);
+#else
     char reply[8] = {0};
     size_t received = 0;
     while(received < 7)
     {
         const ssize_t count = recv(fd, reply + received, 7 - received, 0);
-        if(count <= 0)
-            break;
+        if(count <= 0) break;
         received += (size_t)count;
     }
     if(received == 7 && memcmp(reply, "AUTH_OK", 7) == 0)
@@ -278,8 +375,8 @@ static void Mbox2HostProbeAttachUnixSocket(void)
     else
         Mbox2HostProbeTrace("unix-socket-peer-auth-failed", reply, received == 0 ? errno : (long)received);
     close(fd);
+#endif
 }
-
 static void Mbox2HostProbeDetachMemoryEntry(void)
 {
     if(gMbox2HostProbeMemoryAddress != 0)
@@ -294,9 +391,6 @@ static void Mbox2HostProbeDetachMemoryEntry(void)
         gMbox2HostProbeMemoryEntry = MACH_PORT_NULL;
     }
 }
-
-static int gMbox2HostProbeFD = -1;
-static Mbox2HostProbeRegion* gMbox2HostProbeRegion = NULL;
 
 static void Mbox2HostProbeDetach(void) __attribute__((destructor));
 static void Mbox2HostProbeDetach(void)
@@ -731,11 +825,16 @@ static OSStatus	NullAudio_Initialize(AudioServerPlugInDriverRef inDriver, AudioS
 	//	store the AudioServerPlugInHostRef
 	gPlugIn_Host = inHost;
 
-	// Test-only host attachment probes: POSIX shm and per-user LaunchAgent memory-entry.
+	// Test-only host attachment probes. The FD-handoff build isolates the
+	// authenticated mode-0600 descriptor path from the older named-shm test.
 	Mbox2HostProbeTrace("initialize-entered", "AudioServerPlugIn Initialize callback reached", 0);
+#if defined(MBOX2_HOST_PROBE_FD_HANDOFF)
+	Mbox2HostProbeAttachUnixSocket();
+#else
 	Mbox2HostProbeAttach();
 	Mbox2HostProbeAttachMemoryEntry();
 	Mbox2HostProbeAttachUnixSocket();
+#endif
 	
 	//	initialize the box acquired property from the settings
 	CFPropertyListRef theSettingsData = NULL;
