@@ -1418,3 +1418,15 @@ Source review confirms this probe first prints the read-only direct IOService-pl
 MacBook M0 may use this artifact only if the existing evidence set does not already contain an equivalent direct-child registry snapshot and parent-device ordinary-open result. Do not repeat an already captured parent-open test merely to use the new binary. If run, preserve its output alongside the read-only preflight report and continue to the independent interface 2/4/5 cooperative tests only after the baseline is saved.
 
 At the latest poll, the interface compile job 160921922066, app build job 160921907810 and all four Mach/IPC jobs remained queued; the protocol suite is green and the standalone host-access artifact is built. No physical Mbox hardware accessed.
+### Interface-direction validation — 27 December 2026
+
+A final transport API safety pass added interface-specific direction checks:
+- c34b6163f644ab60196e95a6e4352c3d5ce37844 adds timeline validation: interface 2 is playback OUT; interfaces 4 and 5 are capture IN.
+- e2c9ecebc9a71fcfb3d2f1c145fa4b815b7b3efd enforces the timeline/payload-direction match before any IOUSBHost enqueue.
+- 081b7b983cae03d79f55fa526d6e2df74aea16bb adds positive and negative tests for both directions.
+
+This prevents a malformed caller from submitting an interface-2 playback timeline with no outbound payload, or supplying an OUT payload for capture interfaces. The new API now validates interface-specific transaction count, packet geometry, generation, scheduled USB frame, absolute sample range and transfer direction. It still does not implement the engine worker's C pool correlation or ring integration.
+
+Latest PR #58 head: 081b7b983cae03d79f55fa526d6e2df74aea16bb. The previous f18cab CI run had passed the standalone parent-session probe build (artifact 17950245905) and protocol suite (31/31), but the newer direction-validation commits supersede the f18cab Swift source. Fresh latest-head Swift/app/IPC validation must be checked before calling those parts green. The standalone artifact remains valid because its source/workflow did not change.
+
+No hardware accessed; no PR merged.
