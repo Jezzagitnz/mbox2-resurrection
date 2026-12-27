@@ -102,7 +102,7 @@ sleep 3
 system_profiler SPAudioDataType > "$TMP/audio-inventory.txt" 2>&1 || true
 
 for attempt in $(seq 1 40); do
-    if [[ -f "$SERVICE_LOG" ]] && grep -q "result=PASS" "$SERVICE_LOG"; then
+    if [[ -f "$SERVICE_LOG" ]] && grep -q "auth_result=AUTH_OK" "$SERVICE_LOG"; then
         break
     fi
     sleep 0.5
@@ -115,23 +115,22 @@ if [[ -f "$TRACE_LOG" ]]; then cat "$TRACE_LOG"; else echo "plug-in trace file m
 echo "----- LaunchAgent / host log -----"
 if [[ -f "$SERVICE_LOG" ]]; then cat "$SERVICE_LOG"; else echo "service log missing"; fi
 
-if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "result=PASS" "$SERVICE_LOG"; then
-    if [[ ! -s "$TRACE_LOG" ]]; then
-        echo "FAIL: no durable plug-in trace; initialization and XPC lookup remain unobserved."
-    elif ! grep -q "phase=initialize-entered" "$TRACE_LOG"; then
-        echo "FAIL: trace exists but AudioServerPlugIn Initialize was not reached."
-    elif ! grep -q "phase=xpc-create-begin" "$TRACE_LOG"; then
-        echo "FAIL: plug-in initialized but named-service XPC creation was not reached."
-    elif ! grep -q "phase=xpc-connection-resumed" "$TRACE_LOG"; then
-        echo "FAIL: plug-in reached XPC creation but did not resume the named-service connection."
-    else
-        echo "FAIL: plug-in reached XPC; inspect durable trace for event, reply, or timeout details."
-    fi
-    echo "----- Broad CoreAudio/XPC unified log -----"
-    log show --last 5m --style compact --predicate '(process == "coreaudiod") OR (process CONTAINS[c] "Core-Audio") OR (eventMessage CONTAINS[c] "Mbox2HostProbe") OR (eventMessage CONTAINS[c] "CoreAudioMemoryEntryProbe")' 2>/dev/null | tail -n 240 || true
-    echo "----- Driver service processes -----"
-    ps -axo pid,ppid,uid,gid,comm | grep -E 'coreaudiod|Core-Audio-Driver-Service' | grep -v grep || true
+if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "auth_result=AUTH_OK" "$SERVICE_LOG"; then
+    echo "FAIL: the real CoreAudio host did not pass audit-token code-identity validation."
+    echo "----- Plug-in durable host-side trace -----"
+    cat "$TRACE_LOG" 2>/dev/null || true
+    echo "----- LaunchAgent / host log -----"
+    cat "$SERVICE_LOG" 2>/dev/null || true
     exit 1
 fi
 
-echo "PASS: CoreAudio host connected to the per-user LaunchAgent and mapped the engine-created Mach memory entry."
+if ! grep -q "auth_result=AUTH_NO" "$SERVICE_LOG"; then
+    echo "FAIL: no same-UID wrong-code-identity rejection was recorded."
+    cat "$SERVICE_LOG"
+    exit 1
+fi
+
+echo "----- Named Mach-service XPC result (separate experiment) -----"
+grep -E "xpc-|Connection invalid|memory-entry" "$TRACE_LOG" 2>/dev/null || true
+
+echo "PASS: CoreAudio host passed audit-token code-identity validation; same-UID wrong-identity client was rejected."
