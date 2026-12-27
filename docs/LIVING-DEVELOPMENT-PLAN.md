@@ -1152,3 +1152,10 @@ Playback likewise needs a known absolute sample-time range and a scheduled first
 ### Current branch/CI observation for this pass
 
 PR #58 implementation head remains `2142ea71a92ecdb34f7ecab0e438daf36ab3a04a`; PR #56 source head remains `6851ecd9854cf4c858170c4ccde16c996f332c19`. Corrected-head protocol tests passed (run `52042392231`); the CoreAudio-host POSIX shm attach and same-user memory-entry test passed (jobs `160913930387` and `160913930714`). At the time of this note the critical audit-token host job `160913930638` was in progress; no result is claimed. Interface probe compile job `160913930607` passed, but standalone host-access job `160913930906` remained queued. Companion app rebuild job `160913930391` remained queued. No hardware accessed.
+
+
+### Audit-token harness follow-up — 27 December 2026
+
+The corrected-head identity job `160913930638` (run `52042392223`) compiled successfully after adding `-lbsm`, bootstrapped its LaunchAgent, and passed the pre-existing untrusted-XPC-client rejection. It then failed before the new same-UID socket test could execute: `sudo: unable to execute .../tmp.../launchagent-memory-entry-untrusted-socket-client: Permission denied`. The executable was inside the runner's private `mktemp -d` directory, which the `_coreaudiod` account cannot traverse. This is a test-harness staging/permissions issue; it is not a positive or negative code-identity result. The real CoreAudio plug-in was not yet installed/launched in this run, so no `AUTH_OK` claim is possible.
+
+PR #58 correction commit `89ed8227e84c1a84f890483155fde4a737c2af16` now copies only the standalone negative-test binary to a unique `/tmp` file, sets mode 0755, runs it as `_coreaudiod`, and removes it in the harness cleanup. The private build directory remains private; no identity requirement or UID gate was weakened. Fresh workflows triggered on this commit: XPC `52043095615`, protocol `52043095649`, companion app `52043095599`, interface probe `52043095588`; all were queued at observation. Inspect the new XPC job for both the same-UID `AUTH_NO` and real CoreAudio `AUTH_OK` gates. No hardware accessed.
