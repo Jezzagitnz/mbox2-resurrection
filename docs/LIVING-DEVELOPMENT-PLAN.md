@@ -1452,3 +1452,12 @@ PR #58 head 081b7b983cae03d79f55fa526d6e2df74aea16bb has fresh validation:
 - Mach/IPC workflow 52045099699: ACL negative test 160922712856, same-user memory-entry 160922713040, actual-host FD identity/SCM_RIGHTS test 160922713185 and actual-host POSIX shm attach 160922713221 all queued.
 
 Do not report the app as built until its build, signature verification and artifact upload all complete. Do not report the new Swift timeline API as compiled until interface job 160922715273 passes. Do not report FD handoff as working until the real-host job logs positive AUTH_OK, same-UID AUTH_NO, host-side descriptor map pass and engine-observed generation-matched marker.
+### Verified app package supersedes the pending status above — 27 December 2026
+
+The latest app build from source head 081b7b983cae03d79f55fa526d6e2df74aea16bb has now completed successfully: workflow 52045099744, job 160922715931. Xcode build succeeded; strict deep codesign verification succeeded; the DMG was created and uploaded. Artifact ID 17949923548, name mbox2-control-local-app-macos, 2,686,646 bytes. DMG file: mBox2-Control-0.1-build-321.dmg. Artifact URL: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52045099744/artifacts/17949923548
+
+Verified package facts: arm64 build on Xcode 27.1 / xcode-27-arm64; bundle identifier org.mbox2control.app; deployment target macOS 27.0.1; ad-hoc signature valid, not notarised. The DMG includes the companion app and READ-ME-FIRST.txt. Diagnostics remain included. This is not a driver installer and does not enable audio streaming. PR #60 now records this as the newer build-321 evidence.
+
+The latest Swift interface compile and Mach/IPC jobs remain queued as of this checkpoint. Protocol core tests passed 31/31. The standalone parent-session probe artifact 17950245905 also remains available from the preceding source head; its source was unchanged by the later transport changes.
+
+No physical Mbox hardware accessed; no PR merged.
