@@ -760,3 +760,36 @@ Do not retain the earlier claim that this XPC failure demonstrated a bootstrap-n
 ### Latest hosted build status
 
 At PR #58 head `b6ca1b2c5747`, [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52008929967) passed. The [app workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52008930009) reported failure, while its build job reported cancellation. This does not establish a compile failure. The [XPC](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52008930111) and [interface probe](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52008930000) workflows also reported failure. The app and inspected offline audio source files are unchanged from the previous head. No hardware was accessed.
+
+
+### Unique CoreAudio probe loads; LaunchAgent XPC handoff still unproven — 27 December 2026
+
+The rerun against PR #58 head `b6ca1b2c574796f4fa8d0726dee6e48a3c2bba40` has now completed. Full logs were inspected, not just the Actions summary.
+
+**What is now established**
+- The unique factory UUID correction worked: the audio inventory now contains `Mbox2HostProbeDevice_UID`. This is the synthetic test device from our probe, not Apple's Null Audio Device. The duplicate-factory collision is resolved for this run.
+- The actual CoreAudio-host POSIX shm attach test passed again: host PID 1312, UID 202 (`_coreaudiod`), marker observed, `result=PASS`. The test object remains mode 0666 and is only a process-access smoke test, not a production security design.
+- The same-user XPC/Mach-memory-entry prototype passed: listener accepted its client, ABI-v2 validation and memory-entry map succeeded, and shared capture/playback data was visible.
+- Protocol core tests passed.
+- The LaunchAgent XPC test failed. Its service started in `gui/501`, and the deliberate untrusted client was correctly rejected. No actual CoreAudio peer reached the service; there is no `ENGINE: accepted CoreAudio peer` line and no memory-entry marker.
+- The job's unified log shows the synthetic device being enumerated, but also CoreAudio warnings that a stream's starting channel number is zero. The log did not expose a usable plug-in-side XPC error or host PID/UID line. Therefore this run does **not** yet prove whether the plug-in's XPC call ran and was unable to resolve the per-user service, or whether the test plug-in initialization path did not reach the call. Bootstrap-namespace visibility remains an open hypothesis, not a finding.
+- The log also contains sandbox denials for `avconferenced` reading the installed probe bundle. That is a separate client process and does not establish the CoreAudio host's XPC failure cause.
+
+**Workflow outcomes**
+- XPC run 52008930111: LaunchAgent memory-entry job 160806467645 **FAIL**; actual-host POSIX shm job 160806467928 **PASS**; same-user memory-entry job 160806467970 **PASS**; ACL job cancelled.
+- Protocol run 52008929967: **PASS**.
+- Companion app run 52008930009: build job cancelled; no current build result from this run.
+- Interface probe run 52008930000: compile **PASS**; standalone host-access probe job cancelled.
+- The cancellations are not build failures and must not be reported as passes.
+
+**Next source/test work**
+1. Inspect the CoreAudio probe's stream-property implementation and correct the zero starting-channel metadata in the synthetic probe. Keep this strictly within the CI-only test bundle; do not let NullAudio sample code become production driver architecture by default.
+2. Make the plug-in's XPC call observable independently of unified logging (for example, a bounded test-only result channel/file or explicit host-side trace that the CI harness can collect), recording PID/EUID/EGID/ASID and the exact XPC event/reply/timeout. Keep the `_coreaudiod` UID gate unchanged.
+3. Distinguish three states in the test result: plug-in not initialized; plug-in initialized but named service lookup/request failed; service received the actual CoreAudio peer but rejected/failed the handoff. Do not label all three as a bootstrap-namespace failure.
+4. If the host-side call is confirmed but the per-user service is not reached, then test bootstrap visibility in a controlled, least-privilege way. Do not introduce a LaunchDaemon, privileged helper, broad service namespace or relaxed permissions; those violate project constraints.
+5. Keep the POSIX shm host-access result GREEN only for the narrow mode-0666 proof. Continue the separate production-safe discovery/permission/lifecycle design; do not ship mode 0666 or repeat the known-failing POSIX-shm ACL operation.
+6. Re-run the companion-app build and full interface-probe workflow on a stable PR #58 head after the current cancellation/supersession churn.
+
+**Work/Codex handover:** PR #59 remains the only shared work queue. The MacBook session should read this update and avoid duplicating the hosted XPC investigation. Its independent priority remains the prepared physical MacBook cooperative ordinary-open test on interfaces 2, 4 and 5, only if the Mbox is connected and the evidence has not already been captured. Before any such hardware test: **PLUG IN THE MBOX 2 BEFORE CONTINUING**. Do not run interface-6 initialization/bulk transfer, vendor requests, configuration changes, reset, streaming, seizure, SIGTERM or launchctl bootout.
+
+**Hardware disclosure:** no physical Mbox hardware was accessed during this ChatGPT pass. All results above are hosted macOS CI using a synthetic AudioServerPlugIn device.
