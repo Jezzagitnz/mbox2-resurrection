@@ -925,3 +925,21 @@ These are deliberate, independent tasks for the MacBook Work/Codex session. Read
 **Coordination rule:** ChatGPT's current CI work is the socket reachability experiment and hosted validation. The MacBook session owns the physical cooperative USB evidence and independent code review. If the host socket CI result is still queued, Task B is review-only; do not assume the socket path works. The physical test is not required to begin Task B.
 
 **Current hosted status at handover:** PR #58 head `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b`; protocol-core tests passed; companion-app build passed; interface-probe compile and regression tests passed. Unix-socket/CoreAudio-host job `160876946440`, other XPC jobs, and standalone host-access job `160876950560` remained queued at the last poll. No physical Mbox hardware accessed by this session.
+
+
+### Static review of first Unix-socket probe — 27 December 2026
+
+Reviewed the current PR #58 socket listener source at `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b`. This is a disposable reachability experiment, not a secure production endpoint. Findings for the next iteration:
+
+- The server obtains `audit_token_t` via `LOCAL_PEERTOKEN` and checks UID/PID/token-call success, but it does **not yet validate the audit token's code identity**. `AUTH_OK` currently means only that the kernel returned the expected UID and peer metadata. It must not authorize descriptor transfer.
+- Apple's current Security API supports audit-token process identification using `kSecGuestAttributeAudit` with `SecCodeCopyGuestWithAttributes`, followed by `SecCodeCheckValidity` against a narrowly scoped requirement. Apple's Security source also exposes `SecCodeCreateWithAuditToken`; verify SDK availability/deployment target before choosing it. A PID-only lookup is explicitly inferior because PID reuse creates a race.
+- The current listener uses a world-connectable `/tmp` pathname, performs a blocking one-byte `recv`, and has no per-client timeout or explicit maximum concurrent-client policy. Acceptable only for the isolated CI reachability probe. Production should use a private, unpredictable socket path where feasible, bounded poll/read deadlines, strict message framing, and robust descriptor cleanup.
+- `LOCAL_PEERTOKEN` is retrieved but not yet compared against the PID/EUID returned by the other kernel interfaces. In the next test, cross-check audit-token PID/UID fields against `LOCAL_PEERPID` and `getpeereid` before asking Security to validate the process.
+- The current socket response is a short string and no `SCM_RIGHTS` transfer exists. Keep this separation: first prove connection; then add code identity validation; only then add FD transfer. Never let a mere `AUTH_OK` from the current probe trigger a shared-memory handoff.
+- The detached server thread has no orderly shutdown path in the test service; cleanup currently relies on process termination and harness unlink. Fine for the disposable test, but production lifecycle needs explicit shutdown, socket ownership checks, and stale-path handling.
+
+**CI status check:** workflow run `52030926225` is still reported by GitHub as `queued`; all four jobs are queued and logs are not yet available (log endpoint returns BlobNotFound). This is not a test failure or a passing result. The separate interface-probe compile/regression job `160876950245` passed, and companion app build job `160876949472` passed. The standalone host-access job `160876950560` remains queued.
+
+**Next ChatGPT-owned work:** wait for the socket host test to execute; if it passes, implement a separate code-signature-validation stage with positive/negative identity tests before any descriptor transfer. If it fails, capture errno and stop the socket route. Do not broaden sandbox permissions or use a privileged helper.
+
+No physical Mbox hardware accessed.
