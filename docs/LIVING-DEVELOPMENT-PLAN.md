@@ -972,3 +972,29 @@ The latest XPC workflow (run `52030926225`, PR #58 head `f563c9240528a23d9a7bf60
 Keep the socket path disposable until bounded framing/timeouts, private endpoint ownership, orderly shutdown, and robust descriptor cleanup are implemented. No production handoff is authorized by the current `AUTH_OK` string.
 
 **MacBook Work-session coordination:** retain Task A (physical cooperative USB ownership evidence on interfaces 2, 4 and 5) as the highest-value independent hardware task. Task B (independent review of the socket/audit-token code) should now review this completed CI result and check the audit-token field layout / Security API requirements; do not duplicate the reachability probe. No physical Mbox hardware accessed by this ChatGPT/CI work.
+
+### Audit-token code-identity validation probe submitted — 27 December 2026
+
+Following the successful socket reachability result, PR #58 now contains the next isolated validation stage (no descriptor transfer yet):
+
+- The LaunchAgent receives the peer audit token through `LOCAL_PEERTOKEN`.
+- It extracts EUID and PID through the public BSM `audit_token_to_au32` routine and requires them to match the independently supplied `getpeereid` and `LOCAL_PEERPID` values.
+- It then resolves the process using `SecCodeCopyGuestWithAttributes` with `kSecGuestAttributeAudit` and validates the dynamic code identity with `SecCodeCheckValidity` against `anchor apple and identifier "com.apple.audio.Core-Audio-Driver-Service.helper"`.
+- Only a successful code-signature validation can now return `AUTH_OK`; UID/PID/token presence alone returns `AUTH_NO`.
+- The test service links the Security and CoreFoundation frameworks. No shared-memory FD is sent and no production code path is changed.
+
+The helper identifier is corroborated by macOS process sample reports identifying the executable as `com.apple.audio.Core-Audio-Driver-Service.helper`. Apple documents `SecCodeCopyGuestWithAttributes`, `kSecGuestAttributeAudit`, and `SecCodeCheckValidity`; Apple's Security implementation also provides `SecCodeCreateWithAuditToken`, but this probe uses the public attribute-dictionary API to keep SDK/deployment compatibility explicit.
+
+Implementation commits on PR #58:
+- `12de45e6f681f8adfcb70221024f3c26d477e4eb` — audit-token PID/EUID cross-check and Security identity validation.
+- `8e9e5f54dfb4d00360a171c94e69ba2d0e583793` — link Security/CoreFoundation for the validation probe.
+
+CI for this head has been triggered:
+- XPC workflow `52038416918` — queued.
+- Protocol core tests `52038416923` — pending.
+- Companion app build `52038416924` — pending.
+- Interface-6 status probe workflow `52038416957` — queued.
+
+**Gate:** do not add `SCM_RIGHTS` or mode-0600 shared-memory descriptor transfer until the CoreAudio positive identity test passes and the negative same-UID client remains rejected. If the exact identifier requirement fails, inspect the actual signing identifier from the audit-token-resolved SecCode object; do not weaken the requirement to Apple-anchor-only or UID-only. Add explicit wrong-identifier/malformed-token negative tests in the next iteration if the initial compile and positive path pass.
+
+No physical Mbox hardware accessed.
