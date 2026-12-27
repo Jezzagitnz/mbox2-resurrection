@@ -1379,3 +1379,15 @@ Latest-head CI:
 Static review of the FD service confirms the intended gate order: it cross-checks peer UID/PID against the kernel audit token, validates the exact Apple CoreAudio helper code requirement, and sends the unlinked mode-0600 descriptor only after positive identity validation. The same-UID negative client is separately required to receive AUTH_NO. The /tmp listener and test LaunchAgent are intentionally CI-only and remain unsuitable for production; do not promote them. The critical next evidence is the new head's real-host FD mapping trace plus the engine-observed generation-matched marker.
 
 The MacBook M0–M4 queue above remains the offline handover. No hardware accessed; no PR merged.
+### Request-shape and C-adapter correlation clarification — 27 December 2026
+
+Two more source-level refinements were made on PR #58:
+
+- 445019fa0e32f51537e8a1378e8c17d2e739c75b tightens Mbox2USBRequestTimeline validation to the original per-interface request shape: interface 2 playback requires exactly four USB transactions (AsyncWrite); interfaces 4 and 5 capture require exactly two (AdaptiveRead). Each transaction is still bounded to 1–49 packed stereo S24 sample frames.
+- 553347a28f6784565481fcf0b2863b4c757fc28d adds tests for the exact interface-2 four-transaction and interface-4 two-transaction rules, including rejection of the wrong count.
+
+**Important worker integration detail from the existing C adapter API:** Mbox2AdaptiveReadCaptureCompletion contains generation, transfer status, payload byte count and exactly two frame records (offset, requested bytes, transferred bytes, expected sample frames and status). It does not contain the IOUSBHost transport request ID, the C AdaptiveRead pool request ID/slot index, or an absolute sample-time field. The engine must therefore keep a correlation record keyed by the IOUSBHost transport request ID that retains the immutable timeline AND the C pool slot index/request ID. These identifiers are separate namespaces and must not be conflated. On completion, use the C pool's own request ID/slot to terminalize its slot, and use the saved timeline's expected frame counts to build the adapter completion. Keep the absolute sample-time/USB-frame context alongside the ring lifecycle; do not derive it from the C completion or callback timestamps.
+
+The latest PR #58 head is now 553347a28f6784565481fcf0b2863b4c757fc28d. The prior b38db4e workflow set was superseded by newer commits before its queued macOS jobs started; those cancelled jobs are not validation. The latest-head workflow association had not appeared at the immediate poll. Recheck Actions before departure and only accept a Swift compile/test result from a run whose head SHA is 553347a28f6784565481fcf0b2863b4c757fc28d or a later reviewed head.
+
+MacBook M1 worker instructions now explicitly include retaining both request-ID namespaces and the C pool slot index. No Mbox hardware accessed; no PR merged.
