@@ -1,5 +1,7 @@
 #include <mach/mach.h>
+#include <Security/SecBase.h>
 #include <Security/SecCode.h>
+#include <Security/SecRequirement.h>
 #include <bsm/libbsm.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach/mach_vm.h>
