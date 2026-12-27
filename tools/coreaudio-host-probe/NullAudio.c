@@ -237,9 +237,6 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
 static int gMbox2HostProbeFD = -1;
 static Mbox2HostProbeRegion* gMbox2HostProbeRegion = NULL;
 
-static int gMbox2HostProbeFD = -1;
-static Mbox2HostProbeRegion* gMbox2HostProbeRegion = NULL;
-
 static void Mbox2HostProbeAttachUnixSocket(void)
 {
     const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
