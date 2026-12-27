@@ -1461,3 +1461,13 @@ Verified package facts: arm64 build on Xcode 27.1 / xcode-27-arm64; bundle ident
 The latest Swift interface compile and Mach/IPC jobs remain queued as of this checkpoint. Protocol core tests passed 31/31. The standalone parent-session probe artifact 17950245905 also remains available from the preceding source head; its source was unchanged by the later transport changes.
 
 No physical Mbox hardware accessed; no PR merged.
+### Latest-head build validation completed — 27 December 2026
+
+PR #58 head 081b7b983cae03d79f55fa526d6e2df74aea16bb now has these verified results:
+- Protocol core tests: workflow 52045099714 / job 160922716248 — PASS, 31/31.
+- Swift/interface compile: workflow 52045099666 / job 160922715273 — PASS. It parsed the Swift sources, syntax-checked the Objective-C bridge, typechecked Mbox2IOUSBHostIsochronousTransport + Mbox2USBFrameScheduler, built and ran Mbox2USBFrameSchedulerTests (reported “Mbox 2 USB frame scheduler tests passed”), and ran stream-topology tests.
+- Standalone parent-session probe build: workflow 52045099666 / job 160922716002 — PASS; latest artifact ID 17950535945, arm64 ad-hoc signed.
+- Companion app build: workflow 52045099744 / job 160922715931 — PASS; arm64 app built, strict deep code-signature verification passed, DMG build 321 created and uploaded as artifact ID 17949923548. PR #60 records the complete evidence.
+- Mach/IPC workflow 52045099699 remains queued: jobs 160922712856, 160922713040, 160922713185 and 160922713221. The real-host authenticated FD handoff is still unproven until its actual-host job completes and logs the expected positive/negative identity and shared marker results.
+
+This is the strongest software-side checkpoint so far: the new request timeline and direction checks compile and their scheduler tests pass; the companion app and its development DMG build and verify; the parent probe builds. The missing production USB worker remains a distinct, not-yet-implemented milestone. No physical Mbox hardware accessed; no PR merged.
