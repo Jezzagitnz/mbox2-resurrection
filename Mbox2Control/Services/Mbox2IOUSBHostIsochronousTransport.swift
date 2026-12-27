@@ -316,6 +316,9 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
             transactionByteCounts: transactionByteCounts,
             firstFrameNumber: firstFrameNumber
         )
+        try timeline?.validatePayloadDirection(
+            hasOutboundPayload: outboundPayload != nil
+        )
 
         let offsets = try Mbox2USBFrameScheduler.transactionOffsets(
             for: transactionByteCounts
