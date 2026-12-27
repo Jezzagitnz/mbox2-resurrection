@@ -1406,3 +1406,6 @@ Latest-head CI observations:
 The earlier queued runs were cancelled by concurrency as newer commits arrived. They are superseded, not failures. No latest-head Swift compile, DMG build or FD-handoff result is claimed yet. Keep the branch stable now so these current workflows can finish; do not push another PR #58 commit merely to refresh the queue.
 
 No Mbox hardware accessed; no PR merged.
+### Hardware-action separation reminder
+
+The companion app deliberately contains two different ownership experiments: the least-disruptive cooperative ordinary-open test, and a separate no-match configuration handoff followed by a post-handoff ordinary-open probe. Both remain visible in Diagnostics because the project owner asked to explore both possible paths. They are not interchangeable. The MacBook M0 task is limited to the cooperative options=0 ordinary-open test on interfaces 2/4/5 after a read-only baseline. Do not run the no-match SET_CONFIGURATION handoff as part of M0; it terminates/recreates child interface services and requires a separate explicit hardware-test decision. Do not automatically restore configuration or treat it as a safe first-line ownership solution.
