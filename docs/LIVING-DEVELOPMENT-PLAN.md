@@ -882,3 +882,20 @@ The actual CoreAudio helper is confirmed to run as UID 202 and can map a test PO
 **Next experiment:** add a separate disposable CI-only socket/SCM_RIGHTS probe alongside the existing XPC test. First prove the helper can connect to the LaunchAgent's Unix socket and return authenticated peer credentials/audit token. Then prove mode-0600 shm FD transfer and mapping. If socket connect is denied, stop this path and record the sandbox denial; do not broaden permissions or add a privileged daemon.
 
 This candidate is not production-approved and does not change the primary architecture decision yet. No physical Mbox hardware accessed.
+
+
+### Unix-domain socket peer-credential reachability probe added — 27 December 2026
+
+PR #58 head now includes a disposable test of an alternative to the failed per-user Mach-service XPC path:
+- The ordinary per-user LaunchAgent starts a filesystem Unix-domain socket at `/tmp/mbox2-hostprobe-unix.sock`, mode 0666 for this isolated CI experiment.
+- The sandboxed AudioServerPlugIn host attempts to connect and sends a one-byte probe.
+- The service retrieves peer EUID/GID with `getpeereid`, PID with `LOCAL_PEERPID`, and the kernel peer audit token with `LOCAL_PEERTOKEN`. It returns `AUTH_OK` only when the peer UID is the expected `_coreaudiod` UID and all credential/token calls succeed.
+- The plug-in writes connect/authentication outcomes to the durable trace file. The service removes its socket on shutdown; the test harness removes any leftover path during cleanup.
+- This first stage tests only socket reachability and kernel credential/audit-token delivery. It does not yet transfer a shared-memory descriptor or validate the peer's code signature. The next stage, only if this passes, is code-signature validation followed by SCM_RIGHTS transfer of a mode-0600 shared-memory FD.
+- The socket's mode 0666 is a temporary connectability test, not a production security boundary. No production IPC permissions or authorization rules have changed.
+
+Implementation commits: `f5f3a586c78c65d8d9e10f71e97684a316a6cadd` (socket listener/client probe) and `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b` (explicit Darwin socket/audit headers and leaner service link).
+
+The first Actions run created for the socket probe is XPC run 52030875396; its critical host job is 160876779666. The protocol core test run 52030875283 passed. Other jobs are queued; inspect the host log before claiming socket reachability. The current branch head is `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b`; verify that the queued workflow checks actually cover this latest head before accepting results.
+
+No Mbox hardware accessed.
