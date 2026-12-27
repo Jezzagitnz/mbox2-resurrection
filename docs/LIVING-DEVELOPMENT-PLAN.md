@@ -1430,3 +1430,16 @@ This prevents a malformed caller from submitting an interface-2 playback timelin
 Latest PR #58 head: 081b7b983cae03d79f55fa526d6e2df74aea16bb. The previous f18cab CI run had passed the standalone parent-session probe build (artifact 17950245905) and protocol suite (31/31), but the newer direction-validation commits supersede the f18cab Swift source. Fresh latest-head Swift/app/IPC validation must be checked before calling those parts green. The standalone artifact remains valid because its source/workflow did not change.
 
 No hardware accessed; no PR merged.
+### Worker-integration scope correction — 27 December 2026
+
+Static source inspection confirms the next M1 task is larger than simply connecting an existing worker: at PR #56 head 6851ecd, searches of Mbox2Device.swift, Mbox2USBService.swift and ContentView.swift find no references to Mbox2IOUSBHostIsochronousTransport, enqueueIORequest, enqueueAudio, Mbox2USBRequestTimeline, Mbox2AdaptiveReadCompletionPushCaptureRing or Mbox2PackedCapturePairDrainToTransport. The transport wrapper is currently an unused foundation; the app's USB service is diagnostic/control code, not a running audio engine. No production USB worker is wired into the app.
+
+Therefore M1 must explicitly create the missing non-realtime engine/worker layer rather than assume an existing submit path. The MacBook session should:
+1. Define a worker owner/lifecycle object that is separate from the diagnostic USB service and never starts automatically at app launch.
+2. Give it an injectable transport interface so request scheduling, completion ordering, generation fencing and ring integration can be tested without opening USB or requiring the Mbox.
+3. Define engine-owned request-pool/cadence state and a correlation table from IOUSBHost transport request ID to the C request-pool slot index + C request ID + immutable Mbox2USBRequestTimeline. Do not conflate the transport ID with the C pool ID.
+4. Only after a separate user-initiated start and a proven ordinary interface open, create the interface sessions/pipes and use enqueueAudio for every production audio transfer. Keep interfaces 4/5 capture and interface 2 playback distinct.
+5. Implement the non-realtime completion worker that creates Mbox2AdaptiveReadCaptureCompletion from the retained expected frame counts and actual transaction results, pushes each capture pair into its own ring, and drains only the common pair range to the ABI-v2 capture FIFO. Implement playback read/convert/packet scheduling on the same worker boundary.
+6. Keep a strict no-hardware synthetic test seam. Do not add automatic device opening, no-match handoff, alternate-setting selection or endpoint transfers as part of this first worker implementation.
+
+This scope correction is important: the current project has protocol/transport/IPC foundations and a companion app, but not yet an instantiated audio engine. The worker is a new implementation milestone, not a small glue patch. The required 4-in/2-out topology and genuine packed-S24 capture remain unchanged.
