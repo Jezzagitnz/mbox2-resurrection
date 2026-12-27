@@ -28,11 +28,11 @@ nonisolated struct Mbox2USBRequestTimeline: Equatable, Sendable {
         firstUSBFrameNumber: UInt64,
         expectedSampleFrames: [UInt16]
     ) throws {
+        let expectedTransactionCount = interfaceNumber == 2 ? 4 : 2
         guard [UInt8(2), 4, 5].contains(interfaceNumber),
               generation != 0,
               firstUSBFrameNumber != 0,
-              !expectedSampleFrames.isEmpty,
-              expectedSampleFrames.count <= 4,
+              expectedSampleFrames.count == expectedTransactionCount,
               expectedSampleFrames.allSatisfy({ $0 > 0 && $0 <= 49 }) else {
             throw Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline
         }
