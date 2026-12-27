@@ -899,3 +899,29 @@ Implementation commits: `f5f3a586c78c65d8d9e10f71e97684a316a6cadd` (socket liste
 The first Actions run created for the socket probe is XPC run 52030875396; its critical host job is 160876779666. The protocol core test run 52030875283 passed. Other jobs are queued; inspect the host log before claiming socket reachability. The current branch head is `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b`; verify that the queued workflow checks actually cover this latest head before accepting results.
 
 No Mbox hardware accessed.
+
+
+### MacBook Work-session tasks — 27 December 2026
+
+These are deliberate, independent tasks for the MacBook Work/Codex session. Read PR #59 and PR #58's latest head before starting. Do not repeat the CI-only XPC trace or Unix-socket implementation already in PR #58.
+
+**Task A — physical cooperative USB ownership evidence (highest-value hardware task; still outstanding unless already recorded elsewhere):**
+
+1. Before any Mbox operation, display: `PLUG IN THE MBOX 2 BEFORE CONTINUING`.
+2. Confirm the standard Mbox 2 is connected and identify it by VID `0x0dba`, PID `0x3000`, bcdDevice `0x0138`. If it is not connected, stop without attempting the test.
+3. Use the existing companion-app Diagnostics cooperative ordinary-open test. Preserve the existing app and rollback copy. Test interfaces 2, 4 and 5 independently; continue to the next interface if one fails.
+4. Collect a fresh read-only IOKit ownership inventory immediately before and after each attempt. Record ordinary open result and exact IOReturn, service-interest notifications (`kIOMessageServiceIsAttemptingOpen`, `kIOMessageServiceWasClosed`), whether any observed request used `kIOServiceSeize` (must be no), and bounded retry result.
+5. This test may attempt ordinary interface opens and register notifications, but must not send vendor requests, alter configuration or alternate settings, reset/re-enumerate the device, start audio, seize interfaces, signal/stop/bootout `usbaudiod`, or write firmware.
+6. Stop after evidence capture. Commit the raw logs and concise interpretation to a dedicated evidence file and update this PR #59 with the result. Do not claim that a failed open proves all ordinary-access options impossible; correlate it with owner PID and close notifications.
+
+**Task B — independent static review of the new IPC candidate (no hardware required):**
+
+1. Review PR #58 head `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b` and its current Actions run `52030926225`. Do not reimplement the same probe.
+2. Check whether the Unix-socket listener's peer credentials and audit-token handling are correct for Darwin ABI/types, and whether all error paths close accepted descriptors and remove stale socket paths.
+3. Review the proposed audit-token code identity check against Apple's `SecCodeCopyGuestWithAttributes` plus `SecCodeCheckValidity` APIs. Confirm the exact expected CoreAudio helper identity from the existing trace; do not authorize by UID/PID alone.
+4. Prepare (but do not implement until the CI socket-connect test passes) a narrowly scoped `SCM_RIGHTS` transfer of an already-open mode-0600 shared-memory descriptor, including length/generation validation and negative tests. No world-readable shared memory, privileged helper, LaunchDaemon, or weakened sandbox.
+5. Report findings and any concrete defects in PR #58 comments or a focused code change, then update this canonical plan. Do not duplicate work if the CI test has already moved on.
+
+**Coordination rule:** ChatGPT's current CI work is the socket reachability experiment and hosted validation. The MacBook session owns the physical cooperative USB evidence and independent code review. If the host socket CI result is still queued, Task B is review-only; do not assume the socket path works. The physical test is not required to begin Task B.
+
+**Current hosted status at handover:** PR #58 head `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b`; protocol-core tests passed; companion-app build passed; interface-probe compile and regression tests passed. Unix-socket/CoreAudio-host job `160876946440`, other XPC jobs, and standalone host-access job `160876950560` remained queued at the last poll. No physical Mbox hardware accessed by this session.
