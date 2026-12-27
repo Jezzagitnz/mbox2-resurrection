@@ -844,3 +844,20 @@ The new instrumentation commit `79b074e9e9e548a454bc004a25bf61b0594e8094` has no
 **Work/Codex handover:** read this update before further XPC work. Do not duplicate the host-side trace investigation. The physical MacBook ordinary-open test on interfaces 2, 4 and 5 remains an independent priority if not already captured; obey the existing connection notice and strict read-only/cooperative-open run sheet.
 
 **Hardware disclosure:** no physical Mbox hardware accessed.
+
+
+### Stream-property query tracing added; full validation restarted — 27 December 2026
+
+PR #58 commit `a1352a3e53adb0104519a305d1dca976307dba18` adds focused CI-only instrumentation to `NullAudio_GetStreamPropertyData`. It records calls for `kAudioStreamPropertyStartingChannel` and any failed stream-property getter, including stream object ID, numeric selector, scope, element, requested buffer size, returned status, and returned starting-channel value. It does not change the synthetic stream's reported value or property behavior.
+
+This is intended to identify the exact property selector behind CoreAudio's `starting channel number should not be zero` warning and the separate `what` (unknown property) status, rather than guessing that the existing value-1 getter is wrong.
+
+New checks for head `a1352a3e53adb0104519a305d1dca976307dba18` are queued:
+- XPC prototype run 52030668020: LaunchAgent host job 160876106568; actual-host POSIX shm job 160876106427; same-user memory-entry job 160876106569; ACL job 160876106751.
+- Protocol core tests run 52030667925, job 160876105936.
+- Interface probe run 52030667902: compile job 160876109590; standalone host-access job 160876109333.
+- Companion app build run 52030667974, job 160876106011.
+
+The preceding durable-trace run (head `79b074e9`) produced the first conclusive host identity and XPC error evidence. The latest source change only adds stream-property tracing; it does not alter the XPC test path. Continue to keep the LaunchAgent route classified as a failed experiment with a strong per-user/system namespace explanation, not as a production candidate. POSIX shm remains the leading no-privileged-helper transport candidate only at the host-access proof layer; safe discovery and permissions remain unresolved.
+
+No Mbox hardware accessed.
