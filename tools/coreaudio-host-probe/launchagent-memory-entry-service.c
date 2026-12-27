@@ -246,7 +246,7 @@ static void *unix_socket_server(void *unused) {
         const char *reply = (code_status == errSecSuccess) ? "AUTH_OK" : "AUTH_NO";
         (void)send(peer_fd, reply, strlen(reply), 0);
         fprintf(stderr,
-                "ENGINE: unix_peer_token_crosscheck=%s token_uid=%u token_pid=%d code_identity_status=%d identifier=%s auth_result=%s\\n",
+                "ENGINE: unix_peer_token_crosscheck=%s token_uid=%u token_pid=%d code_identity_status=%d identifier=%s auth_result=%s\n",
                 token_identity_matches ? "PASS" : "FAIL", (unsigned)token_euid,
                 (int)token_pid, (int)code_status, EXPECTED_COREAUDIO_IDENTIFIER, reply);
         fflush(stderr);
