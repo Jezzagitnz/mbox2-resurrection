@@ -943,3 +943,7 @@ Reviewed the current PR #58 socket listener source at `f563c9240528a23d9a7bf6038
 **Next ChatGPT-owned work:** wait for the socket host test to execute; if it passes, implement a separate code-signature-validation stage with positive/negative identity tests before any descriptor transfer. If it fails, capture errno and stop the socket route. Do not broaden sandbox permissions or use a privileged helper.
 
 No physical Mbox hardware accessed.
+
+### Latest app and protocol CI refresh
+
+At PR #58 head `f563c9240528`, the [companion build](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926226), [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926228) and [interface-probe workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926227) reported success. The [XPC workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926225) reported failure. The app and inspected standalone audio sources are unchanged from the previous head. No hardware was accessed.
