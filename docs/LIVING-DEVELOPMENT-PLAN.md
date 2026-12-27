@@ -1216,3 +1216,33 @@ This remains a disposable CI probe. It does not add a production helper, LaunchD
 - Interface probe compile and app rebuild were still pending at the last check.
 
 The FD-handoff implementation's fresh Actions run had not yet appeared immediately after commit `8ea0588`; inspect it before claiming compile/runtime success. The critical acceptance gate is now stricter: real host must map the received mode-0600 descriptor and the engine must observe the generation-matched shared write, while same-UID wrong identity remains denied. No descriptor may be sent on AUTH_NO. No physical Mbox hardware accessed.
+
+
+### Large-pass security review — 27 December 2026
+
+PR #58 has advanced beyond the earlier identity-only prototype: the current branch now contains a mode-0600, immediately-unlinked POSIX shared-memory object, sent to the authenticated CoreAudio host with `SCM_RIGHTS`. The plug-in validates the descriptor count, truncation flags, file size, mapping and versioned header, writes a generation-derived marker, and the engine watchdog verifies the matching write. The CI harness requires both the positive real-host identity result and same-UID wrong-identity rejection before accepting the descriptor handoff.
+
+**Important distinction:** the identity-only positive/negative test passed on the preceding revision (job `160916465913`). That does not yet prove the newer FD transfer path. The FD-handoff workflow on the next revision must pass end-to-end before this approach is considered validated. The test service is a temporary CI LaunchAgent and the plug-in is a disposable probe, not production driver IPC.
+
+#### Additional hardening found and applied
+
+The socket listener intentionally has a world-connectable test socket (`/tmp/mbox2-hostprobe-unix.sock`, mode 0666) so that authorization is performed by the audit-token/code-signature check rather than by the socket filesystem mode. During review I found that a local process could connect and send no initial byte; the server's serial accept loop would then block indefinitely in `recv`, preventing the genuine CoreAudio host from connecting. This is an availability flaw even though the peer cannot receive the shared-memory descriptor.
+
+PR #58 commit `1cb41cfe8a29fc7ee0bb69fbe316758ef55dd436` adds a two-second receive and send timeout to every accepted socket, closes the peer if timeout configuration fails, and preserves the existing authentication gates. This is test-probe hardening only; the global /tmp socket remains explicitly unsuitable for production.
+
+#### Current implementation and verification state
+
+- PR #58 latest head: `1cb41cfe8a29fc7ee0bb69fbe316758ef55dd436`.
+- Previous revision's identity-only real-host `AUTH_OK` and same-UID untrusted `AUTH_NO` evidence is recorded above; do not treat it as proof of the subsequent descriptor transfer.
+- The latest FD-handoff workflow on the prior head was queued when inspected. Fresh workflow association for the timeout-hardening commit was not yet visible at the immediate poll; inspect Actions before claiming a result.
+- The current PR metadata reported `mergeable=false`; leave all PRs open and unmerged, and do not attempt to resolve/merge automatically.
+- Protocol, app and interface probe workflows should be checked on the latest head. A successful compile is not a runtime FD-handoff pass.
+- No physical Mbox hardware was accessed. No USB interface was opened. No user MacBook operation is claimed.
+
+#### Next gates
+
+1. Verify latest-head CI for timeout hardening and the full positive + negative + FD-transfer + host-writeback sequence.
+2. If FD handoff passes, review descriptor lifetime, duplicate/extra ancillary descriptors, close-on-exec, stale generation, disconnect cleanup, endpoint path ownership/race protection, listener concurrency and bounded request framing before considering any production IPC.
+3. Keep production IPC status ORANGE until a production-owned per-user endpoint and lifecycle are implemented and tested. Do not promote this temporary probe to a driver.
+4. Continue the physical cooperative interface 2/4/5 ownership test on the MacBook only when the Mbox is connected, and continue worker/request-context integration without guessing sample-time metadata.
+5. Keep the no-seize/no-SIP/no-usbaudiod-manipulation/no-privileged-helper/no-kext/no-mainline-DriverKit/no-firmware-write constraints unchanged.
