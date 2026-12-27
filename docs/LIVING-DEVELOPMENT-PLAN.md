@@ -861,3 +861,24 @@ New checks for head `a1352a3e53adb0104519a305d1dca976307dba18` are queued:
 The preceding durable-trace run (head `79b074e9`) produced the first conclusive host identity and XPC error evidence. The latest source change only adds stream-property tracing; it does not alter the XPC test path. Continue to keep the LaunchAgent route classified as a failed experiment with a strong per-user/system namespace explanation, not as a production candidate. POSIX shm remains the leading no-privileged-helper transport candidate only at the host-access proof layer; safe discovery and permissions remain unresolved.
 
 No Mbox hardware accessed.
+
+
+### New no-privileged-helper IPC candidate: authenticated Unix socket + FD passing — 27 December 2026
+
+The actual CoreAudio helper is confirmed to run as UID 202 and can map a test POSIX shm object, while its named XPC connection to a per-user LaunchAgent fails with `Connection invalid`. A new test-only IPC candidate is worth validating before accepting mode-0666 shared memory or abandoning the no-helper constraint:
+
+1. A normal per-user LaunchAgent listens on a Unix-domain stream socket in a short path under `/tmp`. The socket pathname may need permissive connect mode for the system helper to reach it; that alone is not the security boundary.
+2. On accept, the service checks kernel-supplied peer credentials (`getpeereid`, `LOCAL_PEERPID`) and obtains the peer audit token via macOS `LOCAL_PEERTOKEN`.
+3. Use Apple's Security code-signing APIs with the audit token (`kSecGuestAttributeAudit` / `SecCodeCopyGuestWithAttributes`) to validate the actual Core Audio Driver Service helper's signing identity. Do not trust a PID or UID alone.
+4. Only after authentication, the service passes an already-open POSIX shm file descriptor to the helper with `SCM_RIGHTS`. The object remains mode 0600 and can be unlinked after creation; the receiving helper maps the transferred descriptor without reopening the name or requiring POSIX-shm ACLs.
+5. The plug-in writes a test marker and acknowledges it over the socket. This is control-plane setup only; production audio data remains in shared memory and no socket operation enters realtime IO callbacks.
+
+**Evidence supporting feasibility (not yet a working project test):**
+- macOS XNU's `sys/un.h` defines `LOCAL_PEERTOKEN` as the peer audit-token socket option, alongside peer credential/PID options: https://www.newosxbook.com/src.php?file=%2Fbsd%2Fsys%2Fun.h&tree=xnu
+- Apple's Security API documents `kSecGuestAttributeAudit` as the audit-token guest attribute used with `SecCodeCopyGuestWithAttributes`: https://developer.apple.com/documentation/security/guest-attribute-dictionary-keys
+- Apple's `getpeereid` documentation states peer effective UID/GID are kernel-supplied credentials from connect/listen time: https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/getpeereid.3.html
+- A successful CoreAudio-host connection to an arbitrary filesystem Unix socket is **not** established. The helper sandbox may deny it; a hosted test must decide this before any architecture commitment.
+
+**Next experiment:** add a separate disposable CI-only socket/SCM_RIGHTS probe alongside the existing XPC test. First prove the helper can connect to the LaunchAgent's Unix socket and return authenticated peer credentials/audit token. Then prove mode-0600 shm FD transfer and mapping. If socket connect is denied, stop this path and record the sandbox denial; do not broaden permissions or add a privileged daemon.
+
+This candidate is not production-approved and does not change the primary architecture decision yet. No physical Mbox hardware accessed.
