@@ -8,6 +8,7 @@ DOMAIN="gui/$UID_VALUE"
 LABEL="org.mbox2resurrection.CoreAudioMemoryEntryProbe"
 SERVICE="$TMP/launchagent-memory-entry-service"
 UNTRUSTED_CLIENT="$TMP/launchagent-memory-entry-untrusted-client"
+UNTRUSTED_SOCKET_CLIENT="$TMP/launchagent-memory-entry-untrusted-socket-client"
 SERVICE_PLIST="$TMP/$LABEL.plist"
 SERVICE_LOG="$TMP/service.log"
 TRACE_LOG="/tmp/mbox2-hostprobe-xpc-trace.log"
@@ -35,6 +36,10 @@ clang -std=c11 -D_DARWIN_C_SOURCE -fblocks -Wall -Wextra -Werror \
 clang -std=c11 -fblocks -Wall -Wextra -Werror \
     "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-untrusted-client.c" \
     -o "$UNTRUSTED_CLIENT"
+
+clang -std=c11 -D_DARWIN_C_SOURCE -Wall -Wextra -Werror \
+    "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-untrusted-socket-client.c" \
+    -o "$UNTRUSTED_SOCKET_CLIENT"
 
 cat > "$SERVICE_PLIST" <<PLIST_EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -69,6 +74,14 @@ if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "UNIX_SOCKET_READY" "$SERVICE_LOG"; th
     cat "$SERVICE_LOG" 2>/dev/null || true
     exit 1
 fi
+
+# Run a same-UID negative client as _coreaudiod. The UID gate must pass so this
+# specifically exercises the audit-token code-signing requirement, not just UID.
+if ! id _coreaudiod >/dev/null 2>&1; then
+    echo "FAIL: expected _coreaudiod account is unavailable for same-UID negative test."
+    exit 1
+fi
+sudo -u _coreaudiod "$UNTRUSTED_SOCKET_CLIENT"
 
 mkdir -p "$BUNDLE/Contents/MacOS"
 : > "$TRACE_LOG"
