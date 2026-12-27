@@ -30,6 +30,7 @@ trap cleanup EXIT
 launchctl print "$DOMAIN" >/dev/null
 clang -std=c11 -D_DARWIN_C_SOURCE -fblocks -Wall -Wextra -Werror \
     "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-service.c" \
+    -framework Security -framework CoreFoundation \
     -o "$SERVICE"
 clang -std=c11 -fblocks -Wall -Wextra -Werror \
     "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-untrusted-client.c" \
