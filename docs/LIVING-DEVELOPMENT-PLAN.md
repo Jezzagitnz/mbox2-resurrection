@@ -813,3 +813,34 @@ Fresh PR #58 Actions for this exact head are queued:
 **Next:** inspect the critical XPC job log first. If the durable trace shows the host reached named-service XPC but no LaunchAgent peer arrives, then and only then isolate service lookup/bootstrap visibility. If it shows Initialize was never reached, investigate plug-in lifecycle/host load. If it shows an event/reply/timeout, use that exact outcome. Keep the existing `_coreaudiod` UID gate unchanged. Also capture the exact CoreAudio warning text and the property selector/query context before changing the synthetic stream's starting-channel implementation.
 
 **Hardware disclosure:** repository/hosted-CI work only; no physical Mbox hardware accessed.
+
+
+### Durable trace resolves the LaunchAgent XPC failure point — 27 December 2026
+
+The new instrumentation commit `79b074e9e9e548a454bc004a25bf61b0594e8094` has now run in hosted macOS CI. The trace was successfully written by the sandboxed CoreAudio driver host to the pre-created test file; this proves the trace mechanism itself works.
+
+**Decisive host-side evidence (run 52030462923, job 160875415095):**
+- AudioServerPlugIn `Initialize` was reached.
+- The actual plug-in process was PID 1318, EUID/EGID 202, PPID 1.
+- Its executable was `/System/Library/Frameworks/CoreAudio.framework/Versions/A/XPCServices/com.apple.audio.Core-Audio-Driver-Service.helper.xpc/Contents/MacOS/com.apple.audio.Core-Audio-Driver-Service.helper`. This identifies the real host as the separate Core Audio Driver Service helper, not the `coreaudiod` parent process.
+- The plug-in reached `xpc_connection_create_mach_service` for `org.mbox2resurrection.CoreAudioMemoryEntryProbe`, and the connection was resumed.
+- The XPC event and reply callback both reported `Connection invalid`. The bounded wait was signalled by that error callback; it was not a timeout. The plug-in did not receive a dictionary reply or memory entry.
+- The LaunchAgent was running and its listener was ready in `gui/501`; it correctly rejected only the deliberate untrusted test client. It never observed the CoreAudio helper as a peer.
+- Therefore the failure is now localized to named-service XPC connection invalidation before a request reaches the LaunchAgent. A per-user/system bootstrap visibility mismatch is the leading explanation: the actual host is a system-managed helper running as UID 202, while the listener is registered in the user's `gui/501` domain. This is strong evidence consistent with a namespace boundary, but the exact launchd lookup error is not directly surfaced by XPC and should still be described as the leading explanation rather than a formally proven kernel/launchd cause.
+- This is not a plug-in initialization failure, not a UID rejection by the service, and not a memory-entry map failure. Do not weaken the service UID gate or add a privileged LaunchDaemon to work around it.
+
+**Independent checks on the same head:**
+- Actual CoreAudio-host POSIX shm attach job 160875414704: **PASS** (same narrow mode-0666 host-access proof).
+- Protocol core tests job 160875415101: **PASS**.
+- POSIX shm ACL job 160875415073: **FAIL**, reproducing the unsupported/denied ACL operation; do not repeat this same approach.
+- Same-user XPC handoff job 160875415029 was queued at last poll.
+- Companion app build job 160875414833 was in progress at last poll.
+- Interface probe compile job 160875415287 and standalone host-access job 160875415005 were queued at last poll.
+
+**Stream warning follow-up:** the same host log still reports `Stream starting channel number should not be zero!` and `HALS_UCPlugIn::ObjectGetPropertyData` fails with OSStatus `2003329396` (FourCC `what`, unknown property). The source's starting-channel getter returns 1 and advertises the selector in `HasStreamProperty` and `GetStreamPropertyDataSize`. Do not change the value speculatively. Next add a narrow CI-only trace of stream-property getter calls (object ID, selector FourCC/numeric value, scope/element, requested size, returned status and starting-channel value) to identify which property path CoreAudio actually requests and whether the warning corresponds to the starting-channel getter or a separate unknown selector.
+
+**Architecture implication:** the per-user LaunchAgent Mach-memory-entry route is now a poor candidate under the no-privileged-helper constraint. Keep it as a documented experiment, not the primary production path. The real-host POSIX shm attach remains the demonstrated no-privileged-helper route at the transport-access layer, but its current mode-0666 test setup is not an acceptable production permission boundary. Continue the separate safe-discovery/permission/lifecycle investigation; do not assume that a passing 0666 test is a production solution.
+
+**Work/Codex handover:** read this update before further XPC work. Do not duplicate the host-side trace investigation. The physical MacBook ordinary-open test on interfaces 2, 4 and 5 remains an independent priority if not already captured; obey the existing connection notice and strict read-only/cooperative-open run sheet.
+
+**Hardware disclosure:** no physical Mbox hardware accessed.
