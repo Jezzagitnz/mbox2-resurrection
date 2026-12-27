@@ -1058,3 +1058,14 @@ Work/Codex must read this PR #59 section and PR #58 latest head before starting.
 - Continue to exclude SIP changes, forced ownership/seizure, usbaudiod manipulation, privileged helpers/LaunchDaemons, kernel extensions, DriverKit/dext in the main plan, paid Developer ID assumptions, and firmware writes.
 
 **Physical-test app artifact note:** the latest already-successful companion app package suitable for the cooperative ownership diagnostic is build #270, workflow run `51928603516`, artifact ID `17904589987` (`mbox2-control-local-app-macos`, source head `3c99721d7d9b`). It contains the diagnostics UI/code and is ad-hoc signed. Use it only if no newer successful app artifact is available when Work begins. The newer app build for PR #58 head `c44eace` is queued and must not be treated as available until it completes. The older build is a test companion app only, not a driver installer.
+### Super-pass CI refresh — latest PR #58 head
+
+Latest PR #58 head after the socket framing fixes: `035d7d3b8ef337c0b5fa6df17c29360fe18dbdd7`.
+
+- The socket host and negative client now read the complete seven-byte response rather than assuming one `recv` returns the entire stream message.
+- The audit-token service log now emits a real newline-delimited record, allowing the harness to reliably match `auth_result=AUTH_OK` and `auth_result=AUTH_NO`.
+- Latest-head workflows: Mach/CoreAudio identity test `52039088327` queued; app build `52039088322` queued; protocol tests `52039088317` pending; interface probe `52039088335` queued.
+- The immediately preceding protocol run on head `c44eace` passed (`52038924742`). The app build on earlier head `8eb6571` was cancelled when the next commit arrived; it is not a pass or failure. No app build for the corrected stream-inventory interpolation has completed yet.
+- The previous interface compile on head `c44eace` passed, but its standalone host-access packaging job had not completed. Latest-head interface workflow is queued.
+
+Do not push further changes to PR #58 while these latest-head jobs are queued unless a concrete defect is found; avoid repeatedly cancelling the Mac runners. The remaining work queue is in the MacBook tasks above and the latest hosted CI gates.
