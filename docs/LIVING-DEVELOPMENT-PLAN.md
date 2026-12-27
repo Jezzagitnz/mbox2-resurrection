@@ -1069,3 +1069,6 @@ Latest PR #58 head after the socket framing fixes: `035d7d3b8ef337c0b5fa6df17c29
 - The previous interface compile on head `c44eace` passed, but its standalone host-access packaging job had not completed. Latest-head interface workflow is queued.
 
 Do not push further changes to PR #58 while these latest-head jobs are queued unless a concrete defect is found; avoid repeatedly cancelling the Mac runners. The remaining work queue is in the MacBook tasks above and the latest hosted CI gates.
+### Final super-pass CI observation
+
+At PR #58 head `035d7d3b8ef337c0b5fa6df17c29360fe18dbdd7`, protocol core tests completed successfully in workflow `52039088317` (job `160903358413`). The other latest-head jobs remain queued: Mach/CoreAudio identity workflow `52039088327` (including job `160903355907`), companion app build `52039088322` (job `160903360128`), and interface probe workflow `52039088335` (compile job `160903360178`, host-access package job `160903360407`). Do not call these queued jobs passes or failures. The app build has not yet confirmed the Swift diagnostic interpolation fix, and the Mach workflow has not yet compiled/exercised the audit-token identity path.
