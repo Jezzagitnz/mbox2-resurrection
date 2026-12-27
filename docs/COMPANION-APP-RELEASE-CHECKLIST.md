@@ -52,3 +52,21 @@ Use this checklist for each development package. Keep companion-app packaging an
 | Driver installation and streaming | Not demonstrated |
 
 The DMG was mounted read-only for inspection and detached afterward. The downloaded app bundle matched the installed build #255 bundle in a file comparison, and the app source trees at the two source commits were identical. No replacement was needed. No Mbox operations were performed for this package check.
+
+## Package check — build 321 (27 December 2026)
+
+| Field | Observed result |
+| --- | --- |
+| Source commit | `081b7b983cae03d79f55fa526d6e2df74aea16bb` (PR #58 head) |
+| Workflow | [Run 52045099744](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52045099744), success |
+| Artifact | `mbox2-control-local-app-macos`, ID `17949923548` (2,686,646 bytes) |
+| Architecture | arm64, built on `xcode-27-arm64` / Xcode 27.1 |
+| Minimum macOS | 27.0.1 (matches the current target MacBook environment) |
+| Bundle identifier | `org.mbox2control.app` |
+| DMG | `mBox2-Control-0.1-build-321.dmg` |
+| Package contents | `mBox 2 Control.app` and `READ-ME-FIRST.txt`; 24 files uploaded in the artifact |
+| Signature | `codesign --verify --deep --strict` passed; ad-hoc signed, not notarised |
+| Diagnostics coverage | Current Overview / Audio / Preferences / Diagnostics app source included in the build; diagnostics remain available in this development package |
+| Driver installation and streaming | Not demonstrated; the DMG is a companion app only and does not install an AudioServerPlugIn or enable Mbox audio I/O |
+
+The Xcode build, strict signature verification, DMG creation and artifact upload all completed successfully. This is a newer package than the previous build-257 evidence above. No Mbox hardware was accessed for this package build.
