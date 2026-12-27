@@ -1,4 +1,7 @@
 #include <mach/mach.h>
+#include <Security/SecCode.h>
+#include <bsm/libbsm.h>
+#include <CoreFoundation/CoreFoundation.h>
 #include <mach/mach_vm.h>
 #include <errno.h>
 #include <xpc/xpc.h>
@@ -134,6 +137,42 @@ static void handle_peer(xpc_connection_t peer) {
 }
 
 
+
+#define EXPECTED_COREAUDIO_IDENTIFIER "com.apple.audio.Core-Audio-Driver-Service.helper"
+
+static OSStatus validate_coreaudio_audit_token(const audit_token_t *token) {
+    if (token == NULL) return errSecParam;
+    CFDataRef token_data = CFDataCreate(kCFAllocatorDefault,
+                                        (const UInt8 *)token,
+                                        (CFIndex)sizeof(*token));
+    if (token_data == NULL) return errSecAllocate;
+
+    const void *keys[] = { kSecGuestAttributeAudit };
+    const void *values[] = { token_data };
+    CFDictionaryRef attributes = CFDictionaryCreate(
+        kCFAllocatorDefault, keys, values, 1,
+        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFRelease(token_data);
+    if (attributes == NULL) return errSecAllocate;
+
+    SecCodeRef guest = NULL;
+    OSStatus status = SecCodeCopyGuestWithAttributes(
+        NULL, attributes, kSecCSDefaultFlags, &guest);
+    CFRelease(attributes);
+    if (status != errSecSuccess) return status;
+
+    SecRequirementRef requirement = NULL;
+    status = SecRequirementCreateWithString(
+        CFSTR("anchor apple and identifier \"com.apple.audio.Core-Audio-Driver-Service.helper\""),
+        kSecCSDefaultFlags, &requirement);
+    if (status == errSecSuccess) {
+        status = SecCodeCheckValidity(guest, kSecCSDefaultFlags, requirement);
+    }
+    if (requirement != NULL) CFRelease(requirement);
+    CFRelease(guest);
+    return status;
+}
+
 #define UNIX_SOCKET_PATH "/tmp/mbox2-hostprobe-unix.sock"
 
 static void *unix_socket_server(void *unused) {
@@ -188,12 +227,26 @@ static void *unix_socket_server(void *unused) {
                 (unsigned)peer_uid, (unsigned)peer_gid, pid_result, (int)peer_pid,
                 token_result, (unsigned)token_bytes, (unsigned)expected_uid);
         fflush(stderr);
-        const char *reply = (hello_bytes == 1 && hello == 'P' &&
-                             credential_result == 0 && peer_uid == expected_uid &&
-                             pid_result == 0 && token_result == 0 &&
-                             token_bytes == sizeof(peer_token)) ? "AUTH_OK" : "AUTH_NO";
+        uid_t token_euid = (uid_t)-1;
+        pid_t token_pid = -1;
+        if (token_result == 0 && token_bytes == sizeof(peer_token)) {
+            audit_token_to_au32(peer_token, NULL, &token_euid, NULL,
+                                NULL, NULL, &token_pid, NULL, NULL);
+        }
+        const int token_identity_matches =
+            token_euid == peer_uid && token_pid == peer_pid;
+        OSStatus code_status = errSecParam;
+        if (hello_bytes == 1 && hello == 'P' && credential_result == 0 &&
+            peer_uid == expected_uid && pid_result == 0 && token_result == 0 &&
+            token_bytes == sizeof(peer_token) && token_identity_matches) {
+            code_status = validate_coreaudio_audit_token(&peer_token);
+        }
+        const char *reply = (code_status == errSecSuccess) ? "AUTH_OK" : "AUTH_NO";
         (void)send(peer_fd, reply, strlen(reply), 0);
-        fprintf(stderr, "ENGINE: unix_peer_auth_result=%s\n", reply);
+        fprintf(stderr,
+                "ENGINE: unix_peer_token_crosscheck=%s token_uid=%u token_pid=%d code_identity_status=%d identifier=%s auth_result=%s\\n",
+                token_identity_matches ? "PASS" : "FAIL", (unsigned)token_euid,
+                (int)token_pid, (int)code_status, EXPECTED_COREAUDIO_IDENTIFIER, reply);
         fflush(stderr);
         close(peer_fd);
     }
