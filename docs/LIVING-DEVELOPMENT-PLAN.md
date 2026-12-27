@@ -1072,3 +1072,31 @@ Do not push further changes to PR #58 while these latest-head jobs are queued un
 ### Final super-pass CI observation
 
 At PR #58 head `035d7d3b8ef337c0b5fa6df17c29360fe18dbdd7`, protocol core tests completed successfully in workflow `52039088317` (job `160903358413`). The other latest-head jobs remain queued: Mach/CoreAudio identity workflow `52039088327` (including job `160903355907`), companion app build `52039088322` (job `160903360128`), and interface probe workflow `52039088335` (compile job `160903360178`, host-access package job `160903360407`). Do not call these queued jobs passes or failures. The app build has not yet confirmed the Swift diagnostic interpolation fix, and the Mach workflow has not yet compiled/exercised the audit-token identity path.
+
+## Super-pass CI refresh — 27 December 2026 (second pass)
+
+PR #58 remains at implementation head `035d7d3b8ef337c0b5fa6df17c29360fe18dbdd7` before the BSM link correction below. The pull-request merge ref tested by Actions was `394f92a1263ac28ea5a3c00e05d5cc469ba473ae`.
+
+### Newly verified hosted results
+
+- **Protocol core tests:** PASS, workflow `52039088317`, job `160903358413`.
+- **Companion app:** PASS, workflow `52039088322`, job `160903360128`. The corrected Swift stream-inventory interpolation compiles and the ad-hoc signed app artifact was uploaded: artifact ID `17946783761`, name `mbox2-control-local-app-macos`, source head `035d7d3b8ef337c0b5fa6df17c29360fe18dbdd7`. This includes Diagnostics; it is not a driver installer.
+- **Interface probe compile/type-check:** PASS, workflow `52039088335`, job `160903360178`, including IOUSBLib bridge compile, Swift parse/type-check, isochronous transport type-check, and frame-scheduler regression tests.
+- **Standalone interface host-access package:** job `160903360407` was cancelled; do not count it as a pass.
+- **Mode-0600 POSIX shm ACL experiment:** FAIL as expected, job `160903355522`. Log confirms regular-file ACL set succeeds, but POSIX shm ACL set returns errno 22; CoreAudio reopen was not run. Keep this route abandoned; do not retry the ACL approach.
+- **Audit-token/CoreAudio host identity test:** FAIL at link time, job `160903355907`, before runtime. The exact linker error is undefined symbol `_audit_token_to_au32`. This is a missing BSM link dependency, not a failed Security code-identity check and not evidence about the Apple code requirement.
+- **Actual CoreAudio-host POSIX shm attach:** the separate job `160903355807` passed on this run, but remains a mode-0666 test-only attach proof and not a production security design.
+- **Same-user memory-entry job:** still queued when inspected; no new result claimed.
+
+### ChatGPT-owned correction submitted
+
+On PR #58 branch `integration/pcm24-reconciled-2026-12-26`, commit `2142ea71a92ecdb34f7ecab0e438daf36ab3a04a` adds `-lbsm` to the LaunchAgent service compile command in `tools/coreaudio-host-probe/run-coreaudio-host-launchagent-memory-entry-probe.sh`. This links the public BSM audit-token conversion routine referenced by the service. It is a narrow build-system correction; the identity logic, expected Apple identifier, UID/PID cross-check and negative test are unchanged. Fresh CI must prove it compiles before any runtime conclusion is drawn.
+
+### Immediate next gates
+
+1. Inspect fresh PR #58 CI after commit `2142ea7`: first verify the CoreAudio-host identity job compiles and runs; require real helper `AUTH_OK` and same-UID wrong-identity `AUTH_NO` before considering any descriptor passing.
+2. Keep the failed POSIX shm ACL path parked. Do not use mode 0666 as a production permission model. Only after the authenticated socket identity gate passes, separately design and test mode-0600 shared-memory FD transfer with `SCM_RIGHTS`, bounded framing, cleanup and mapping validation.
+3. Preserve the successful app artifact `17946783761` for the cooperative diagnostics task if Work needs a known-good build. No Mbox hardware was accessed by these hosted jobs.
+4. Continue the MacBook Work tasks already listed above, especially physical cooperative interface 2/4/5 evidence if the Mbox is connected and the non-realtime transport-to-ring adapter review. Do not duplicate the CI identity fix.
+
+No PR was merged. No physical Mbox hardware was accessed. The real 4-in/2-out 24-bit audio gate remains RED / NOT DEMONSTRATED.
