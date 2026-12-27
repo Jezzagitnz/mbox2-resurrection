@@ -33,6 +33,8 @@ A minimal user-space driver.
 #include <xpc/xpc.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/time.h>
+#include <string.h>
 
 #ifndef MBOX2_HOST_PROBE_SHM_NAME
 #define MBOX2_HOST_PROBE_SHM_NAME "/mbox2_host_probe_default"

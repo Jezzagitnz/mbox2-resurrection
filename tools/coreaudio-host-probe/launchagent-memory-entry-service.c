@@ -1,5 +1,6 @@
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
+#include <errno.h>
 #include <xpc/xpc.h>
 #include <dispatch/dispatch.h>
 #include <stdint.h>
