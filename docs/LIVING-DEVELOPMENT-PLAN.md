@@ -1409,3 +1409,12 @@ No Mbox hardware accessed; no PR merged.
 ### Hardware-action separation reminder
 
 The companion app deliberately contains two different ownership experiments: the least-disruptive cooperative ordinary-open test, and a separate no-match configuration handoff followed by a post-handoff ordinary-open probe. Both remain visible in Diagnostics because the project owner asked to explore both possible paths. They are not interchangeable. The MacBook M0 task is limited to the cooperative options=0 ordinary-open test on interfaces 2/4/5 after a read-only baseline. Do not run the no-match SET_CONFIGURATION handoff as part of M0; it terminates/recreates child interface services and requires a separate explicit hardware-test decision. Do not automatically restore configuration or treat it as a safe first-line ownership solution.
+### Standalone parent-session probe artifact — 27 December 2026
+
+The latest-head interface workflow's standalone host-access job has completed successfully: run 52044856333, job 160921921726, artifact ID 17950245905 (mbox2-io-usb-host-access-probe-macos-arm64). The binary is an ad-hoc signed arm64 Mach-O and passed codesign verification. Artifact URL: https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52044856333/artifacts/17950245905
+
+Source review confirms this probe first prints the read-only direct IOService-plane children of the target Mbox parent, then attempts one ordinary IOUSBHostDevice client open/close with options=0. It does not open interfaces 2/4/5/6, send a USB request, change configuration/alternate setting, reset, capture or seize. It must be run as the normal user, not root, and only with the Mbox connected. It is parent-device access evidence only, not proof of streaming-interface ownership.
+
+MacBook M0 may use this artifact only if the existing evidence set does not already contain an equivalent direct-child registry snapshot and parent-device ordinary-open result. Do not repeat an already captured parent-open test merely to use the new binary. If run, preserve its output alongside the read-only preflight report and continue to the independent interface 2/4/5 cooperative tests only after the baseline is saved.
+
+At the latest poll, the interface compile job 160921922066, app build job 160921907810 and all four Mach/IPC jobs remained queued; the protocol suite is green and the standalone host-access artifact is built. No physical Mbox hardware accessed.
