@@ -180,6 +180,9 @@ nonisolated struct Mbox2IsochronousTransferResult: Sendable {
     let transferStatus: IOReturn
     let frames: [Mbox2IsochronousFrameResult]
     let payload: Data
+    /// Original submit-time timeline; nil only for legacy callers that have
+    /// not yet been migrated to the explicit engine request context.
+    let timeline: Mbox2USBRequestTimeline?
 }
 
 /// Thin asynchronous transport wrapper around an already-created IOUSBHostPipe
@@ -205,6 +208,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         let transactionList: UnsafeMutablePointer<IOUSBHostIsochronousTransaction>
         let transactionCount: Int
         let requestID: UInt64
+        let timeline: Mbox2USBRequestTimeline?
         let completion: (Mbox2IsochronousTransferResult) -> Void
     }
 
@@ -298,6 +302,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         transactionByteCounts: [UInt32],
         firstFrameNumber: UInt64,
         outboundPayload: Data? = nil,
+        timeline: Mbox2USBRequestTimeline? = nil,
         completion: @escaping (Mbox2IsochronousTransferResult) -> Void
     ) throws -> UInt64 {
         try Mbox2USBFrameScheduler
@@ -307,6 +312,10 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         guard firstFrameNumber != 0 else {
             throw TransportError.frameNumberRequired
         }
+        try timeline?.validate(
+            transactionByteCounts: transactionByteCounts,
+            firstFrameNumber: firstFrameNumber
+        )
 
         let offsets = try Mbox2USBFrameScheduler.transactionOffsets(
             for: transactionByteCounts
@@ -365,6 +374,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
             transactionList: transactions,
             transactionCount: transactionByteCounts.count,
             requestID: requestID,
+            timeline: timeline,
             completion: completion
         )
         lock.unlock()
@@ -436,7 +446,8 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
                     requestID: request.requestID,
                     transferStatus: transferStatus,
                     frames: transactionResults,
-                    payload: payload
+                    payload: payload,
+                    timeline: request.timeline
                 )
             )
         }
