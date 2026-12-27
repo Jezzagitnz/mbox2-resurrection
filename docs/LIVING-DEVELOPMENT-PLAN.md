@@ -1391,3 +1391,18 @@ Two more source-level refinements were made on PR #58:
 The latest PR #58 head is now 553347a28f6784565481fcf0b2863b4c757fc28d. The prior b38db4e workflow set was superseded by newer commits before its queued macOS jobs started; those cancelled jobs are not validation. The latest-head workflow association had not appeared at the immediate poll. Recheck Actions before departure and only accept a Swift compile/test result from a run whose head SHA is 553347a28f6784565481fcf0b2863b4c757fc28d or a later reviewed head.
 
 MacBook M1 worker instructions now explicitly include retaining both request-ID namespaces and the C pool slot index. No Mbox hardware accessed; no PR merged.
+### Diagnostics wording correction and current CI — 27 December 2026
+
+Static review of the cooperative ordinary-open implementation found one user-facing description that contradicted the actual code. The service independently records each interface 2/4/5 result and continues after an unavailable interface; the confirmation sheet incorrectly said it stopped at the first unavailable interface. PR #58 commit f18cab73e63ac0302182c486d7e082afee32bc32 corrects the confirmation copy to describe independent per-interface attempts. No USB behavior changed.
+
+Latest PR #58 head: f18cab73e63ac0302182c486d7e082afee32bc32.
+
+Latest-head CI observations:
+- Protocol workflow 52044856358, job 160921917597: PASS, 31/31 tests, total 0.32 seconds.
+- Interface workflow 52044856333: compile job 160921922066 and standalone host-access job 160921921726 queued.
+- Mach/IPC workflow 52044856400: real-host authenticated FD handoff job 160921917951, actual-host POSIX shm attach job 160921918172, same-user memory-entry job 160921918114 and ACL expected-negative job 160921917717 queued.
+- App build: push workflow 52044852039, build job 160921907810 queued. A matching pull_request app workflow also exists in the current head's run association.
+
+The earlier queued runs were cancelled by concurrency as newer commits arrived. They are superseded, not failures. No latest-head Swift compile, DMG build or FD-handoff result is claimed yet. Keep the branch stable now so these current workflows can finish; do not push another PR #58 commit merely to refresh the queue.
+
+No Mbox hardware accessed; no PR merged.
