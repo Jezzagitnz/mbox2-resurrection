@@ -33,13 +33,19 @@ int main(void) {
         return 4;
     }
 
-    char reply[16] = {0};
-    const ssize_t count = recv(fd, reply, sizeof(reply) - 1, 0);
-    close(fd);
-    if (count <= 0) {
-        fprintf(stderr, "UNTRUSTED_SOCKET_CLIENT: no response errno=%d\n", errno);
-        return 5;
+    char reply[8] = {0};
+    size_t received = 0;
+    while (received < 7) {
+        const ssize_t count = recv(fd, reply + received, 7 - received, 0);
+        if (count <= 0) {
+            fprintf(stderr, "UNTRUSTED_SOCKET_CLIENT: short response (%zu/7) errno=%d\n",
+                    received, errno);
+            close(fd);
+            return 5;
+        }
+        received += (size_t)count;
     }
+    close(fd);
 
     printf("untrusted_socket_reply=%s peer_uid=%u peer_pid=%d\n",
            reply, (unsigned)geteuid(), (int)getpid());
