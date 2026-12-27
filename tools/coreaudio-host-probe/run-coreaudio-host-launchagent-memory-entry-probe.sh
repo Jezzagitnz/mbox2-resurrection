@@ -30,7 +30,7 @@ cleanup() {
 trap cleanup EXIT
 
 launchctl print "$DOMAIN" >/dev/null
-clang -std=c11 -D_DARWIN_C_SOURCE -fblocks -Wall -Wextra -Werror \
+clang -std=c11 -D_DARWIN_C_SOURCE -DMBOX2_HOST_PROBE_FD_HANDOFF -fblocks -Wall -Wextra -Werror \
     "$ROOT/tools/coreaudio-host-probe/launchagent-memory-entry-service.c" \
     -framework Security -framework CoreFoundation -lbsm \
     -o "$SERVICE"
@@ -93,7 +93,7 @@ mkdir -p "$BUNDLE/Contents/MacOS"
 : > "$TRACE_LOG"
 chmod 0666 "$TRACE_LOG"
 cp "$ROOT/tools/coreaudio-host-probe/Info.plist" "$BUNDLE/Contents/Info.plist"
-clang -std=c11 -D_DARWIN_C_SOURCE -O1 -fPIC -fblocks -bundle -Wl,-undefined,dynamic_lookup \
+clang -std=c11 -D_DARWIN_C_SOURCE -DMBOX2_HOST_PROBE_FD_HANDOFF -O1 -fPIC -fblocks -bundle -Wl,-undefined,dynamic_lookup \
   "$ROOT/tools/coreaudio-host-probe/NullAudio.c" \
   -framework CoreAudio -framework CoreFoundation -framework IOKit \
   -o "$BUNDLE/Contents/MacOS/Mbox2HostProbe"
@@ -108,7 +108,7 @@ sleep 3
 system_profiler SPAudioDataType > "$TMP/audio-inventory.txt" 2>&1 || true
 
 for attempt in $(seq 1 40); do
-    if [[ -f "$SERVICE_LOG" ]] && grep -q "auth_result=AUTH_OK" "$SERVICE_LOG"; then
+    if [[ -f "$SERVICE_LOG" ]] && grep -q "auth_result=AUTH_FD" "$SERVICE_LOG"; then
         break
     fi
     sleep 0.5
@@ -121,7 +121,7 @@ if [[ -f "$TRACE_LOG" ]]; then cat "$TRACE_LOG"; else echo "plug-in trace file m
 echo "----- LaunchAgent / host log -----"
 if [[ -f "$SERVICE_LOG" ]]; then cat "$SERVICE_LOG"; else echo "service log missing"; fi
 
-if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "auth_result=AUTH_OK" "$SERVICE_LOG"; then
+if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "auth_result=AUTH_FD" "$SERVICE_LOG"; then
     echo "FAIL: the real CoreAudio host did not pass audit-token code-identity validation."
     echo "----- Plug-in durable host-side trace -----"
     cat "$TRACE_LOG" 2>/dev/null || true
@@ -136,7 +136,20 @@ if ! grep -q "auth_result=AUTH_NO" "$SERVICE_LOG"; then
     exit 1
 fi
 
+if ! grep -q "unix-socket-fd-handoff-pass" "$TRACE_LOG"; then
+    echo "FAIL: CoreAudio host did not map and validate the passed shared-memory descriptor."
+    cat "$TRACE_LOG" 2>/dev/null || true
+    cat "$SERVICE_LOG"
+    exit 1
+fi
+
+if ! grep -q "fd_handoff_host_pid=.*result=PASS" "$SERVICE_LOG"; then
+    echo "FAIL: engine did not observe the CoreAudio host's shared-memory write."
+    cat "$SERVICE_LOG"
+    exit 1
+fi
+
 echo "----- Named Mach-service XPC result (separate experiment) -----"
 grep -E "xpc-|Connection invalid|memory-entry" "$TRACE_LOG" 2>/dev/null || true
 
-echo "PASS: CoreAudio host passed audit-token code-identity validation; same-UID wrong-identity client was rejected."
+echo "PASS: CoreAudio host passed audit-token identity, received a mode-0600 shared-memory FD, mapped it, and wrote the shared marker; same-UID wrong-identity client was rejected."
