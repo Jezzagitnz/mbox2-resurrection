@@ -26,7 +26,8 @@ int main(void) {
     }
 
     const char hello = 'P';
-    const ssize_t sent = send(fd, &hello, sizeof(hello), 0);\n    if (sent != (ssize_t)sizeof(hello)) {
+    const ssize_t sent = send(fd, &hello, sizeof(hello), 0);
+    if (sent != (ssize_t)sizeof(hello)) {
         fprintf(stderr, "UNTRUSTED_SOCKET_CLIENT: send failed errno=%d\n", errno);
         close(fd);
         return 4;
