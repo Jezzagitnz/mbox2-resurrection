@@ -183,7 +183,7 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
         gMbox2HostProbeReplySemaphore,
         dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
     syslog(LOG_NOTICE, "Mbox2HostProbe: XPC reply wait completed wait_result=%ld", waitResult);
-    Mbox2HostProbeTrace("xpc-reply-wait-complete", "zero=reply nonzero=timeout", waitResult);
+    Mbox2HostProbeTrace("xpc-reply-wait-complete", "zero=callback-signalled nonzero=timeout", waitResult);
     xpc_connection_cancel(connection);
     xpc_release(connection);
 
@@ -3050,6 +3050,8 @@ static OSStatus	NullAudio_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 	//	declare the local variables
 	OSStatus theAnswer = 0;
 	UInt32 theNumberItemsToFetch;
+	char propertyTrace[256] = {0};
+	UInt32 startingChannelValue = 0;
 	
 	//	check the arguments
 	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "NullAudio_GetStreamPropertyData: bad driver reference");
@@ -3217,6 +3219,21 @@ static OSStatus	NullAudio_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 	};
 
 Done:
+	if(inAddress != NULL &&
+	   (inAddress->mSelector == kAudioStreamPropertyStartingChannel || theAnswer != 0))
+	{
+		if(theAnswer == 0 && inAddress->mSelector == kAudioStreamPropertyStartingChannel &&
+		   outData != NULL && inDataSize >= sizeof(UInt32))
+		{
+			startingChannelValue = *((const UInt32*)outData);
+		}
+		(void)snprintf(propertyTrace, sizeof(propertyTrace),
+		               "object=%u selector=0x%08x scope=0x%08x element=%u in_size=%u start_channel=%u",
+		               (unsigned)inObjectID, (unsigned)inAddress->mSelector,
+		               (unsigned)inAddress->mScope, (unsigned)inAddress->mElement,
+		               (unsigned)inDataSize, (unsigned)startingChannelValue);
+		Mbox2HostProbeTrace("stream-property-get", propertyTrace, (long)theAnswer);
+	}
 	return theAnswer;
 }
 
