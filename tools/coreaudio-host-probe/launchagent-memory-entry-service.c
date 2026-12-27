@@ -20,6 +20,7 @@
 #include <sys/un.h>
 #include <sys/stat.h>
 #include <sys/mman.h>
+#include <sys/time.h>
 #include <fcntl.h>
 #include <mach/mach.h>
 
@@ -287,6 +288,20 @@ static void *unix_socket_server(void *unused) {
         int no_sigpipe = 1;
         (void)setsockopt(peer_fd, SOL_SOCKET, SO_NOSIGPIPE,
                          &no_sigpipe, sizeof(no_sigpipe));
+        // The listener is intentionally reachable by any local process so
+        // that the audit-token identity gate, not filesystem mode, is the
+        // authorization boundary. Never let an unauthenticated peer occupy
+        // the serial accept loop indefinitely by connecting without a hello.
+        const struct timeval peer_timeout = { .tv_sec = 2, .tv_usec = 0 };
+        if (setsockopt(peer_fd, SOL_SOCKET, SO_RCVTIMEO,
+                       &peer_timeout, sizeof(peer_timeout)) != 0 ||
+            setsockopt(peer_fd, SOL_SOCKET, SO_SNDTIMEO,
+                       &peer_timeout, sizeof(peer_timeout)) != 0) {
+            fprintf(stderr, "ENGINE: unix_peer_timeout_setup_failed errno=%d\n", errno);
+            fflush(stderr);
+            close(peer_fd);
+            continue;
+        }
         char hello = 0;
         const ssize_t hello_bytes = recv(peer_fd, &hello, sizeof(hello), 0);
         uid_t peer_uid = (uid_t)-1;
