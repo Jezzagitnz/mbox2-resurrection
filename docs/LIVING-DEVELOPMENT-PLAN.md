@@ -998,3 +998,61 @@ CI for this head has been triggered:
 **Gate:** do not add `SCM_RIGHTS` or mode-0600 shared-memory descriptor transfer until the CoreAudio positive identity test passes and the negative same-UID client remains rejected. If the exact identifier requirement fails, inspect the actual signing identifier from the audit-token-resolved SecCode object; do not weaken the requirement to Apple-anchor-only or UID-only. Add explicit wrong-identifier/malformed-token negative tests in the next iteration if the initial compile and positive path pass.
 
 No physical Mbox hardware accessed.
+
+## Super-pass handover — 27 December 2026
+
+Current implementation line remains PR #58 (`integration/pcm24-reconciled-2026-12-26`); this section is the only new shared queue/handover. Do not merge PRs or create a parallel roadmap.
+
+### ChatGPT-owned changes in this pass
+
+1. **Audit-token Security API compile correction.** The first identity-validation build exposed missing declarations for Security status constants and `SecRequirementCreateWithString`. Added `Security/SecBase.h` and `Security/SecRequirement.h` to the test service. This is a compile fix only; identity validation has not yet passed on CI.
+2. **Corrected the negative-test coverage.** The earlier untrusted client was an XPC client, not a Unix-socket client. It tested the XPC listener's UID rejection and did not prove the socket server rejects a same-UID process with the wrong code identity. Added `launchagent-memory-entry-untrusted-socket-client.c`, run as `_coreaudiod`, so UID matches the expected host UID and the Security code-identity requirement is the deciding check.
+3. **Separated the socket pass gate from the failed Mach XPC experiment.** The host harness now waits for `auth_result=AUTH_OK` from the real CoreAudio helper and requires a corresponding `auth_result=AUTH_NO` for the same-UID negative client. It no longer requires the unrelated XPC memory-entry watchdog marker to pass the socket test. Named Mach-service XPC outcome is still printed separately.
+4. **Fixed a companion-app diagnostic formatting bug.** The Core Audio stream inventory had three double-escaped Swift interpolation sequences. This meant stream direction/active state and some OSStatus text were emitted literally, and `directionText`/`activeText` were reported unused. Corrected the interpolation so diagnostics display actual values.
+5. **Kept the production gate closed.** No `SCM_RIGHTS`, shared-memory FD transfer, privileged helper, LaunchDaemon, dext, seize, firmware operation, or Mbox USB action was introduced.
+
+Implementation commits are on PR #58, latest head `c44eaceb1a1ca06aa7c170f0495d469353230de6`. The relevant sequence includes `d3d1e87` (Security headers), `099fd22` (Swift inventory interpolation), `672f9b9` (same-UID socket negative client), `00bfd0a` (harness integration), `aeeae12` (separate socket pass gate), `7141761` (client source newline correction), and `c44eace` (service log newline correction).
+
+### CI state for latest head
+
+- Mach memory-entry / CoreAudio host workflow: `52038924738` — queued at last check. This contains the real host positive identity test and same-UID wrong-identity negative test.
+- Protocol core tests: `52038924742` — in progress at last check. The immediately preceding run on `2fe6be5` passed.
+- Companion app build: `52038924927` — queued. It includes the stream-inventory interpolation correction.
+- Interface-6 probe compile/package: `52038924777` — queued.
+- Earlier audit-token attempt failed at compile because the two Security headers were missing. Do not count that as a runtime identity failure. The header correction is now in the current head; latest host workflow is the validation gate.
+- Earlier mode-0600 POSIX-shm ACL attempt returned `errno=22`; do not retry ACL as the access-control solution.
+
+### MacBook Work/Codex tasks while the user is away
+
+Work/Codex must read this PR #59 section and PR #58 latest head before starting. Do not duplicate the ChatGPT-owned hosted CI/authentication work.
+
+**Task A — physical cooperative USB ownership evidence (highest priority; only if the Mbox is physically connected).**
+- Before any operation, display `PLUG IN THE MBOX 2 BEFORE CONTINUING`; confirm VID `0x0dba`, PID `0x3000`, bcdDevice `0x0138`; stop if not present or not the standard Mbox 2.
+- Preserve the current app and rollback copy. Use the existing Diagnostics cooperative ordinary-open test on interfaces 2, 4 and 5 independently; continue after a failure.
+- Capture fresh read-only IOKit ownership inventories immediately before and after each attempt. Record ordinary open result and exact IOReturn; `kIOMessageServiceIsAttemptingOpen` and `kIOMessageServiceWasClosed`; whether any observed open used `kIOServiceSeize` (must be no); and bounded retry outcome.
+- No vendor requests, config/alternate changes, reset/re-enumeration, audio start, `usbaudiod` manipulation, force-quit, `launchctl bootout`, seizure, or firmware operation. Stop after evidence capture and commit raw logs plus interpretation to PR #59.
+- If the device is absent, do not ask the user or wait indefinitely; do static review tasks below and record the hardware task as blocked by physical availability.
+
+**Task B — independent review of the current socket identity test.**
+- Review PR #58 head `c44eace` service and harness. Verify `audit_token_to_au32` field extraction, equality against `getpeereid` and `LOCAL_PEERPID`, `SecCodeCopyGuestWithAttributes(kSecGuestAttributeAudit)`, and the exact Apple code requirement.
+- Confirm the new `_coreaudiod` same-UID negative client reaches the socket path and fails at code identity rather than UID. Check that the positive CoreAudio helper returns `AUTH_OK` only after Security validation. Report actual CI evidence; do not weaken the requirement or treat UID/PID as identity.
+- Check that the harness's pass gate is socket-specific and the named XPC failure is reported separately. Do not add FD transfer unless the positive and negative cases both pass.
+
+**Task C — non-realtime USB transport-to-ring integration review / implementation.**
+- Inspect `Mbox2IOUSBHostIsochronousTransport.swift`, `protocol/include/mbox2/usb_packet_ring_adapter.h`, `packed_s24_capture_pair.h`, `packed_s24_playback_ring.h`, and `pcm_ring_bridge.h`.
+- Prepare or implement a small non-realtime worker adapter that maps completed interface-4 and interface-5 two-transaction AdaptiveRead results into the paired packed-S24 capture rings, then drains the common four-channel sample range into ABI-v2 capture; map time-addressed HAL playback frames back into packed-S24 USB OUT payloads before enqueue.
+- Preserve the exact Mbox wire format S24_3BE, 2 x 3-byte stereo sample frames per packet geometry, independent capture completion handling, common paired read cursor, generation fencing, and zero-fill/underrun semantics.
+- Add deterministic tests using synthetic completions only. No USB open, interface selection, alternate setting, device reset, audio streaming, or hardware is required for this coding task.
+- Do not change interface discovery/ownership policy or call the adapter from a CoreAudio realtime callback. Keep transfer completion copying on the existing non-realtime completion queue.
+- If the current source does not provide enough information to derive expected sample frames or playback sample times safely, stop at a precise interface design note rather than guessing.
+
+**Task D — companion diagnostics review.**
+- Inspect the latest app build warnings after the interpolation fix. Check that stream direction, active state, virtual/physical format and OSStatus values are actually rendered; fix only demonstrable diagnostics defects and add tests where practical.
+- Keep Diagnostics in the development DMG. Do not remove debug/diagnostic code while the physical stream and 24-bit capture gates remain red.
+
+### Current truth / user constraints
+
+- The real CoreAudio helper has connected to the per-user Unix socket in the earlier reachability run. The audit-token code-signature check is not yet validated; the latest workflow must prove it.
+- POSIX shm mode 0666 proved host access but is not an acceptable privacy boundary. Mode-0600 FD passing over the authenticated socket remains a possible next experiment only after identity validation.
+- No actual Mbox hardware was accessed by this pass. Physical interface ownership and end-to-end four-input/two-output 24-bit audio remain unproven.
+- Continue to exclude SIP changes, forced ownership/seizure, usbaudiod manipulation, privileged helpers/LaunchDaemons, kernel extensions, DriverKit/dext in the main plan, paid Developer ID assumptions, and firmware writes.
