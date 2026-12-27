@@ -284,6 +284,9 @@ static void *unix_socket_server(void *unused) {
             fflush(stderr);
             break;
         }
+        int no_sigpipe = 1;
+        (void)setsockopt(peer_fd, SOL_SOCKET, SO_NOSIGPIPE,
+                         &no_sigpipe, sizeof(no_sigpipe));
         char hello = 0;
         const ssize_t hello_bytes = recv(peer_fd, &hello, sizeof(hello), 0);
         uid_t peer_uid = (uid_t)-1;
