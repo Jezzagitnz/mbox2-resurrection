@@ -76,6 +76,17 @@ nonisolated struct Mbox2USBRequestTimeline: Equatable, Sendable {
             throw Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline
         }
     }
+
+    /// Interface 2 is the playback OUT path; interfaces 4 and 5 are capture
+    /// IN paths. Reject a payload/pipe-direction mismatch before enqueue.
+    func validatePayloadDirection(hasOutboundPayload: Bool) throws {
+        let directionMatches = interfaceNumber == 2
+            ? hasOutboundPayload
+            : !hasOutboundPayload
+        guard directionMatches else {
+            throw Mbox2USBFrameScheduler.ScheduleError.invalidRequestDirection
+        }
+    }
 }
 
 /// Reproduces the original Mbox 2 controller-frame start calculation.
@@ -95,6 +106,7 @@ nonisolated enum Mbox2USBFrameScheduler {
         case invalidTransactionLayout
         case invalidPackedStereoS24TransactionGeometry
         case invalidRequestTimeline
+        case invalidRequestDirection
     }
 
     /// Converts Apple's controller microframe counter to the frame index
