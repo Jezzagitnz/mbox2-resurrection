@@ -947,3 +947,28 @@ No physical Mbox hardware accessed.
 ### Latest app and protocol CI refresh
 
 At PR #58 head `f563c9240528`, the [companion build](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926226), [protocol tests](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926228) and [interface-probe workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926227) reported success. The [XPC workflow](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52030926225) reported failure. The app and inspected standalone audio sources are unchanged from the previous head. No hardware was accessed.
+
+
+### Hosted IPC reachability result — 27 December 2026
+
+The latest XPC workflow (run `52030926225`, PR #58 head `f563c9240528a23d9a7bf6038e08fbd89f4bfe5b`) has completed. Its results materially change the socket candidate assessment:
+
+- **Unix-domain socket reachability: PASS.** The real AudioServerPlugIn host connected to the ordinary per-user LaunchAgent's filesystem Unix socket. The LaunchAgent logged peer EUID/GID `202/202`, peer PID `1332`, successful `LOCAL_PEERTOKEN` retrieval with a 32-byte token, and `unix_peer_auth_result=AUTH_OK`. This is direct hosted evidence that the CoreAudio helper can reach this socket despite the earlier named Mach-service XPC connection returning `Connection invalid`.
+- The host executable was the expected system helper path `/System/Library/Frameworks/CoreAudio.framework/Versions/A/XPCServices/com.apple.audio.Core-Audio-Driver-Service.helper.xpc/Contents/MacOS/com.apple.audio.Core-Audio-Driver-Service.helper`. Its EUID/EGID were 202 and parent PID was 1.
+- The XPC portion of the same job still reports failure because the plug-in's separate named Mach-service XPC request does not complete. Do not conflate that XPC failure with the successful Unix-socket connection; the socket test evidence is explicit in the LaunchAgent log.
+- The negative socket-client test was rejected: an untrusted same-user client at UID 501 was refused because the expected CoreAudio UID is 202.
+- **CoreAudio-host POSIX shm attach: PASS.** Job `160876946313` shows the actual host opened, mapped and wrote the engine-created region; host PID 1241, UID 202, marker observed. This used mode 0666 and proves access only, not safe production permissions.
+- **POSIX shm ACL: FAIL / unsupported in this environment.** Job `160876946179` validated the ACL object and successfully applied it to a regular file, but `shmctl`-equivalent POSIX shm ACL application returned `errno=22`; no cross-UID reopen was attempted. Do not pursue POSIX-shm ACL as the privacy boundary.
+- **Standalone IOUSBHost access probe build/signing: PASS.** Job `160876950560` built an arm64 macOS 15 executable, verified its ad-hoc signature, and uploaded artifact `17943809259`. This is not a hardware access result.
+- The same-user memory-entry job was cancelled in this run; its previous independent passing result remains the only positive evidence for that test. Do not count this cancelled attempt as a new pass.
+
+**Decision:** retain the Unix socket as the leading no-privileged-helper control-plane candidate. The next stage is not FD transfer yet. First implement a separate audit-token identity validation probe:
+1. Parse the returned audit token and cross-check its PID/UID against `LOCAL_PEERPID` and `getpeereid`.
+2. Resolve the peer from the audit token using the supported Security API for the minimum macOS deployment target (evaluate `SecCodeCopyGuestWithAttributes` with `kSecGuestAttributeAudit`; verify SDK availability for `SecCodeCreateWithAuditToken`).
+3. Validate a narrow Apple-signed code requirement and the exact helper identifier/path observed above. Do not authorize by UID/PID alone.
+4. Include a positive CoreAudio-helper case and negative same-UID client, wrong-identifier, and malformed-token cases.
+5. Only after that passes, add a separate `SCM_RIGHTS` test passing an already-open mode-0600 shared-memory FD, then verify the receiver's mapping and generation/length checks. No world-readable shared memory, no weakened sandbox, no LaunchDaemon or privileged helper.
+
+Keep the socket path disposable until bounded framing/timeouts, private endpoint ownership, orderly shutdown, and robust descriptor cleanup are implemented. No production handoff is authorized by the current `AUTH_OK` string.
+
+**MacBook Work-session coordination:** retain Task A (physical cooperative USB ownership evidence on interfaces 2, 4 and 5) as the highest-value independent hardware task. Task B (independent review of the socket/audit-token code) should now review this completed CI result and check the audit-token field layout / Security API requirements; do not duplicate the reachability probe. No physical Mbox hardware accessed by this ChatGPT/CI work.
