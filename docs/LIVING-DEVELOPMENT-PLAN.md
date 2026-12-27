@@ -1246,3 +1246,8 @@ PR #58 commit `1cb41cfe8a29fc7ee0bb69fbe316758ef55dd436` adds a two-second recei
 3. Keep production IPC status ORANGE until a production-owned per-user endpoint and lifecycle are implemented and tested. Do not promote this temporary probe to a driver.
 4. Continue the physical cooperative interface 2/4/5 ownership test on the MacBook only when the Mbox is connected, and continue worker/request-context integration without guessing sample-time metadata.
 5. Keep the no-seize/no-SIP/no-usbaudiod-manipulation/no-privileged-helper/no-kext/no-mainline-DriverKit/no-firmware-write constraints unchanged.
+
+
+### FD-handoff source review correction — 27 December 2026
+
+A post-edit source review caught duplicate declarations of `gMbox2HostProbeFD` and `gMbox2HostProbeRegion` in the AudioServerPlugIn probe source. They were introduced while moving the state declarations ahead of the new socket receive function. Removed the duplicate pair in PR #58 commit `78db53fd5129e2e4177a86d81e41dd292e6dbb3b`; one definition remains before the function that uses it. This is a source correction, not a test result. Fresh CI for the corrected PR head was queued: protocol `52043707355`, app `52043707315`, interface probe `52043707337`, Mach/FD handoff `52043707335`. Do not claim the new descriptor handoff works until the latter job logs both host-side `unix-socket-fd-handoff-pass` and engine-side `fd_handoff_host_pid=... result=PASS`, plus the same-UID `AUTH_NO` negative result.
