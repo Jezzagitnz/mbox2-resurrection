@@ -9,6 +9,7 @@ LABEL="org.mbox2resurrection.CoreAudioMemoryEntryProbe"
 SERVICE="$TMP/launchagent-memory-entry-service"
 UNTRUSTED_CLIENT="$TMP/launchagent-memory-entry-untrusted-client"
 UNTRUSTED_SOCKET_CLIENT="$TMP/launchagent-memory-entry-untrusted-socket-client"
+UNTRUSTED_SOCKET_CLIENT_SHARED="$(mktemp /tmp/mbox2-hostprobe-untrusted-socket-client.XXXXXX)"
 SERVICE_PLIST="$TMP/$LABEL.plist"
 SERVICE_LOG="$TMP/service.log"
 TRACE_LOG="/tmp/mbox2-hostprobe-xpc-trace.log"
@@ -23,7 +24,7 @@ cleanup() {
     fi
     sudo rm -rf "$INSTALLED" 2>/dev/null || true
     sudo killall coreaudiod 2>/dev/null || true
-    rm -f "$TRACE_LOG" /tmp/mbox2-hostprobe-unix.sock
+    rm -f "$TRACE_LOG" /tmp/mbox2-hostprobe-unix.sock "$UNTRUSTED_SOCKET_CLIENT_SHARED"
     rm -rf "$TMP"
 }
 trap cleanup EXIT
@@ -81,7 +82,12 @@ if ! id _coreaudiod >/dev/null 2>&1; then
     echo "FAIL: expected _coreaudiod account is unavailable for same-UID negative test."
     exit 1
 fi
-sudo -u _coreaudiod "$UNTRUSTED_SOCKET_CLIENT"
+# The negative client must be executable by _coreaudiod. The build TMP
+# directory is intentionally private to the runner user, so stage only this
+# standalone test binary in the traversable /tmp namespace.
+cp "$UNTRUSTED_SOCKET_CLIENT" "$UNTRUSTED_SOCKET_CLIENT_SHARED"
+chmod 0755 "$UNTRUSTED_SOCKET_CLIENT_SHARED"
+sudo -u _coreaudiod "$UNTRUSTED_SOCKET_CLIENT_SHARED"
 
 mkdir -p "$BUNDLE/Contents/MacOS"
 : > "$TRACE_LOG"
