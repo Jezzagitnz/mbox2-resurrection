@@ -1443,3 +1443,12 @@ Therefore M1 must explicitly create the missing non-realtime engine/worker layer
 6. Keep a strict no-hardware synthetic test seam. Do not add automatic device opening, no-match handoff, alternate-setting selection or endpoint transfers as part of this first worker implementation.
 
 This scope correction is important: the current project has protocol/transport/IPC foundations and a companion app, but not yet an instantiated audio engine. The worker is a new implementation milestone, not a small glue patch. The required 4-in/2-out topology and genuine packed-S24 capture remain unchanged.
+### Latest-head CI checkpoint — 27 December 2026
+
+PR #58 head 081b7b983cae03d79f55fa526d6e2df74aea16bb has fresh validation:
+- Protocol core workflow 52045099714, job 160922716248: PASS, 31/31 tests, 0.62 seconds.
+- Companion app workflow 52045099744, job 160922715931: Xcode project listing and read-only CoreAudio host/sandbox inspection passed; full Debug app build was still in progress at last poll, signature/DMG/artifact steps pending.
+- Interface workflow 52045099666: Swift/Objective-C compile job 160922715273 queued; standalone probe build job 160922716002 queued. The standalone probe artifact from the preceding f18cab head remains valid (source unchanged): artifact 17950245905.
+- Mach/IPC workflow 52045099699: ACL negative test 160922712856, same-user memory-entry 160922713040, actual-host FD identity/SCM_RIGHTS test 160922713185 and actual-host POSIX shm attach 160922713221 all queued.
+
+Do not report the app as built until its build, signature verification and artifact upload all complete. Do not report the new Swift timeline API as compiled until interface job 160922715273 passes. Do not report FD handoff as working until the real-host job logs positive AUTH_OK, same-UID AUTH_NO, host-side descriptor map pass and engine-observed generation-matched marker.
