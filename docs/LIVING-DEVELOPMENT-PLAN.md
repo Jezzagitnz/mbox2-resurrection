@@ -793,3 +793,23 @@ The rerun against PR #58 head `b6ca1b2c574796f4fa8d0726dee6e48a3c2bba40` has now
 **Work/Codex handover:** PR #59 remains the only shared work queue. The MacBook session should read this update and avoid duplicating the hosted XPC investigation. Its independent priority remains the prepared physical MacBook cooperative ordinary-open test on interfaces 2, 4 and 5, only if the Mbox is connected and the evidence has not already been captured. Before any such hardware test: **PLUG IN THE MBOX 2 BEFORE CONTINUING**. Do not run interface-6 initialization/bulk transfer, vendor requests, configuration changes, reset, streaming, seizure, SIGTERM or launchctl bootout.
 
 **Hardware disclosure:** no physical Mbox hardware was accessed during this ChatGPT pass. All results above are hosted macOS CI using a synthetic AudioServerPlugIn device.
+
+
+### Durable CoreAudio-host XPC trace added — 27 December 2026
+
+PR #58 implementation commit `79b074e9e9e548a454bc004a25bf61b0594e8094` adds a CI-only durable trace to the synthetic `Mbox2HostProbe.driver` and its LaunchAgent test harness.
+
+- The plug-in writes one append-only record per stage to a harness-precreated `/tmp/mbox2-hostprobe-xpc-trace.log`: AudioServerPlugIn Initialize entry, named-service XPC creation start/null result, connection resumed, XPC event error, dictionary/non-dictionary reply, bounded reply wait outcome, Mach map failure, and successful map.
+- Each record captures PID, effective UID/GID, parent PID, and executable path. The harness creates the trace file mode 0666 only for this disposable CI test, prints it before cleanup, and classifies failures as: Initialize not reached; Initialize reached but XPC creation not reached; connection not resumed; or XPC request reached with event/reply/timeout evidence.
+- This is test instrumentation only. The mode-0666 trace file is not a production IPC or permission design. No production permissions, UID authorization, LaunchAgent privileges, or service namespace have been relaxed.
+- The trace file is pre-created before the CoreAudio bundle is installed/restarted, so the sandboxed host only appends to an existing file. If the host sandbox denies this path, the harness will show an empty trace and unified logs will remain the fallback; this must be evaluated from the run, not assumed.
+
+Fresh PR #58 Actions for this exact head are queued:
+- XPC prototype run 52030462923 (critical LaunchAgent host trace job 160875415095; same-user memory entry 160875415029; ACL 160875415073; actual-host POSIX shm 160875415? inspect the workflow job list before recording its exact ID).
+- Protocol core tests run 52030462917.
+- Interface probe run 52030462932.
+- Companion app build run 52030462928.
+
+**Next:** inspect the critical XPC job log first. If the durable trace shows the host reached named-service XPC but no LaunchAgent peer arrives, then and only then isolate service lookup/bootstrap visibility. If it shows Initialize was never reached, investigate plug-in lifecycle/host load. If it shows an event/reply/timeout, use that exact outcome. Keep the existing `_coreaudiod` UID gate unchanged. Also capture the exact CoreAudio warning text and the property selector/query context before changing the synthetic stream's starting-channel implementation.
+
+**Hardware disclosure:** repository/hosted-CI work only; no physical Mbox hardware accessed.
