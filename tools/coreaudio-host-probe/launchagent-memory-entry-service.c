@@ -19,6 +19,8 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/stat.h>
+#include <sys/mman.h>
+#include <fcntl.h>
 #include <mach/mach.h>
 
 #define SERVICE_NAME "org.mbox2resurrection.CoreAudioMemoryEntryProbe"
@@ -33,6 +35,20 @@ typedef struct {
     uint64_t host_uid;
     uint64_t marker;
 } ProbeRegion;
+
+#define FD_REGION_MAGIC UINT64_C(0x4D424F5832484F53)
+#define FD_REGION_MARKER UINT64_C(0x48414C484F535450)
+typedef struct {
+    uint64_t magic;
+    uint32_t version;
+    uint32_t region_bytes;
+    uint64_t generation;
+    uint64_t plugin_pid;
+    uint64_t plugin_uid;
+    uint64_t plugin_marker;
+} FDProbeRegion;
+static int g_fd_handoff_fd = -1;
+static FDProbeRegion *g_fd_handoff_region = NULL;
 
 static mach_vm_address_t g_region_address = 0;
 static mach_port_t g_memory_entry = MACH_PORT_NULL;
@@ -177,6 +193,63 @@ static OSStatus validate_coreaudio_audit_token(const audit_token_t *token) {
 
 #define UNIX_SOCKET_PATH "/tmp/mbox2-hostprobe-unix.sock"
 
+#if defined(MBOX2_HOST_PROBE_FD_HANDOFF)
+static int create_fd_handoff_region(void) {
+    char name[96];
+    (void)snprintf(name, sizeof(name), "/mbox2_fd_handoff_%ld_%08x",
+                   (long)getpid(), arc4random());
+    const int fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600);
+    if (fd < 0) return -1;
+    (void)shm_unlink(name);
+    if (ftruncate(fd, REGION_BYTES) != 0) { close(fd); return -1; }
+    void *mapping = mmap(NULL, REGION_BYTES, PROT_READ | PROT_WRITE,
+                         MAP_SHARED, fd, 0);
+    if (mapping == MAP_FAILED) { close(fd); return -1; }
+    g_fd_handoff_fd = fd;
+    g_fd_handoff_region = (FDProbeRegion *)mapping;
+    memset(g_fd_handoff_region, 0, REGION_BYTES);
+    g_fd_handoff_region->magic = FD_REGION_MAGIC;
+    g_fd_handoff_region->version = 1;
+    g_fd_handoff_region->region_bytes = (uint32_t)sizeof(FDProbeRegion);
+    g_fd_handoff_region->generation = UINT64_C(0x20261227);
+    (void)fcntl(fd, F_SETFD, FD_CLOEXEC);
+    fprintf(stderr, "ENGINE: fd_handoff_region_ready mode=0600 bytes=%u generation=%llu name_unlinked=yes\n",
+            REGION_BYTES, (unsigned long long)g_fd_handoff_region->generation);
+    fflush(stderr);
+    return 0;
+}
+
+static int send_authenticated_fd(int peer_fd) {
+    if (g_fd_handoff_fd < 0 || g_fd_handoff_region == NULL) return -1;
+    const char response[] = "AUTH_FD";
+    struct iovec iov = { .iov_base = (void *)response,
+                         .iov_len = sizeof(response) - 1 };
+    char control[CMSG_SPACE(sizeof(int))];
+    memset(control, 0, sizeof(control));
+    struct msghdr message;
+    memset(&message, 0, sizeof(message));
+    message.msg_iov = &iov;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    message.msg_controllen = sizeof(control);
+    struct cmsghdr *header = CMSG_FIRSTHDR(&message);
+    header->cmsg_level = SOL_SOCKET;
+    header->cmsg_type = SCM_RIGHTS;
+    header->cmsg_len = CMSG_LEN(sizeof(int));
+    memcpy(CMSG_DATA(header), &g_fd_handoff_fd, sizeof(int));
+    const ssize_t sent = sendmsg(peer_fd, &message, 0);
+    if (sent <= 0) return -1;
+    size_t offset = (size_t)sent;
+    while (offset < sizeof(response) - 1) {
+        const ssize_t count = send(peer_fd, response + offset,
+                                   sizeof(response) - 1 - offset, 0);
+        if (count <= 0) return -1;
+        offset += (size_t)count;
+    }
+    return 0;
+}
+#endif
+
 static void *unix_socket_server(void *unused) {
     (void)unused;
     const int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -244,11 +317,26 @@ static void *unix_socket_server(void *unused) {
             code_status = validate_coreaudio_audit_token(&peer_token);
         }
         const char *reply = (code_status == errSecSuccess) ? "AUTH_OK" : "AUTH_NO";
+#if defined(MBOX2_HOST_PROBE_FD_HANDOFF)
+        int fd_send_result = 0;
+        if (code_status == errSecSuccess) {
+            fd_send_result = send_authenticated_fd(peer_fd);
+            reply = fd_send_result == 0 ? "AUTH_FD" : "AUTH_FD_SEND_FAILED";
+        } else {
+            (void)send(peer_fd, "AUTH_NO", 7, 0);
+        }
+        fprintf(stderr,
+                "ENGINE: unix_peer_token_crosscheck=%s token_uid=%u token_pid=%d code_identity_status=%d identifier=%s auth_result=%s fd_send_result=%d\n",
+                token_identity_matches ? "PASS" : "FAIL", (unsigned)token_euid,
+                (int)token_pid, (int)code_status, EXPECTED_COREAUDIO_IDENTIFIER,
+                reply, fd_send_result);
+#else
         (void)send(peer_fd, reply, strlen(reply), 0);
         fprintf(stderr,
                 "ENGINE: unix_peer_token_crosscheck=%s token_uid=%u token_pid=%d code_identity_status=%d identifier=%s auth_result=%s\n",
                 token_identity_matches ? "PASS" : "FAIL", (unsigned)token_euid,
                 (int)token_pid, (int)code_status, EXPECTED_COREAUDIO_IDENTIFIER, reply);
+#endif
         fflush(stderr);
         close(peer_fd);
     }
@@ -272,6 +360,13 @@ int main(void) {
     log_process_identity();
     fprintf(stderr, "ENGINE: LaunchAgent listener ready (%s)\n", SERVICE_NAME);
     fflush(stderr);
+#if defined(MBOX2_HOST_PROBE_FD_HANDOFF)
+    if (create_fd_handoff_region() != 0) {
+        fprintf(stderr, "ENGINE: fd_handoff_region_create_failed errno=%d\n", errno);
+        fflush(stderr);
+        return 1;
+    }
+#endif
 
     pthread_t unix_thread;
     if (pthread_create(&unix_thread, NULL, unix_socket_server, NULL) == 0) {
@@ -286,6 +381,21 @@ int main(void) {
     dispatch_source_set_timer(g_watchdog, dispatch_time(DISPATCH_TIME_NOW, 0),
                               100 * NSEC_PER_MSEC, 10 * NSEC_PER_MSEC);
     dispatch_source_set_event_handler(g_watchdog, ^{
+#if defined(MBOX2_HOST_PROBE_FD_HANDOFF)
+        if (g_fd_handoff_region != NULL &&
+            __atomic_load_n(&g_fd_handoff_region->plugin_marker, __ATOMIC_ACQUIRE) ==
+                (FD_REGION_MARKER ^ g_fd_handoff_region->generation)) {
+            fprintf(stderr,
+                    "ENGINE: fd_handoff_host_pid=%llu host_uid=%llu generation=%llu result=PASS\n",
+                    (unsigned long long)g_fd_handoff_region->plugin_pid,
+                    (unsigned long long)g_fd_handoff_region->plugin_uid,
+                    (unsigned long long)g_fd_handoff_region->generation);
+            fflush(stderr);
+            dispatch_source_cancel(g_watchdog);
+            g_watchdog = NULL;
+            return;
+        }
+#endif
         if (g_region_address == 0) return;
         ProbeRegion *region = (ProbeRegion *)(uintptr_t)g_region_address;
         if (__atomic_load_n(&region->marker, __ATOMIC_ACQUIRE) == HOST_MARKER) {
