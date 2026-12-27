@@ -26,6 +26,7 @@ A minimal user-space driver.
 #include <unistd.h>
 #include <errno.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <libproc.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
@@ -57,6 +58,35 @@ typedef struct
 #define MBOX2_HOST_PROBE_MEMORY_MAGIC UINT64_C(0x4D424F584D454D45)
 #define MBOX2_HOST_PROBE_MEMORY_MARKER UINT64_C(0x484F53544D415050)
 #define MBOX2_HOST_PROBE_MEMORY_BYTES 4096u
+
+#ifndef MBOX2_HOST_PROBE_TRACE_PATH
+#define MBOX2_HOST_PROBE_TRACE_PATH "/tmp/mbox2-hostprobe-xpc-trace.log"
+#endif
+
+// CI-only durable trace. The harness pre-creates this file writable by the
+// _coreaudiod test host and collects it before cleanup.
+static void Mbox2HostProbeTrace(const char* phase, const char* detail, long result)
+{
+    const int fd = open(MBOX2_HOST_PROBE_TRACE_PATH, O_WRONLY | O_CREAT | O_APPEND, 0666);
+    if(fd < 0)
+    {
+        syslog(LOG_NOTICE, "Mbox2HostProbe: trace open failed phase=%s errno=%d",
+               phase ? phase : "<null>", errno);
+        return;
+    }
+    char executable[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    const pid_t pid = getpid();
+    const int pathResult = proc_pidpath(pid, executable, sizeof(executable));
+    (void)dprintf(fd,
+                  "phase=%s pid=%d euid=%u egid=%u ppid=%d path_result=%d path=%s result=%ld detail=%s\n",
+                  phase ? phase : "<null>", pid, (unsigned)geteuid(),
+                  (unsigned)getegid(), getppid(), pathResult,
+                  pathResult > 0 ? executable : "<unavailable>", result,
+                  detail ? detail : "<none>");
+    (void)fsync(fd);
+    (void)close(fd);
+}
+
 
 typedef struct
 {
@@ -91,11 +121,13 @@ static void Mbox2HostProbeLogProcessIdentity(const char* phase)
 static void Mbox2HostProbeAttachMemoryEntry(void)
 {
     Mbox2HostProbeLogProcessIdentity("before-xpc-create");
+    Mbox2HostProbeTrace("xpc-create-begin", MBOX2_HOST_PROBE_XPC_SERVICE, 0);
     xpc_connection_t connection = xpc_connection_create_mach_service(
         MBOX2_HOST_PROBE_XPC_SERVICE, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), 0);
     if(connection == NULL)
     {
         syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection creation returned NULL");
+        Mbox2HostProbeTrace("xpc-create-null", MBOX2_HOST_PROBE_XPC_SERVICE, -1);
         return;
     }
 
@@ -106,12 +138,14 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
             char* description = xpc_copy_description(event);
             syslog(LOG_NOTICE, "Mbox2HostProbe: XPC event error=%s",
                    description ? description : "<no-description>");
+            Mbox2HostProbeTrace("xpc-event-error", description ? description : "<no-description>", -1);
             free(description);
         }
     });
     xpc_connection_resume(connection);
     syslog(LOG_NOTICE, "Mbox2HostProbe: XPC connection resumed service=%s",
            MBOX2_HOST_PROBE_XPC_SERVICE);
+    Mbox2HostProbeTrace("xpc-connection-resumed", MBOX2_HOST_PROBE_XPC_SERVICE, 0);
 
     xpc_object_t request = xpc_dictionary_create(NULL, NULL, 0);
     xpc_dictionary_set_string(request, "operation", "map-region");
@@ -129,12 +163,16 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
                        (long long)gMbox2HostProbeReplyStatus,
                        (unsigned long long)gMbox2HostProbeReplyBytes,
                        MACH_PORT_VALID(gMbox2HostProbeMemoryEntry));
+                Mbox2HostProbeTrace("xpc-dictionary-reply",
+                                    MACH_PORT_VALID(gMbox2HostProbeMemoryEntry) ? "memory-entry-valid" : "memory-entry-invalid",
+                                    (long)gMbox2HostProbeReplyStatus);
             }
             else
             {
                 char* description = xpc_copy_description(reply);
                 syslog(LOG_NOTICE, "Mbox2HostProbe: XPC reply was not a dictionary: %s",
                        description ? description : "<no-description>");
+                Mbox2HostProbeTrace("xpc-nondictionary-reply", description ? description : "<no-description>", -1);
                 free(description);
             }
             dispatch_semaphore_signal(gMbox2HostProbeReplySemaphore);
@@ -145,6 +183,7 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
         gMbox2HostProbeReplySemaphore,
         dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
     syslog(LOG_NOTICE, "Mbox2HostProbe: XPC reply wait completed wait_result=%ld", waitResult);
+    Mbox2HostProbeTrace("xpc-reply-wait-complete", "zero=reply nonzero=timeout", waitResult);
     xpc_connection_cancel(connection);
     xpc_release(connection);
 
@@ -156,6 +195,7 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
                waitResult, (long long)gMbox2HostProbeReplyStatus,
                (unsigned long long)gMbox2HostProbeReplyBytes,
                MACH_PORT_VALID(gMbox2HostProbeMemoryEntry));
+        Mbox2HostProbeTrace("xpc-request-failed", "reply validation did not pass", waitResult != 0 ? waitResult : (long)gMbox2HostProbeReplyStatus);
         return;
     }
 
@@ -169,6 +209,7 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
     if(mapResult != KERN_SUCCESS)
     {
         syslog(LOG_NOTICE, "Mbox2HostProbe: mach_vm_map failed kr=%d", mapResult);
+        Mbox2HostProbeTrace("mach-vm-map-failed", "memory entry received but map failed", mapResult);
         return;
     }
 
@@ -184,6 +225,7 @@ static void Mbox2HostProbeAttachMemoryEntry(void)
     __atomic_store_n(&region->marker, MBOX2_HOST_PROBE_MEMORY_MARKER, __ATOMIC_RELEASE);
     syslog(LOG_NOTICE, "Mbox2HostProbe: LaunchAgent memory-entry attach PASS pid=%d uid=%u",
            getpid(), (unsigned)geteuid());
+    Mbox2HostProbeTrace("memory-entry-map-pass", "host marker published", KERN_SUCCESS);
 }
 
 static void Mbox2HostProbeDetachMemoryEntry(void)
@@ -638,6 +680,7 @@ static OSStatus	NullAudio_Initialize(AudioServerPlugInDriverRef inDriver, AudioS
 	gPlugIn_Host = inHost;
 
 	// Test-only host attachment probes: POSIX shm and per-user LaunchAgent memory-entry.
+	Mbox2HostProbeTrace("initialize-entered", "AudioServerPlugIn Initialize callback reached", 0);
 	Mbox2HostProbeAttach();
 	Mbox2HostProbeAttachMemoryEntry();
 	

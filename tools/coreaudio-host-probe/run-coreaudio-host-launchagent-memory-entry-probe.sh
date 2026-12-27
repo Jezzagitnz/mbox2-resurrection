@@ -10,6 +10,7 @@ SERVICE="$TMP/launchagent-memory-entry-service"
 UNTRUSTED_CLIENT="$TMP/launchagent-memory-entry-untrusted-client"
 SERVICE_PLIST="$TMP/$LABEL.plist"
 SERVICE_LOG="$TMP/service.log"
+TRACE_LOG="/tmp/mbox2-hostprobe-xpc-trace.log"
 BUNDLE="$TMP/Mbox2HostProbe.driver"
 INSTALL_DIR="/Library/Audio/Plug-Ins/HAL"
 INSTALLED="$INSTALL_DIR/Mbox2HostProbe.driver"
@@ -21,6 +22,7 @@ cleanup() {
     fi
     sudo rm -rf "$INSTALLED" 2>/dev/null || true
     sudo killall coreaudiod 2>/dev/null || true
+    rm -f "$TRACE_LOG"
     rm -rf "$TMP"
 }
 trap cleanup EXIT
@@ -58,6 +60,8 @@ launchctl print system/com.apple.audio.coreaudiod 2>&1 | head -n 100 || true
 "$UNTRUSTED_CLIENT"
 
 mkdir -p "$BUNDLE/Contents/MacOS"
+: > "$TRACE_LOG"
+chmod 0666 "$TRACE_LOG"
 cp "$ROOT/tools/coreaudio-host-probe/Info.plist" "$BUNDLE/Contents/Info.plist"
 clang -std=c11 -O1 -fPIC -fblocks -bundle -Wl,-undefined,dynamic_lookup \
   "$ROOT/tools/coreaudio-host-probe/NullAudio.c" \
@@ -82,11 +86,23 @@ done
 
 echo "----- Audio inventory -----"
 cat "$TMP/audio-inventory.txt"
+echo "----- Plug-in durable host-side trace -----"
+if [[ -f "$TRACE_LOG" ]]; then cat "$TRACE_LOG"; else echo "plug-in trace file missing"; fi
 echo "----- LaunchAgent / host log -----"
 if [[ -f "$SERVICE_LOG" ]]; then cat "$SERVICE_LOG"; else echo "service log missing"; fi
 
 if [[ ! -f "$SERVICE_LOG" ]] || ! grep -q "result=PASS" "$SERVICE_LOG"; then
-    echo "FAIL: CoreAudio host did not connect to the per-user LaunchAgent and map its memory entry."
+    if [[ ! -s "$TRACE_LOG" ]]; then
+        echo "FAIL: no durable plug-in trace; initialization and XPC lookup remain unobserved."
+    elif ! grep -q "phase=initialize-entered" "$TRACE_LOG"; then
+        echo "FAIL: trace exists but AudioServerPlugIn Initialize was not reached."
+    elif ! grep -q "phase=xpc-create-begin" "$TRACE_LOG"; then
+        echo "FAIL: plug-in initialized but named-service XPC creation was not reached."
+    elif ! grep -q "phase=xpc-connection-resumed" "$TRACE_LOG"; then
+        echo "FAIL: plug-in reached XPC creation but did not resume the named-service connection."
+    else
+        echo "FAIL: plug-in reached XPC; inspect durable trace for event, reply, or timeout details."
+    fi
     echo "----- Broad CoreAudio/XPC unified log -----"
     log show --last 5m --style compact --predicate '(process == "coreaudiod") OR (process CONTAINS[c] "Core-Audio") OR (eventMessage CONTAINS[c] "Mbox2HostProbe") OR (eventMessage CONTAINS[c] "CoreAudioMemoryEntryProbe")' 2>/dev/null | tail -n 240 || true
     echo "----- Driver service processes -----"
