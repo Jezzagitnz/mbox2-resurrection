@@ -1358,3 +1358,24 @@ Acceptance: no use-after-free path, no leaked pending request on known terminal 
 - Continue static review of the engine/request-pool and ring-adapter contracts, and only implement pieces with fully specified sample-time/generation semantics.
 - Keep PR #59 current as the only shared handover. Do not merge PRs or change hardware constraints.
 - Before departure, ensure this queue and the latest commit/run IDs remain in PR #59 so the MacBook session can start with M0–M4 immediately after reconnect.
+
+### Pre-departure pass follow-up — 27 December 2026
+
+A further API refinement was added after the initial timeline commits:
+
+- b38db4e348dbf97e7538dbaa47c274fa9b67b51d adds enqueueAudio(timeline:outboundPayload:completion:) to the IOUSBHost transport. This is the preferred production audio entry point: the immutable timeline is mandatory, and the method derives the scheduled first USB frame and packed-S24 transaction geometry directly from it. The lower-level generic enqueue remains available for legacy/diagnostic callers, but engine audio code should use enqueueAudio.
+
+The protocol suite was rerun after the timeline and enqueue API changes and passed again: workflow 52044603314, job 160921134004, 31/31 tests passed. This protocol suite does not compile the Swift transport; the latest-head Swift validation remains pending.
+
+Latest PR #58 head: b38db4e348dbf97e7538dbaa47c274fa9b67b51d.
+
+Latest-head CI:
+- Interface probe workflow 52044603329: compile job 160921137725 and standalone host-access job 160921138044 queued.
+- Companion app workflow 52044603335: app build job 160921137982 queued.
+- Mach/IPC workflow 52044603300: actual-host POSIX shm 160921134071, ACL negative test 160921134243, same-user memory-entry 160921134341, and real-host authenticated FD handoff 160921134404 all queued.
+- Earlier runs on the prior head were cancelled by concurrency after newer commits; they are not failures or passes.
+- Latest protocol run is green; the Swift interface compile, app build and IPC runtime tests remain pending.
+
+Static review of the FD service confirms the intended gate order: it cross-checks peer UID/PID against the kernel audit token, validates the exact Apple CoreAudio helper code requirement, and sends the unlinked mode-0600 descriptor only after positive identity validation. The same-UID negative client is separately required to receive AUTH_NO. The /tmp listener and test LaunchAgent are intentionally CI-only and remain unsuitable for production; do not promote them. The critical next evidence is the new head's real-host FD mapping trace plus the engine-observed generation-matched marker.
+
+The MacBook M0–M4 queue above remains the offline handover. No hardware accessed; no PR merged.
