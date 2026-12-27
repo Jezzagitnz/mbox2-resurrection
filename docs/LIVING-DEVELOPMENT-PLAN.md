@@ -1100,3 +1100,18 @@ On PR #58 branch `integration/pcm24-reconciled-2026-12-26`, commit `2142ea71a92e
 4. Continue the MacBook Work tasks already listed above, especially physical cooperative interface 2/4/5 evidence if the Mbox is connected and the non-realtime transport-to-ring adapter review. Do not duplicate the CI identity fix.
 
 No PR was merged. No physical Mbox hardware was accessed. The real 4-in/2-out 24-bit audio gate remains RED / NOT DEMONSTRATED.
+
+
+### Corrected-head CI started — 27 December 2026
+
+After PR #58 commit `2142ea71a92ecdb34f7ecab0e438daf36ab3a04a` (BSM link correction), fresh PR workflows were observed:
+
+- Protocol core tests `52042392231`, job `160913930275`: **PASS**.
+- Actual CoreAudio-host POSIX shm attach `52042392223`, job `160913930387`: **PASS** (still the isolated mode-0666 test-only attach, not a production permissions solution).
+- Critical CoreAudio-host audit-token identity job `160913930638`: **QUEUED** at last check; no identity pass/fail claim yet.
+- Mode-0600 ACL rerun `160913930650`: **QUEUED**; prior errno 22 result remains the established reason not to pursue this route.
+- Same-user memory-entry job `160913930714`: **QUEUED**.
+- Companion app build `52042392255`, job `160913930391`: **QUEUED**; previous app build on the prior head already passed and produced artifact `17946783761`.
+- Interface probe compile `160913930607` and standalone host-access job `160913930906`, workflow `52042392257`: **QUEUED**.
+
+Do not call queued jobs passes. The next highest-value result remains the corrected audit-token host job; descriptor passing remains gated on positive real-host code identity and same-UID negative rejection.
