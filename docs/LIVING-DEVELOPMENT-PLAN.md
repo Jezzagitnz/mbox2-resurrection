@@ -1520,3 +1520,20 @@ The document deliberately leaves exact C adapter signatures, CoreAudio sample-ti
 **Next complementary implementation task:** inspect the exact current C request-pool, capture-ring and playback adapter headers/implementations, then build the fake-transport worker and race tests. Do not duplicate the MacBook's pending physical preflight or cooperative ordinary-open tests.
 
 No Mbox hardware was accessed. No USB interface was opened. No PR was merged.
+
+
+### C request-pool and ring adapter audit — 30 December 2026 UTC
+
+The worker contract was tightened after reading the actual C headers on PR #58. Updated worker research is now at PR #58 commit `4e3b6efa25692610bb4ff84a87a7fa481b94264f` (document `research/usb-audio-worker-contract-2026-12-30.md`).
+
+This resolved several previously open implementation details:
+
+- Capture pool API is confirmed: Acquire → Publish → MarkSubmitted → Complete → Release. It uses 64-bit generation and request ID. There is no capture-pool generation-advance API; safe restart therefore requires draining submitted requests before reinitialisation, unless a separately tested retirement API is added.
+- Capture adapter API is confirmed: `Mbox2AdaptiveReadCompletionPushCaptureRing`. The paired rings share one consumer cursor; `Mbox2PackedCapturePairReadyFrames` reports the common contiguous range and `Mbox2PackedCapturePairRead` consumes it into four-channel frames.
+- Playback API is confirmed: `Mbox2AsyncWriteComposeBatch` composes four time-addressed packets from the packed playback ring; the async-write pool has Acquire → Publish → MarkSubmitted → Complete → Release plus `Mbox2AsyncWriteRequestPoolAdvanceGeneration`.
+- **New generation-width constraint:** playback pool generation is 32-bit, whereas Swift timelines and playback ring generations are 64-bit. Worker must reject values above UINT32_MAX rather than truncate. Capture pool generation is 64-bit.
+- Swift worker should not reimplement C packet pacing or ring policies. It should translate the C-composed four packet buffers into the transport payload and create the immutable timeline from the same sample plan; capture completions should be built from the retained timeline and actual transaction results.
+
+The remaining bridge work is now much more concrete: stable Swift/Objective-C ownership of the C pool structs and slot arrays, capture drain-before-reinitialise semantics, playback generation-width enforcement, clock anchoring, and teardown guarantees.
+
+No hardware was accessed. No interface was opened. No PR was merged.
