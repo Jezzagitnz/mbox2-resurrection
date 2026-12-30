@@ -1471,3 +1471,6 @@ PR #58 head 081b7b983cae03d79f55fa526d6e2df74aea16bb now has these verified resu
 - Mach/IPC workflow 52045099699 remains queued: jobs 160922712856, 160922713040, 160922713185 and 160922713221. The real-host authenticated FD handoff is still unproven until its actual-host job completes and logs the expected positive/negative identity and shared marker results.
 
 This is the strongest software-side checkpoint so far: the new request timeline and direction checks compile and their scheduler tests pass; the companion app and its development DMG build and verify; the parent probe builds. The missing production USB worker remains a distinct, not-yet-implemented milestone. No physical Mbox hardware accessed; no PR merged.
+### MacBook read-only Core Audio recheck — 30 December 2026 UTC
+
+With the Mbox connected, a read-only Core Audio query reported Mbox 2 at 48 kHz, with 0 input channels and 0 output channels. Three total Core Audio devices were listed. No audio stream was started and no device settings were changed. This confirms the zero-channel symptom on the current Mac session.
