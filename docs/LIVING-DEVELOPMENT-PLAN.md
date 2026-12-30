@@ -1580,3 +1580,55 @@ Important pool-order correction: acquire/publish and mark the C slot submitted b
 The exact serial-queue protocol and its synthetic acceptance case are now recorded in PR #58 worker contract, commit `12a3b4770ef7439e1752fa18b8ca49b4626387f4`. This is still a design refinement, not a worker implementation or compile result. The next implementation should make the queue identity injectable and test immediate completion, enqueue throw, duplicate completion and out-of-order completion.
 
 No Mbox hardware accessed; no USB interface opened; no PR merged.
+
+
+## MacBook Work/Codex next execution batch — 30 December 2026, 19:35 NZ
+
+This is the next actionable handover. Please execute these jobs and publish evidence/commits back to this same plan; do not wait for further instructions. First re-read this file and check the latest PR #58 head because this branch may move while work is in progress.
+
+### Job MB-1 — finish current-head CI observation (no code changes)
+
+PR #58 head at this handover is `12a3b4770ef7439e1752fa18b8ca49b4626387f4`. Its current Actions association is:
+
+- Protocol run `52692308064`: completed successfully (job-level 31-test result still to be checked).
+- App build run `52692308090`: queued.
+- Interface probe/Swift compile run `52692308089`: queued.
+- Mach/IPC run `52692308145`: queued.
+
+Wait for these exact-head jobs to finish; record job IDs, conclusions and relevant log excerpts. Do not push a cosmetic commit to refresh/cancel the runners. If a workflow reports failure, distinguish an actual failed step from cancellation or runner setup failure. Check that the Swift/interface compile includes `Mbox2USBFrameSchedulerTests`; check the app bundle signature/DMG artifact; and check each Mach/IPC job separately. This is a CI observation task, not permission to install or run the DMG on the MacBook.
+
+### Job MB-2 — physical cooperative ownership evidence (only if Mbox is already connected)
+
+Perform M0 from the existing queue exactly as written: prominent **PLUG IN THE MBOX 2 BEFORE CONTINUING**, read-only identity and CoreAudio/IORegistry baseline first, then independent ordinary options=0 open attempts for interfaces 2, 4 and 5. Capture full raw logs and exact IOReturn/observer/before-after state. Do not run the separate no-match SET_CONFIGURATION experiment. No seize, daemon manipulation, reset, configuration/alternate-setting change, vendor request or firmware operation. If the Mbox is not connected, skip M0 immediately and report skipped; do not ask the user to reconnect or wait.
+
+### Job MB-3 — implement the synthetic worker skeleton (highest-value coding task; no hardware)
+
+Implement M1 as a new, isolated non-realtime engine/worker layer, separate from `Mbox2USBService`. Use the existing immutable `Mbox2USBRequestTimeline`, `Mbox2IOUSBHostIsochronousTransport`, actual C request-pool/ring APIs and the source-reviewed serial-queue correlation rule. Do not duplicate or rewrite those existing foundations.
+
+Scope the first deliverable so it can compile and run without any Mbox:
+- Add an injectable transport protocol/fake transport and a worker-owned serial event queue.
+- Model distinct transport request ID, C slot index/C request ID and timeline identity.
+- Implement capture request lifecycle and completion validation for interfaces 4/5, including short-packet zero-fill using expected sample-frame counts from the retained timeline, stale generation rejection, out-of-order and unequal completion handling, and common-pair-only drain semantics.
+- Implement playback request planning only where the C composer and engine sample-time/USB-frame anchor are fully available. If the engine clock/anchor is not yet established, expose a typed blocked state and stop; do not invent sample time, cadence or first USB frame.
+- Enforce the playback C pool's 32-bit generation bound before conversion; never truncate a 64-bit generation.
+- Mark C slots submitted before enqueue. If enqueue throws, terminalize using the pool's failed-transfer completion path. Completion closures capture a worker-local token and are dispatched on the same injected serial queue, so the returned transport ID is bound before queued completion processing.
+- Add deterministic tests for immediate completion, enqueue throw, duplicate completion, out-of-order completion, stale generation, short capture packet, capture interface pair waiting, and stop with outstanding requests.
+- No USB session creation, interface open, pipe copy, endpoint submission or automatic start in this first milestone.
+
+Do not force the worker into the app target if the current project/bridging setup cannot support it safely. First determine the existing C-header import/bridging mechanism and the Xcode target's source inclusion pattern. If a separate package or command-line harness is the cleanest first test seam, use that and document the integration step. Avoid hand-editing a large Xcode project file without verifying its format and build implications.
+
+**Acceptance:** a dedicated synthetic worker test executable passes; source and test logs are committed; the app/interface CI builds compile any files added to the app target; no hardware operation is performed. If a required C bridge or clock contract is missing, report the exact blocker rather than fabricate a partial production path.
+
+### Job MB-4 — teardown/lifetime evidence (source review only)
+
+Review Apple's current IOUSBHost documentation and the existing transport's pending-request retention/removal paths. Produce a concise matrix for normal completion, enqueue throw, stop admission, cancellation/abort, device removal and deinit: who owns transaction storage, what callback is guaranteed (if any), and the exact condition that permits freeing the pipe/session. Do not add abort or destroy calls unless Apple's documented contract proves them safe. Keep unresolved paths retained/conservative and add synthetic state-machine tests where they can be proven without hardware.
+
+### Coordination rules
+
+- MB-1 and MB-4 can proceed independently of MB-3. MB-2 is conditional and must not block software tasks.
+- Keep changes in the existing PR #58 implementation branch unless it has moved; if the head changed, inspect the delta first and coordinate by adding separate files/commits, not overwriting another session's work.
+- Do not edit the canonical plan from stale content. Fetch the latest version immediately before updating and preserve any newer MacBook evidence.
+- Post a concise PR #58 comment with each implementation commit and its test evidence; update this PR #59 plan with exact links/SHAs.
+- No PR merges. No relaxed hardware/security constraints.
+
+At this handover, no new MacBook ownership result is visible after the 30 December read-only CoreAudio report (48 kHz, zero input/output channels). Do not interpret that report as an ownership test. No hardware accessed by this ChatGPT pass.
