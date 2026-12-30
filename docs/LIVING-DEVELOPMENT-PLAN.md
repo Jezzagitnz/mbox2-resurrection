@@ -1497,3 +1497,26 @@ No Mbox USB hardware operation was performed by this CI run; no PR merged.
 - Compiled and ran 24 standalone audio tests from that source head on Apple Silicon. All passed: Swift buffer pool, stream lifecycle, topology and frame scheduler; PCM conversion, fidelity, level meter, cadence and buffering; capture/playback ring and stress tests; packed S24, feedback, request-pool and packet-adapter tests; and the HAL audio bridge. Synthetic SNR was 142.07 dB.
 - Read-only Core Audio inventory with the connected Mbox 2 reported 48 kHz, **0 input channels and 0 output channels**. No audio stream was started and no device settings were changed.
 - USB ownership, system-access and security probes were not run. The app is a companion application; live driver installation and audio I/O remain unverified.
+
+
+### Non-realtime USB worker contract — 30 December 2026 UTC
+
+A source-grounded worker contract has been added to PR #58 as `research/usb-audio-worker-contract-2026-12-30.md` (commit `4df766e81f9d8291938020ee43dc02a76093e7ef`).
+
+This is complementary static engineering work while the MacBook session performs the target-machine checks. It records the actual current transport API and defines the missing worker boundary without pretending that the worker already exists.
+
+Key implementation constraints now written down:
+- Keep the engine worker separate from the companion app's diagnostic `Mbox2USBService`; no automatic USB opening.
+- Correlate three distinct identities: IOUSBHost transport request ID, C request-pool slot/request ID, and immutable timeline.
+- Handle the fast-completion race where a completion could be dispatched before the submitter has stored the returned transport ID.
+- Preserve separate interface-4/interface-5 capture rings and drain only their common contiguous sample range into the four-channel FIFO.
+- Keep playback time-addressed and use interface 2's four-transaction OUT geometry.
+- Make generation fencing and exactly-once C-slot terminalisation explicit.
+- Treat `stopAcceptingRequests()` as admission control only; no pipe/session destruction until outstanding request lifetime is proven drained.
+- Build and test the worker against an injectable synthetic transport before connecting real IOUSBHost pipes.
+
+The document deliberately leaves exact C adapter signatures, CoreAudio sample-time to USB-frame anchoring, and Apple abort/removal callback guarantees as open gates pending source review. No guessed APIs or unsafe teardown assumptions were added.
+
+**Next complementary implementation task:** inspect the exact current C request-pool, capture-ring and playback adapter headers/implementations, then build the fake-transport worker and race tests. Do not duplicate the MacBook's pending physical preflight or cooperative ordinary-open tests.
+
+No Mbox hardware was accessed. No USB interface was opened. No PR was merged.
