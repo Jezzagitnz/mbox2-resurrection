@@ -1537,3 +1537,17 @@ This resolved several previously open implementation details:
 The remaining bridge work is now much more concrete: stable Swift/Objective-C ownership of the C pool structs and slot arrays, capture drain-before-reinitialise semantics, playback generation-width enforcement, clock anchoring, and teardown guarantees.
 
 No hardware was accessed. No interface was opened. No PR was merged.
+
+
+### Latest worker-contract commit CI checkpoint — 30 December 2026 UTC
+
+PR #58 latest head is `4e3b6efa25692610bb4ff84a87a7fa481b94264f`. Its protocol core workflow `52673215599`, job `163009243170`, completed successfully: **31/31 tests passed** (0.63 seconds total). This confirms the existing C protocol/ring/request-pool suite remains green after the documentation-only worker contract and adapter audit.
+
+Latest-head app build, Swift/interface compile and Mach/IPC jobs are still queued at this poll:
+- App workflow `52673215501`, job `163009245331`.
+- Interface workflow `52673215484`, jobs `163009244248` and `163009244882`.
+- Mach/IPC workflow `52673215526`, jobs `163009240436`, `163009240800`, `163009240898`, `163009240910`.
+
+An earlier superseded run on the preceding documentation commit was cancelled by concurrency; it is not a failure. No new Swift source was changed in this pass. Await the latest-head jobs rather than repeatedly pushing to refresh CI.
+
+No Mbox hardware accessed; no PR merged.
