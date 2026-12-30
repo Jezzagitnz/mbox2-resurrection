@@ -1706,3 +1706,38 @@ Reviewed exact head `ced67cf43bcf9b429dbcdc640870815f33c521f0`. The cadence accu
 - The local `mbox2-userspace` checkout was clean at `57cff77` on `mbox2-bounded-usbaudiod-handover`, reported eight commits behind its local upstream tracking ref. The handover's uncommitted edits were not present in this checkout. No source files were changed. A fresh unsigned macOS Debug build of this checkout completed with **BUILD SUCCEEDED**. Full log remains locally in `work/mb5-debug-build.log`. The initial restricted build failed starting a Swift macro process; the subsequent build succeeded with the required compiler permissions. This does not establish that the handover's intended changes are included.
 - PR #58 app run 52692308090 lists job 163071734683 as cancelled with no steps, so it provides no successful app build evidence. The local build above is separate from that run.
 - USB ownership and vendor handshake tests were not run. No claim of streaming readiness or firmware readiness is made. Next audio milestone is exposing an actual Mbox output/input stream before end-to-end audio testing.
+
+
+
+## Coordination refresh — 30 December 2026, 20:xx NZ
+
+### Open-PR sweep
+
+Checked the repository's complete open-PR listing. The current open PRs are #59, #61, #58, #60, #56, #57, and historical exploratory PRs #42, #41, #40, #39, #37, #36, #35 and #34. **No new MacBook-generated PR appeared in this sweep.** PR #61 remains the only new implementation/test PR since the previous handover; it has been reviewed and its exact-head protocol CI passed. Continue checking the open-PR list on each coordination pass; do not assume a new PR exists from a local MacBook report alone.
+
+### PR #58 current CI recheck
+
+At head `12a3b4770ef7439e1752fa18b8ca49b4626387f4`:
+- Protocol core run `52692308064`: success.
+- Companion app run `52692308090`: the sole `build-macos-app` job was cancelled; this is not a successful app build.
+- Mach/XPC + POSIX SHM run `52692308145`: same-user memory-entry handoff, POSIX SHM ABI-v2 exchange, cross-UID ACL probe, and LaunchAgent memory-entry job passed; CoreAudio-host POSIX-SHM attach job was cancelled.
+- Standalone host-access probe run `52692308089`: non-root Apple Silicon IOUSBHost probe build/upload passed; the separate compile job was cancelled.
+- The MacBook's fresh local Debug build of its clean but eight-commits-behind checkout remains separate evidence and does not validate the handover edits or PR #58 head.
+
+### MB-7 — implement the first synthetic USB audio worker milestone (MacBook; no hardware)
+
+This follows the existing worker contract in `research/usb-audio-worker-contract-2026-12-30.md`. MB-3 asked for a worker skeleton and deterministic fake-transport tests; this task makes that the next concrete implementation milestone after the contract and adapter audit.
+
+1. Start from the latest PR #58 integration head and verify the current branch/working tree before editing. Do not base work on the stale local app checkout without first reconciling its ancestry and preserving any user edits.
+2. Implement a pure Swift worker state machine and injectable fake transport only. Do not create IOUSBHost objects, open interfaces, select alternate settings, copy pipes, submit transfers, or add hardware-start UI.
+3. Implement request reservation and correlation so an immediate completion cannot race ahead of transport-ID publication. Keep transport IDs distinct from C request IDs/slot indices; retain the exact immutable timeline.
+4. Implement exactly-once terminalisation and deterministic tests for immediate completion, enqueue throw, out-of-order completion, duplicate/unknown completion, stale generation and stop racing with completion. Keep all tests synthetic.
+5. Keep lifecycle conservative: stopping rejects new requests but does not release sessions/request storage until every accepted request reaches a documented terminal state. Do not add abort, cancellation, device-removal cleanup or teardown assumptions until Apple's guarantees are documented.
+6. Compile/run the relevant Swift tests and report exact commit, commands, logs and CI. If implementation is too large for one PR, make a small reviewable PR with only the synthetic worker and tests; link it here and do not merge it.
+7. Do not change the interface 2/4/5 geometry or claim it is hardware-confirmed. Preserve the existing open-interface ownership blocker and the no-hardware boundary.
+
+Acceptance: the synthetic worker tests prove the request-correlation and exactly-once invariants without IOUSBHost construction or Mbox access. No hardware access, USB requests, vendor requests, reset, interface selection or ownership experiment is permitted in MB-7.
+
+### ChatGPT source review note
+
+Reviewed the PR #58 worker contract and its current Swift transport/timeline source. The code provides a useful enqueue API and immutable timeline checks, but there is still no production worker coordinating the C request pools, capture pair, playback ring, or engine lifecycle. The next productive software step is therefore the fake-transport worker described above, not another enumeration or transport-wrapper rewrite. The current transport's stop method is admission control only; it is not a drain or safe teardown guarantee. No hardware was accessed by this review.
