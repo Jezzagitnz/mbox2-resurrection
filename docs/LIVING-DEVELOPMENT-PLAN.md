@@ -1650,3 +1650,7 @@ I re-read the current `Mbox2IOUSBHostIsochronousTransport.swift` enqueue/complet
 **Immediate design consequence:** do not implement worker teardown by calling `stopAcceptingRequests()` and dropping the session. The worker needs a retained stopping state with an explicit pending-request count and a terminal event for every accepted request. If Apple does not guarantee a callback on removal/abort, the conservative design must retain the request storage and interface owner until a documented destruction boundary makes release safe. No abort or interface-destroy behaviour has been added.
 
 MB-4 on the MacBook should now focus on Apple's documented guarantees and the actual SDK signatures, not redoing this source inventory. The worker implementation should preserve this conservative ownership model until that research closes the gate.
+
+### Extended offline cadence regression
+
+[Draft PR #61](https://github.com/Jezzagitnz/mbox2-resurrection/pull/61) adds a one-hour 44.1 kHz fractional cadence test. The native arm64 test passed all 3,600,000 intervals with exactly 158,760,000 frames and zero residual phase. This is a synthetic arithmetic test. No hardware was accessed.
