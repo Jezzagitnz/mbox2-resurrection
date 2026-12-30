@@ -86,5 +86,17 @@ int main() {
     assert(mbox2_pcm_cadence_next(&cadence, nullptr) ==
            MBOX2_PCM_CADENCE_INVALID_ARGUMENT);
 
+    // Check an hour of fractional cadence without accumulating drift.
+    assert(mbox2_pcm_cadence_init(&cadence, 44100, 1000, 2, 3, 400) ==
+           MBOX2_PCM_CADENCE_OK);
+    std::uint64_t hour_frames = 0;
+    for (std::uint32_t i = 0; i < 3600000; ++i) {
+        assert(mbox2_pcm_cadence_next(&cadence, &result) ==
+               MBOX2_PCM_CADENCE_OK);
+        hour_frames += result.sample_frames;
+    }
+    assert(hour_frames == UINT64_C(44100) * 3600);
+    assert(cadence.phase_numerator == 0);
+
     return 0;
 }
