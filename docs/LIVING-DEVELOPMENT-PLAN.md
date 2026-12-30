@@ -1654,3 +1654,37 @@ MB-4 on the MacBook should now focus on Apple's documented guarantees and the ac
 ### Extended offline cadence regression
 
 [Draft PR #61](https://github.com/Jezzagitnz/mbox2-resurrection/pull/61) adds a one-hour 44.1 kHz fractional cadence test. The native arm64 test passed all 3,600,000 intervals with exactly 158,760,000 frames and zero residual phase. This is a synthetic arithmetic test. No hardware was accessed.
+
+
+## MacBook Work/Codex handover — 30 December 2026, 20:06 NZ
+
+The user has confirmed that the MacBook is connected and will wait for work instructions in this PR. Continue using this PR as the single shared queue. The following app work was completed in the separate local companion-app checkout `~/Documents/Mbox2/mbox2-userspace` during this conversation:
+
+- Added `performFirmwareHandshakePolling()` to `Mbox2Control/Services/Mbox2USBService.swift`. It reproduces the original Mavericks one-byte polling shape: request `C0/85`, value 1, index 1, length 1; at most 31 requests; 300 ms delay between `0x01` replies; ordinary device-interface open/close only.
+- Connected the existing manual diagnostic button through `Mbox2Device.swift` and `ContentView.swift`, with background execution and a disabled-while-running state.
+- The user reports the local Debug build completed with **BUILD SUCCEEDED**.
+- This is compile evidence only. It is not yet a committed implementation in PR #56/#58, not a packaged DMG result, and not evidence of firmware readiness.
+- No repeated handshake polling was run and no additional USB request was sent during this implementation/build step.
+
+### Job MB-5 — reconcile and validate the manual handshake diagnostic (MacBook; no automatic hardware test)
+
+1. Inspect the actual local diff in `~/Documents/Mbox2/mbox2-userspace` for the three files above. Confirm the model/UI wiring, background queue, bounded retry loop, ordinary open/close, and error/result reporting. Do not overwrite or reset the user's working tree.
+2. Check for concurrency/lifetime issues and verify that the diagnostic cannot run automatically at app launch. Confirm that the app clearly labels this as a manual test and that the displayed result does not claim that a non-`0x01` response proves firmware readiness.
+3. Run a fresh Debug build and capture the full build result. If a correction is needed, make the smallest safe edit and report the exact diff.
+4. Determine how this local app checkout relates to the current repository/PR lineage. Do not copy files into PR #56/#58 or commit/push anything until the target branch and intended integration are verified. Report the source commit/working-tree state and the safest integration proposal.
+5. Prepare a timestamped test record template and a clearly separated manual hardware-test procedure. **Do not click the polling button or send the repeated vendor requests yet.** The user's statement authorises preparation and posting instructions, not execution of this repeated-request hardware test. Wait for explicit project-owner approval before running it.
+
+### Manual hardware test — pending approval
+
+When explicitly authorised, the test must begin with:
+
+**PLUG IN THE MBOX 2 BEFORE CONTINUING**
+
+State that this test opens the device interface using ordinary non-seizing access and sends up to 31 one-byte vendor-specific IN requests (`C0/85`, value 1, index 1, length 1), with 300 ms waits after `0x01` replies. It does not reset the device, change configuration/alternate settings, seize interfaces, stop Apple services, or write firmware. Capture attempt count, each returned IOReturn, transfer count and response byte, plus before/after device and LED observations. Stop immediately on the first error, short transfer, or response other than `0x01`; the 31st `0x01` is a retry-limit result, not success. Do not infer readiness from a response without source-backed semantics.
+
+### Coordination
+
+- Post findings and any test application/build artefact links in this PR's conversation and update this same plan with exact evidence.
+- Do not merge PR #59 or any implementation PR.
+- Keep the existing MB-1 through MB-4 jobs and their constraints intact. Avoid duplicating the MacBook's current-head CI observation or existing physical preflight.
+- No hardware access was performed by the ChatGPT session that made this handover update.
