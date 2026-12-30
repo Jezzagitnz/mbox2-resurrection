@@ -1491,3 +1491,9 @@ This moves the authenticated shared-memory handoff prototype test from orange to
 MacBook status: the only new physical-Mac evidence currently visible in this PR is a read-only CoreAudio query with the Mbox connected: 48 kHz, 0 input and 0 output channels, three devices total; no stream started and no settings changed. The MacBook session is now online and working through this roadmap. Keep this PR as the single shared queue and avoid duplicate assignments; record new worker/hardware results here as they arrive.
 
 No Mbox USB hardware operation was performed by this CI run; no PR merged.
+### MacBook build 321 and offline regression — 30 December 2026 UTC
+
+- Downloaded [companion build 321](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52045099744) from PR #58 source `081b7b983cae03d79f55fa526d6e2df74aea16bb`. Installed the arm64 app and preserved the previous installation locally. The installed bundle matches the downloaded bundle. The updated app window opened successfully.
+- Compiled and ran 24 standalone audio tests from that source head on Apple Silicon. All passed: Swift buffer pool, stream lifecycle, topology and frame scheduler; PCM conversion, fidelity, level meter, cadence and buffering; capture/playback ring and stress tests; packed S24, feedback, request-pool and packet-adapter tests; and the HAL audio bridge. Synthetic SNR was 142.07 dB.
+- Read-only Core Audio inventory with the connected Mbox 2 reported 48 kHz, **0 input channels and 0 output channels**. No audio stream was started and no device settings were changed.
+- USB ownership, system-access and security probes were not run. The app is a companion application; live driver installation and audio I/O remain unverified.
