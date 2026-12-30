@@ -1693,3 +1693,8 @@ State that this test opens the device interface using ordinary non-seizing acces
 ### Cadence CI verification
 
 [PR #61 protocol core run 52700037055](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52700037055) completed successfully for `ced67cf43bcf9b429dbcdc640870815f33c521f0`. No hardware was accessed.
+
+
+### MB-6 review result — PASS
+
+Reviewed exact head `ced67cf43bcf9b429dbcdc640870815f33c521f0`. The cadence accumulator uses 44,100 × 1,000 / 1,000,000 = 44.1 frames per interval and retains the remainder. 3,600,000 iterations yield 158,760,000 frames and zero phase. A native build of the exact test and header passed. [Hosted run 52700037055](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52700037055), job `163096928192`, built the cadence target and passed 31/31 tests; its log records 0.01 s for the cadence test. Default CMake workflow does not specify Release or NDEBUG. The test uses assert for calls and checks, so NDEBUG builds skip them. Consider always-on checks if Release testing is added. [Review posted on PR #61](https://github.com/Jezzagitnz/mbox2-resurrection/pull/61#issuecomment-8213271574). No implementation edits or hardware operations. MB-1 through MB-5 remain separate.
