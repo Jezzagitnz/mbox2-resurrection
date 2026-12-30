@@ -137,3 +137,58 @@ Do not fill these gaps by guessing:
 5. Integrate the worker with the production HAL/shared-memory owner only after lifecycle and sample-time mapping tests pass.
 
 **Hardware boundary:** this design pass performed no Mbox USB operation, opened no interface, sent no USB request and changed no device state.
+
+
+## Exact C adapter contract audit — 30 December 2026
+
+The C headers were inspected after the initial contract was written. The principal adapter entry points are now known; this is no longer an unspecified-signature gate.
+
+### Capture pool and adapter
+
+Header: `protocol/include/mbox2/adaptive_read_request_pool.h`
+
+- `Mbox2AdaptiveReadRequestPoolInit(pool, slots, capacity, generation)`
+- `Mbox2AdaptiveReadRequestPoolAcquire(pool, slots, &slotIndex, &requestId)`
+- `Mbox2AdaptiveReadRequestPoolPublish(pool, slots, slotIndex, requestId, plan[2])`
+- `Mbox2AdaptiveReadRequestPoolMarkSubmitted(pool, slots, slotIndex, requestId)`
+- `Mbox2AdaptiveReadRequestPoolComplete(pool, slots, slotIndex, requestId, generation, transferStatus, actualBytes[2], frameStatus[2])`
+- `Mbox2AdaptiveReadRequestPoolRelease(pool, slots, slotIndex, requestId)`
+
+The capture pool uses a 64-bit generation and 64-bit C request ID. It has no advance-generation API. Do not mutate its generation while requests are submitted; either drain all requests before reinitialising the pool, or add and test a deliberate generation-retirement API that preserves submitted slot storage.
+
+Header: `protocol/include/mbox2/usb_packet_ring_adapter.h`
+
+- `Mbox2AdaptiveReadCompletionPushCaptureRing(pair, ring, slots, completion, payload, payload_capacity, expected_generation, &zero_filled_sample_frames)`
+- `Mbox2PackedCapturePairReadyFrames(pair, interface4, interface5, expected_generation, &ready_frames)`
+- `Mbox2PackedCapturePairRead(pair, interface4, slots4, interface5, slots5, output, frame_count, expected_generation)`
+
+The pair state owns one shared read cursor. Each interface has its own producer/write cursor. The adapter validates the complete two-frame completion and total ring capacity before writing; short/per-frame-failed data is zero-filled to the expected frame count and reported as partial. PairRead advances the common cursor only after copying both stereo pairs into four-channel frames. This confirms the shared-cursor design, rather than requiring a separate worker-maintained common cursor.
+
+### Playback pool and adapter
+
+Headers: `protocol/include/mbox2/async_write_request_pool.h`, `async_write_batch.h`, `usb_packet_ring_adapter.h`.
+
+- `Mbox2AsyncWriteComposeBatch(..., &fractionalAccumulator, playbackRing, playbackSlots, &nextSampleTime, expectedGeneration, &batch)` creates a four-packet, time-addressed batch from the packed playback ring.
+- `Mbox2AsyncWriteRequestPoolInit(pool, slots, capacity, generation)`
+- `Mbox2AsyncWriteRequestPoolAcquire(pool, slots, &slotIndex, &requestId)`
+- `Mbox2AsyncWriteRequestPoolPublish(pool, slots, slotIndex, requestId, &batch)`
+- `Mbox2AsyncWriteRequestPoolMarkSubmitted(pool, slots, slotIndex, requestId)`
+- `Mbox2AsyncWriteRequestPoolComplete(pool, slots, slotIndex, requestId, generation, transferStatus, actualBytes[4])`
+- `Mbox2AsyncWriteRequestPoolRelease(pool, slots, slotIndex, requestId)`
+- `Mbox2PackedPlaybackRingCopyUSBPacket(state, slots, firstSampleTime, frameCount, expectedGeneration, destination, destinationCapacity, &missingSampleFrames)` copies one contiguous packet; the batch composer is the more direct four-packet path.
+
+The playback request pool uses a **32-bit generation**, while the Swift timeline and packed playback ring use 64-bit generations. The worker must reject a generation that cannot be represented as `uint32_t`; it must not silently truncate it. The playback pool has an explicit `Mbox2AsyncWriteRequestPoolAdvanceGeneration` that keeps submitted old-generation slots reserved until their completion retires them. The capture pool does not have the equivalent API, so capture shutdown/restart needs a drain-before-reinitialise rule unless that API is added.
+
+### Important composition boundary
+
+The C playback composer already handles packet pacing, absolute sample-time reads and zero-fill silence for missing playback samples. Do not reimplement those algorithms in Swift. The Swift worker should validate the returned four packet lengths, concatenate the four exact packet byte arrays into the IOUSBHost payload in transaction order, and construct a timeline from the same frame plan/sample range. Verify the C frame count and Swift timeline's transaction geometry match before enqueue.
+
+For capture, convert the Swift transport result to `Mbox2AdaptiveReadCaptureCompletion` using the retained timeline's two expected sample-frame counts and each transaction's returned offset/requested/transferred/status fields. Set `payload_bytes` to the exact copied receive buffer length. Do not substitute callback timestamps for the timeline.
+
+### Revised open gates
+
+- Exact C request-pool and ring adapter signatures are now documented above.
+- Still open: how the Swift/Objective-C boundary safely owns and calls the C inline APIs, including stable storage for the pool structs and their slot arrays.
+- Still open: a capture-pool restart policy (drain before reinitialise, or a tested generation-retirement extension).
+- Still open: playback 64-bit-to-32-bit generation range enforcement.
+- Still open: CoreAudio sample-time to USB-frame anchor/priming policy and IOUSBHost cancellation/removal callback guarantees.
