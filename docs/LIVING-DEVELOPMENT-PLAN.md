@@ -1709,7 +1709,7 @@ Reviewed exact head `ced67cf43bcf9b429dbcdc640870815f33c521f0`. The cadence accu
 
 
 
-## Coordination refresh — 30 December 2026, 20:xx NZ
+## Coordination refresh — 30 December 2026 (evening NZ)
 
 ### Open-PR sweep
 
