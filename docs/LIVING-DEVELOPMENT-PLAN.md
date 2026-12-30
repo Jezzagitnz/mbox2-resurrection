@@ -1551,3 +1551,21 @@ Latest-head app build, Swift/interface compile and Mach/IPC jobs are still queue
 An earlier superseded run on the preceding documentation commit was cancelled by concurrency; it is not a failure. No new Swift source was changed in this pass. Await the latest-head jobs rather than repeatedly pushing to refresh CI.
 
 No Mbox hardware accessed; no PR merged.
+
+
+### Latest-head CI recheck — 30 December 2026, 19:08 NZ
+
+PR #58 remains open and unmerged at head `4e3b6efa25692610bb4ff84a87a7fa481b94264f`. The latest-head workflows have now finished:
+
+- Protocol core workflow `52673215599`, job `163009243170`: **PASS**, all 31 tests.
+- Companion app workflow `52673215501`, job `163009245331`: **PASS**. Xcode toolchain report, read-only CoreAudio host/sandbox inspection, project listing, arm64 app build, strict signature/bundle verification and artifact upload all succeeded.
+- Interface workflow `52673215484`: standalone non-root Apple Silicon IOUSBHost probe build/upload **PASS** (job `163009244882`). The Swift/interface compile job `163009244248` was **cancelled**, not failed and not passed. Fresh compile validation of the worker-contract head is still required before any new Swift integration is considered compiled.
+- Mach/IPC workflow `52673215526`: same-user memory-entry handoff, real CoreAudio host POSIX-shm attach and authenticated FD handoff jobs all **PASS** (jobs `163009240436`, `163009240800`, `163009240898`). The cross-UID POSIX-shm ACL job `163009240910` was **cancelled**. The earlier completed cross-UID test on head `081b7b9` remains the evidence that an untrusted UID cannot observe the shared write; this latest workflow does not add a fresh ACL result.
+
+The workflow-level "failure" conclusions for the interface and Mach/IPC runs are therefore cancellation artefacts, not evidence that their completed jobs failed. Keep the cancelled compile and ACL checks visibly open; do not mark them green. The app and protocol jobs are green at the current head.
+
+**Implementation implication:** this checkpoint validates the existing app, C protocol suite, standalone parent probe and IPC prototypes. It does not compile a new worker (none has been implemented yet), prove production IPC endpoint lifecycle, resolve physical interfaces 2/4/5 ownership, or demonstrate audio streaming.
+
+PR #59 was checked before this update: it remains open, draft and unmerged, with no new PR #59 comments. No new MacBook physical USB ownership result was visible in the shared plan at this poll. Avoid duplicating the MacBook's pending hardware preflight and cooperative ordinary-open work; check for its published evidence again before assigning those tasks.
+
+No Mbox hardware was accessed in this pass. No USB interface was opened. No PR was merged.
