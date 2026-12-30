@@ -1,14 +1,21 @@
 name: Mach memory-entry XPC prototype
 
 concurrency:
-  group: mach-memory-entry-xpc-${{ github.ref }}
-  cancel-in-progress: true
+  # A stale queued run on an earlier commit must not block validation of the
+  # current PR head. Keep runs isolated by ref and commit.
+  group: mach-memory-entry-xpc-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 on:
   pull_request:
     paths:
       - "tools/mach-memory-entry-xpc-*.c"
       - "tools/test-mach-memory-entry-xpc.sh"
+      - "tools/posix-shm-abi-v2-test.c"
+      - "tools/test-posix-shm-abi-v2.sh"
+      - "tools/posix-shm-acl-cross-uid-probe.c"
+      - "tools/test-posix-shm-acl-cross-uid.sh"
+      - "tools/coreaudio-host-probe/**"
       - ".github/workflows/mach-memory-entry-xpc-prototype.yml"
   push:
     branches:
@@ -17,6 +24,11 @@ on:
     paths:
       - "tools/mach-memory-entry-xpc-*.c"
       - "tools/test-mach-memory-entry-xpc.sh"
+      - "tools/posix-shm-abi-v2-test.c"
+      - "tools/test-posix-shm-abi-v2.sh"
+      - "tools/posix-shm-acl-cross-uid-probe.c"
+      - "tools/test-posix-shm-acl-cross-uid.sh"
+      - "tools/coreaudio-host-probe/**"
       - ".github/workflows/mach-memory-entry-xpc-prototype.yml"
 
 jobs:
@@ -26,3 +38,26 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and exercise Mach memory-entry transfer over launchd XPC
         run: bash tools/test-mach-memory-entry-xpc.sh
+      - name: Exercise ABI-v2 POSIX shared memory across processes
+        run: bash tools/test-posix-shm-abi-v2.sh
+
+  posix-shm-acl-cross-uid:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe per-user ACL access to mode-0600 POSIX shared memory
+        run: bash tools/test-posix-shm-acl-cross-uid.sh
+
+  coreaudio-host-posix-shm-attach:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load test-only AudioServerPlugIn and attach to engine-created POSIX shm
+        run: bash tools/coreaudio-host-probe/run-coreaudio-host-posix-shm-probe.sh
+
+  coreaudio-host-launchagent-memory-entry:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connect sandboxed CoreAudio host to per-user LaunchAgent and map Mach memory entry
+        run: bash tools/coreaudio-host-probe/run-coreaudio-host-launchagent-memory-entry-probe.sh

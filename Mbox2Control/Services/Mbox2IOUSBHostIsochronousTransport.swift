@@ -180,6 +180,9 @@ nonisolated struct Mbox2IsochronousTransferResult: Sendable {
     let transferStatus: IOReturn
     let frames: [Mbox2IsochronousFrameResult]
     let payload: Data
+    /// Original submit-time timeline; nil only for legacy callers that have
+    /// not yet been migrated to the explicit engine request context.
+    let timeline: Mbox2USBRequestTimeline?
 }
 
 /// Thin asynchronous transport wrapper around an already-created IOUSBHostPipe
@@ -205,6 +208,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         let transactionList: UnsafeMutablePointer<IOUSBHostIsochronousTransaction>
         let transactionCount: Int
         let requestID: UInt64
+        let timeline: Mbox2USBRequestTimeline?
         let completion: (Mbox2IsochronousTransferResult) -> Void
     }
 
@@ -298,6 +302,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         transactionByteCounts: [UInt32],
         firstFrameNumber: UInt64,
         outboundPayload: Data? = nil,
+        timeline: Mbox2USBRequestTimeline? = nil,
         completion: @escaping (Mbox2IsochronousTransferResult) -> Void
     ) throws -> UInt64 {
         try Mbox2USBFrameScheduler
@@ -307,6 +312,13 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         guard firstFrameNumber != 0 else {
             throw TransportError.frameNumberRequired
         }
+        try timeline?.validate(
+            transactionByteCounts: transactionByteCounts,
+            firstFrameNumber: firstFrameNumber
+        )
+        try timeline?.validatePayloadDirection(
+            hasOutboundPayload: outboundPayload != nil
+        )
 
         let offsets = try Mbox2USBFrameScheduler.transactionOffsets(
             for: transactionByteCounts
@@ -365,6 +377,7 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
             transactionList: transactions,
             transactionCount: transactionByteCounts.count,
             requestID: requestID,
+            timeline: timeline,
             completion: completion
         )
         lock.unlock()
@@ -394,6 +407,30 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
         }
 
         return requestID
+    }
+
+    /// Enqueues an audio request with mandatory immutable sample-timeline
+    /// metadata. Production engine code should use this entry point rather
+    /// than the legacy generic enqueue overload, so every audio completion can
+    /// be associated with its generation, interface, sample range and USB
+    /// frame schedule.
+    ///
+    /// Pass nil payload for capture (USB IN), or an exact packed-S24 payload
+    /// for playback (USB OUT). The expected sample geometry and first frame
+    /// are taken directly from the supplied timeline.
+    @discardableResult
+    func enqueueAudio(
+        timeline: Mbox2USBRequestTimeline,
+        outboundPayload: Data? = nil,
+        completion: @escaping (Mbox2IsochronousTransferResult) -> Void
+    ) throws -> UInt64 {
+        try enqueue(
+            transactionByteCounts: timeline.transactionByteCounts,
+            firstFrameNumber: timeline.firstUSBFrameNumber,
+            outboundPayload: outboundPayload,
+            timeline: timeline,
+            completion: completion
+        )
     }
 
     private func takePending(_ requestID: UInt64) -> PendingRequest? {
@@ -436,7 +473,8 @@ nonisolated final class Mbox2IOUSBHostIsochronousTransport: @unchecked Sendable 
                     requestID: request.requestID,
                     transferStatus: transferStatus,
                     frames: transactionResults,
-                    payload: payload
+                    payload: payload,
+                    timeline: request.timeline
                 )
             )
         }

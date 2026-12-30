@@ -97,5 +97,50 @@ int main(void) {
     assert(playback_round_trip.samples[1] ==
            (8388607.0f / 8388608.0f));
 
+    // Exercise changing values in each capture channel across a sequence,
+    // including low-bit differences and both signs.
+    for (int32_t i = 0; i < 4096; ++i) {
+        Mbox2PackedS24QuadFrame source = {0};
+        Mbox2PackedS24QuadFrame restored = {0};
+        Mbox2CaptureFrame converted = {0};
+        for (uint32_t channel = 0; channel < 4; ++channel) {
+            const int32_t value = (i * 7919 + (int32_t)channel * 104729)
+                                  % 16777216 - 8388608;
+            assert(Mbox2S24_3BEEncode(
+                value, &source.bytes[channel * MBOX2_PACKED_S24_BYTES_PER_SAMPLE]));
+        }
+        Mbox2PackedS24QuadToCaptureFrame(&source, &converted);
+        Mbox2CaptureFrameToPackedS24Quad(&converted, &restored);
+        assert(memcmp(&source, &restored, sizeof(source)) == 0);
+    }
+
+    // Playback preserves sample times and channel order across a sequence.
+    for (uint64_t i = 0; i < 4096; ++i) {
+        Mbox2PlaybackFrame source = {
+            .sample_time = UINT64_C(1000000) + i,
+            .samples = {(float)i / 8388608.0f, -(float)(i + 1) / 8388608.0f}
+        };
+        Mbox2PackedPlaybackFrame packed = {0};
+        Mbox2PlaybackFrame restored = {0};
+        assert(Mbox2PlaybackFrameToPackedS24Stereo(&source, &packed));
+        Mbox2PackedS24StereoToPlaybackFrame(&packed, &restored);
+        assert(restored.sample_time == source.sample_time);
+        assert(restored.samples[0] == source.samples[0]);
+        assert(restored.samples[1] == source.samples[1]);
+    }
+
+    // Every signed 24-bit integer is exactly representable after scaling
+    // by 2^-23 in float32. Verify the entire wire domain, including the
+    // low eight bits that distinguish genuine 24-bit capture.
+    for (int32_t value = MBOX2_S24_3BE_MIN;
+         value <= MBOX2_S24_3BE_MAX; ++value) {
+        uint8_t original[3];
+        uint8_t round_trip[3];
+        assert(Mbox2S24_3BEEncode(value, original));
+        const float sample = Mbox2S24_3BEToFloat32(original);
+        assert(Mbox2Float32ToS24_3BE(sample, round_trip));
+        assert(memcmp(original, round_trip, sizeof(original)) == 0);
+    }
+
     return 0;
 }

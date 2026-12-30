@@ -7,6 +7,88 @@ nonisolated struct Mbox2USBHardwareClockAnchor: Equatable, Sendable {
     let hostTime: UInt64
 }
 
+/// Immutable submit-time metadata for one USB audio request.
+///
+/// This context is created by the engine before enqueue and travels with the
+/// retained IOUSBHost request until its non-realtime completion is delivered.
+/// It deliberately records expected sample frames independently of completed
+/// byte counts and callback timestamps, so short packets cannot move the
+/// absolute audio timeline.
+nonisolated struct Mbox2USBRequestTimeline: Equatable, Sendable {
+    let interfaceNumber: UInt8
+    let generation: UInt64
+    let firstSampleTime: UInt64
+    let firstUSBFrameNumber: UInt64
+    let expectedSampleFrames: [UInt16]
+
+    init(
+        interfaceNumber: UInt8,
+        generation: UInt64,
+        firstSampleTime: UInt64,
+        firstUSBFrameNumber: UInt64,
+        expectedSampleFrames: [UInt16]
+    ) throws {
+        let expectedTransactionCount = interfaceNumber == 2 ? 4 : 2
+        guard [UInt8(2), 4, 5].contains(interfaceNumber),
+              generation != 0,
+              firstUSBFrameNumber != 0,
+              expectedSampleFrames.count == expectedTransactionCount,
+              expectedSampleFrames.allSatisfy({ $0 > 0 && $0 <= 49 }) else {
+            throw Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline
+        }
+
+        var total: UInt64 = 0
+        for frames in expectedSampleFrames {
+            let (next, overflow) = total.addingReportingOverflow(UInt64(frames))
+            guard !overflow else {
+                throw Mbox2USBFrameScheduler.ScheduleError.sampleTimeOverflow
+            }
+            total = next
+        }
+        let (_, sampleEndOverflow) = firstSampleTime.addingReportingOverflow(total)
+        guard !sampleEndOverflow else {
+            throw Mbox2USBFrameScheduler.ScheduleError.sampleTimeOverflow
+        }
+
+        self.interfaceNumber = interfaceNumber
+        self.generation = generation
+        self.firstSampleTime = firstSampleTime
+        self.firstUSBFrameNumber = firstUSBFrameNumber
+        self.expectedSampleFrames = expectedSampleFrames
+    }
+
+    /// Exact packed stereo S24 request geometry derived from the submit-time
+    /// sample plan, never from the eventual short/complete transfer lengths.
+    var transactionByteCounts: [UInt32] {
+        expectedSampleFrames.map { UInt32($0) * 6 }
+    }
+
+    var sampleFrameCount: UInt64 {
+        expectedSampleFrames.reduce(UInt64(0)) { $0 + UInt64($1) }
+    }
+
+    func validate(
+        transactionByteCounts: [UInt32],
+        firstFrameNumber: UInt64
+    ) throws {
+        guard firstUSBFrameNumber == firstFrameNumber,
+              self.transactionByteCounts == transactionByteCounts else {
+            throw Mbox2USBFrameScheduler.ScheduleError.invalidRequestTimeline
+        }
+    }
+
+    /// Interface 2 is the playback OUT path; interfaces 4 and 5 are capture
+    /// IN paths. Reject a payload/pipe-direction mismatch before enqueue.
+    func validatePayloadDirection(hasOutboundPayload: Bool) throws {
+        let directionMatches = interfaceNumber == 2
+            ? hasOutboundPayload
+            : !hasOutboundPayload
+        guard directionMatches else {
+            throw Mbox2USBFrameScheduler.ScheduleError.invalidRequestDirection
+        }
+    }
+}
+
 /// Reproduces the original Mbox 2 controller-frame start calculation.
 ///
 /// The original engine starts two USB frames ahead. Its asynchronous path
@@ -23,6 +105,8 @@ nonisolated enum Mbox2USBFrameScheduler {
         case invalidFrameListLength
         case invalidTransactionLayout
         case invalidPackedStereoS24TransactionGeometry
+        case invalidRequestTimeline
+        case invalidRequestDirection
     }
 
     /// Converts Apple's controller microframe counter to the frame index

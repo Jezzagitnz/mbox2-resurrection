@@ -953,7 +953,7 @@ final class Mbox2Device {
                     )
                     let activeText = activeStatus == noErr
                         ? (isActive == 0 ? "inactive" : "active")
-                        : "active state unavailable (OSStatus \\(activeStatus))"
+                        : "active state unavailable (OSStatus \(activeStatus))"
 
                     func streamFormat(_ selector: AudioObjectPropertySelector) -> String {
                         var address = AudioObjectPropertyAddress(
@@ -967,7 +967,7 @@ final class Mbox2Device {
                             streamID, &address, 0, nil, &bytes, &format
                         )
                         guard status == noErr else {
-                            return "unavailable (OSStatus \\(status))"
+                            return "unavailable (OSStatus \(status))"
                         }
                         return String(
                             format: "%.0f Hz, format 0x%08X, %u-bit, %u ch, %u bytes/frame",
@@ -979,7 +979,7 @@ final class Mbox2Device {
                         )
                     }
 
-                    report.append("    stream object \\(streamID): \\(directionText), \\(activeText)")
+                    report.append("    stream object \(streamID): \(directionText), \(activeText)")
                     report.append("      virtual format: " + streamFormat(kAudioStreamPropertyVirtualFormat))
                     report.append("      physical format: " + streamFormat(kAudioStreamPropertyPhysicalFormat))
                 }
