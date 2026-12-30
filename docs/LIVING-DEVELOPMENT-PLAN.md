@@ -1569,3 +1569,14 @@ The workflow-level "failure" conclusions for the interface and Mach/IPC runs are
 PR #59 was checked before this update: it remains open, draft and unmerged, with no new PR #59 comments. No new MacBook physical USB ownership result was visible in the shared plan at this poll. Avoid duplicating the MacBook's pending hardware preflight and cooperative ordinary-open work; check for its published evidence again before assigning those tasks.
 
 No Mbox hardware was accessed in this pass. No USB interface was opened. No PR was merged.
+
+
+### Worker correlation race — implementation refinement — 30 December 2026
+
+A further source inspection of `Mbox2IOUSBHostIsochronousTransport.swift` resolved the fast-completion race at the API boundary. The transport accepts an injected completion queue and always dispatches client completions asynchronously onto that queue. The worker can therefore inject its own serial event queue, execute submission and correlation publication on that same queue, and have completion events queued behind the submit operation. The completion closure captures a worker-local submission token; after `enqueueAudio` returns, the worker binds the returned transport request ID before the queued completion can execute.
+
+Important pool-order correction: acquire/publish and mark the C slot submitted before enqueue, so an immediate completion cannot arrive while the C slot is still READY. If enqueue throws, use the C pool's failed-transfer completion path and release the submitted slot; do not call the pre-submit Cancel path on a submitted request.
+
+The exact serial-queue protocol and its synthetic acceptance case are now recorded in PR #58 worker contract, commit `12a3b4770ef7439e1752fa18b8ca49b4626387f4`. This is still a design refinement, not a worker implementation or compile result. The next implementation should make the queue identity injectable and test immediate completion, enqueue throw, duplicate completion and out-of-order completion.
+
+No Mbox hardware accessed; no USB interface opened; no PR merged.
