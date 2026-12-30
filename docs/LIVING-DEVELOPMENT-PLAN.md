@@ -1632,3 +1632,21 @@ Review Apple's current IOUSBHost documentation and the existing transport's pend
 - No PR merges. No relaxed hardware/security constraints.
 
 At this handover, no new MacBook ownership result is visible after the 30 December read-only CoreAudio report (48 kHz, zero input/output channels). Do not interpret that report as an ownership test. No hardware accessed by this ChatGPT pass.
+
+
+### ChatGPT source-review note for MB-4 — transport ownership paths
+
+I re-read the current `Mbox2IOUSBHostIsochronousTransport.swift` enqueue/completion implementation while preparing the MacBook teardown task. This is a source-only observation, not a claim about undocumented IOUSBHost guarantees:
+
+| Path | Current source behaviour | Remaining lifetime question |
+|---|---|---|
+| Normal completion | `PendingRequest` retains `NSMutableData` and the allocated transaction list. Callback removes the pending record, copies scalar transaction results, deinitialises/deallocates the transaction list, then dispatches payload copying and client completion to `completionQueue`. | Apple contract must confirm callback means IOUSBHost has stopped referencing the transaction list and data buffer. |
+| Enqueue throws | Catch removes the pending record if still present and deinitialises/deallocates the transaction list. If a synchronous completion already removed it, catch does not double-free. | Confirm the throwing enqueue contract guarantees no later callback/reference when no pending record remains. |
+| Stop admission | `stopAcceptingRequests()` only sets `acceptsRequests=false` under lock. It does not touch existing pending entries or the pipe. | A separate drain/terminal event is needed before owner may release interface/session. |
+| Abort/cancel | No abort/cancel method exists in this transport. | Do not add one until API availability and callback/storage lifetime are documented. |
+| Device removal | No explicit removal-interest handler or pending-request terminalisation is present in this class. | Need documented removal behaviour and a safe way to terminalise every pending request without assuming callback delivery. |
+| Deinit | No explicit `deinit` or pending-request drain exists. The IOUSBHost callback closure captures `self`; pending state is otherwise held in the transport dictionary. | Establish whether pipe destruction/removal always delivers terminal callbacks and whether callback closure retains the transport until then. |
+
+**Immediate design consequence:** do not implement worker teardown by calling `stopAcceptingRequests()` and dropping the session. The worker needs a retained stopping state with an explicit pending-request count and a terminal event for every accepted request. If Apple does not guarantee a callback on removal/abort, the conservative design must retain the request storage and interface owner until a documented destruction boundary makes release safe. No abort or interface-destroy behaviour has been added.
+
+MB-4 on the MacBook should now focus on Apple's documented guarantees and the actual SDK signatures, not redoing this source inventory. The worker implementation should preserve this conservative ownership model until that research closes the gate.
