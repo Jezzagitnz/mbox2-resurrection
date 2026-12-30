@@ -1474,3 +1474,20 @@ This is the strongest software-side checkpoint so far: the new request timeline 
 ### MacBook read-only Core Audio recheck — 30 December 2026 UTC
 
 With the Mbox connected, a read-only Core Audio query reported Mbox 2 at 48 kHz, with 0 input channels and 0 output channels. Three total Core Audio devices were listed. No audio stream was started and no device settings were changed. This confirms the zero-channel symptom on the current Mac session.
+
+### Authenticated CoreAudio shared-memory handoff — verified green, 30 December 2026
+
+**Important status change:** all four jobs in PR #58 workflow 52045099699 completed successfully on source head 081b7b983cae03d79f55fa526d6e2df74aea16bb.
+
+- Cross-UID POSIX shm ACL job 160922712856: PASS as an expected-negative; the untrusted UID could not observe the shared write (shared_write_visible=no).
+- Same-user memory-entry handoff job 160922713040: PASS; the test observed the shared capture ring and completed the independent handoff check.
+- Real CoreAudio helper authenticated FD handoff job 160922713185: PASS. The CoreAudio helper's audit token UID/PID matched the socket peer credentials; Security.framework validated the exact com.apple.audio.Core-Audio-Driver-Service.helper code identity; the helper received the unlinked mode-0600 shared-memory descriptor via SCM_RIGHTS, mapped it and wrote the shared marker. The same-UID wrong-code-identity client received AUTH_NO and was rejected. Logs explicitly report PASS_SAME_UID_WRONG_CODE_IDENTITY_REJECTED, fd_handoff_host_pid=1326 ... result=PASS, and the final harness pass.
+- Real CoreAudio host POSIX shm attach job 160922713221: PASS; host_marker=observed and the harness confirms the actual CoreAudio host opened, mapped and wrote the engine-created POSIX shm region.
+
+This moves the authenticated shared-memory handoff prototype test from orange to green. It is real-host evidence, not just a synthetic peer test.
+
+**Boundary:** the current /tmp Unix-socket listener and LaunchAgent remain CI-only prototypes, not production-ready endpoint lifecycle/security. Do not ship or promote them. Remaining production work includes a private controlled socket location and lifecycle, production ABI/region ownership, integrating the shared-memory channel with the actual audio worker, lifecycle teardown/reconnect, and end-to-end audio. This test does not prove USB ownership or audio streaming.
+
+MacBook status: the only new physical-Mac evidence currently visible in this PR is a read-only CoreAudio query with the Mbox connected: 48 kHz, 0 input and 0 output channels, three devices total; no stream started and no settings changed. The MacBook session is now online and working through this roadmap. Keep this PR as the single shared queue and avoid duplicate assignments; record new worker/hardware results here as they arrive.
+
+No Mbox USB hardware operation was performed by this CI run; no PR merged.
