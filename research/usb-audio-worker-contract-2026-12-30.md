@@ -192,3 +192,27 @@ For capture, convert the Swift transport result to `Mbox2AdaptiveReadCaptureComp
 - Still open: a capture-pool restart policy (drain before reinitialise, or a tested generation-retirement extension).
 - Still open: playback 64-bit-to-32-bit generation range enforcement.
 - Still open: CoreAudio sample-time to USB-frame anchor/priming policy and IOUSBHost cancellation/removal callback guarantees.
+
+
+## Race-safe submission refinement — source-verified
+
+The current transport implementation provides a concrete way to close the fast-completion race without a lock-heavy correlation table:
+
+- `Mbox2IOUSBHostIsochronousTransport` accepts an injected `completionQueue`; its default is a serial `DispatchQueue`.
+- The IOUSBHost callback copies transaction metadata, then uses `completionQueue.async` to copy the payload and invoke the client completion.
+- Therefore the worker can inject its own serial event queue as the transport completion queue and perform every submit/correlation mutation on that same queue.
+
+Required submission order on that one serial queue:
+
+1. Acquire and publish the C request-pool slot.
+2. Mark the C slot submitted before calling IOUSBHost. This makes an immediate completion legal to terminalize.
+3. Allocate a worker-local submission token and retain a record containing interface, pool kind, C slot index, C request ID, generation and immutable timeline.
+4. Call `enqueueAudio`; the completion closure captures the local token (not a not-yet-known transport ID) and enqueues/handles the completion on the same serial worker queue.
+5. When `enqueueAudio` returns, bind its transport request ID to that retained record before the serial queue can execute the queued completion event.
+6. In the completion handler, verify both the token and returned transport ID against the record, then terminalize the C slot exactly once and remove both correlation entries.
+
+Because the completion is dispatched asynchronously onto the same serial queue, it cannot run between steps 4 and 5 while the submit operation is still executing on that queue. This is a source-level ordering guarantee from the current wrapper, not a claim about hardware callback timing. Do not pass a concurrent queue or a different completion queue to the transport.
+
+If `enqueueAudio` throws after the C slot was marked submitted, the worker must terminalize that slot through the pool's documented failed-transfer completion path and release it; it must not call the pre-submit Cancel path on a submitted slot. Verify this failure path with a synthetic transport that throws before accepting a request.
+
+This refinement replaces the earlier open-ended race suggestion with a specific, testable serial-queue protocol. It does not alter the separate teardown rule: accepted requests still retain their storage until their completion/lifetime contract is satisfied.
