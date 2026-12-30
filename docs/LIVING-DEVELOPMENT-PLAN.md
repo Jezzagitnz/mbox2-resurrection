@@ -1688,3 +1688,8 @@ State that this test opens the device interface using ordinary non-seizing acces
 - Do not merge PR #59 or any implementation PR.
 - Keep the existing MB-1 through MB-4 jobs and their constraints intact. Avoid duplicating the MacBook's current-head CI observation or existing physical preflight.
 - No hardware access was performed by the ChatGPT session that made this handover update.
+
+
+### Cadence CI verification
+
+[PR #61 protocol core run 52700037055](https://github.com/Jezzagitnz/mbox2-resurrection/actions/runs/52700037055) completed successfully for `ced67cf43bcf9b429dbcdc640870815f33c521f0`. No hardware was accessed.
