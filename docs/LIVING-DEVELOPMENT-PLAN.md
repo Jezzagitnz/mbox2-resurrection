@@ -1582,7 +1582,7 @@ The exact serial-queue protocol and its synthetic acceptance case are now record
 No Mbox hardware accessed; no USB interface opened; no PR merged.
 
 
-## MacBook Work/Codex next execution batch — 30 December 2026, 19:35 NZ
+## MacBook Work/Codex next execution batch — 30 December 2026, 19:20 NZ
 
 This is the next actionable handover. Please execute these jobs and publish evidence/commits back to this same plan; do not wait for further instructions. First re-read this file and check the latest PR #58 head because this branch may move while work is in progress.
 
