@@ -1780,3 +1780,56 @@ Source review of the current integration branch confirms:
 ### ChatGPT review conclusion
 
 This is a productive follow-on to MB-7: abort and termination handling are the missing lifecycle evidence behind safe worker teardown. It does not replace the synthetic worker milestone, and it does not resolve the separate interface-2/4/5 ownership hurdle. No hardware accessed and no source implementation changed during this pass.
+
+
+## Super-pass implementation audit — 31 December 2026, evening NZ
+
+### Fresh coordination and CI check
+
+Rechecked the complete open-PR list and PR discussions. The open set is still #61, #60, #59, #58, #57, #56, and the historical #42/#41/#40/#39/#37/#36/#35/#34. There is no new MacBook-generated PR or MB-7/MB-8 completion report. PR #58 remains at `12a3b4770ef7439e1752fa18b8ca49b4626387f4`; PR #59 remains the canonical handover. No merge was performed.
+
+Re-fetched the exact-head PR #58 workflow jobs (not just workflow-level conclusions):
+
+- Protocol core run `52692308064`, job `163071734687`: **PASS** (configure, build, run tests).
+- Companion app run `52692308090`, job `163071734683`: **CANCELLED**; no build steps ran. This is not app-build evidence.
+- Mach/XPC run `52692308145`: same-user memory-entry + ABI-v2 SHM job `163071735541` **PASS**; cross-UID ACL job `163071735182` **PASS**; authenticated CoreAudio-host memory-entry job `163071735487` **PASS**; CoreAudio-host POSIX-SHM attach job `163071735664` **CANCELLED**.
+- Standalone host-access run `52692308089`: non-root Apple Silicon IOUSBHost probe build/upload job `163071734752` **PASS**; separate compile job `163071735349` **CANCELLED**.
+
+The CI result is therefore strong for protocol and the tested Mach/IPC paths, but the app build, CoreAudio-host POSIX-SHM attach and separate interface compile remain unverified on this exact head. A cancelled job is not a test failure, but it is also not a pass.
+
+### Additional C adapter and ring audit
+
+Read the exact PR #58 integration-head implementations of:
+
+- `protocol/include/mbox2/adaptive_read_request_pool.h`
+- `protocol/include/mbox2/async_write_request_pool.h`
+- `protocol/include/mbox2/packed_s24_capture_pair.h`
+- `protocol/include/mbox2/packed_s24_playback_ring.h`
+- `protocol/include/mbox2/usb_packet_ring_adapter.h`
+- `protocol/tests/usb_packet_ring_adapter_tests.c`
+- `protocol/tests/async_write_request_pool_tests.c`
+
+Confirmed implementation details relevant to MB-7:
+
+1. Capture pool transitions are serialized by the worker. A submitted slot cannot be cancelled or released until completion. The capture pool has a 64-bit generation but no generation-advance API; it must be drained before reinitialisation. A wrong-generation completion is rejected without decrementing in-flight state, which is appropriate for a mismatched/unknown completion but means the worker must retain the true submitted generation in its correlation record.
+2. Playback pool has a 32-bit generation and an explicit advance-generation operation. Submitted old-generation slots remain reserved; their old-generation completion retires the slot and decrements in-flight. Swift's 64-bit generation must be range-checked before passing it to this pool.
+3. The capture pair uses one shared consumer read cursor and independent interface-4/interface-5 producer cursors. PairReady exposes the minimum contiguous fill; PairRead copies both pairs and only then advances the shared cursor. Do not create a second Swift-side common cursor.
+4. Capture adapter preflights both transactions and total ring capacity before writing. It preserves the requested sample timeline by zero-filling short/per-frame-failed samples and reports partial completion. The worker must retain exact transaction offsets, requested/transferred byte counts, statuses and expected frame counts from the transport timeline.
+5. Playback batch composition is already time-addressed and handles missing samples as silence. The worker should use the existing C composer, concatenate its four exact transaction payloads in order, and validate the combined byte count against the immutable Swift timeline; do not duplicate packet pacing or sample lookup in Swift.
+6. Existing adapter tests cover full/short capture, per-frame error, malformed overlapping offsets, no-partial-write on full ring, playback missing sample and stale generation. The worker's explicit acceptance list should additionally exercise unequal interface-4/5 fill levels and prove only the common contiguous range can be drained.
+
+This confirms the C layer is sufficiently specified for a synthetic Swift bridge. It does not reveal a reason to rewrite the C pools or ring adapters. The remaining software gap is the worker and its exact lifetime/correlation bridge, not another foundational ring implementation.
+
+### MB-7 refinement for the MacBook worker task
+
+Please implement against the existing APIs rather than adding parallel algorithms:
+
+- Keep one serial worker event queue as both submit/correlation queue and transport completion queue.
+- Store the exact C pool kind, slot index, C request ID, original generation, interface number and immutable timeline in each retained submission record.
+- Capture a local submission token in the completion closure. Bind the returned transport ID before the serial queue can process the completion.
+- On enqueue throw after MarkSubmitted, terminalise through the pool's failed-transfer Complete path, then Release; never use Cancel for a submitted slot.
+- For capture, drain only `min(interface4Available, interface5Available)` via the existing pair API. For playback, reject generation values above `UINT32_MAX`; do not truncate.
+- Add a test where one capture pair is ahead of the other, then show the common range advances only after the lagging pair catches up.
+- Keep teardown conservative. Do not introduce abort/destroy/removal assumptions from MB-8 until the documented callback/lifetime gate is resolved.
+
+Acceptance remains synthetic-only: fake transport, deterministic tests, no IOUSBHost construction, no interface open, no USB transfer and no Mbox hardware access. The current source review did not change implementation files or execute hardware operations.
