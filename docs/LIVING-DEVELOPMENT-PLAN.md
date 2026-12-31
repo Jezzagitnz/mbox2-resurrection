@@ -1833,3 +1833,10 @@ Please implement against the existing APIs rather than adding parallel algorithm
 - Keep teardown conservative. Do not introduce abort/destroy/removal assumptions from MB-8 until the documented callback/lifetime gate is resolved.
 
 Acceptance remains synthetic-only: fake transport, deterministic tests, no IOUSBHost construction, no interface open, no USB transfer and no Mbox hardware access. The current source review did not change implementation files or execute hardware operations.
+
+
+### Companion-app release evidence reconciliation — PR #60
+
+Reviewed the current PR #60 release checklist. It correctly separates companion-app packaging from driver acceptance and records that build 321 was an arm64, ad-hoc-signed development DMG containing the app and readme, with diagnostics included. It explicitly does not claim driver installation or live audio streaming.
+
+Important freshness boundary: build 321's source commit is `081b7b983cae03d79f55fa526d6e2df74aea16bb`, not the current PR #58 head `12a3b4770ef7439e1752fa18b8ca49b4626387f4`. The current PR #58 companion-app workflow job is cancelled, so build 321 remains valid historical package evidence but must not be presented as a successful build of the current integration head. A new exact-head app build and DMG artifact are still required before calling the current development package green. The checklist's driver acceptance section remains correctly open: no live four-channel capture, two-channel playback or 24-bit capture proof is recorded.
