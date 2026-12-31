@@ -1741,3 +1741,42 @@ Acceptance: the synthetic worker tests prove the request-correlation and exactly
 ### ChatGPT source review note
 
 Reviewed the PR #58 worker contract and its current Swift transport/timeline source. The code provides a useful enqueue API and immutable timeline checks, but there is still no production worker coordinating the C request pools, capture pair, playback ring, or engine lifecycle. The next productive software step is therefore the fake-transport worker described above, not another enumeration or transport-wrapper rewrite. The current transport's stop method is admission control only; it is not a drain or safe teardown guarantee. No hardware was accessed by this review.
+
+
+## Super-pass research update — 31 December 2026, 18:16 NZ
+
+### Open-PR and MacBook activity check
+
+A fresh complete open-PR listing still shows no new MacBook-generated PR since #61. PR #58 remains at `12a3b4770ef7439e1752fa18b8ca49b4626387f4`; PR #59 remains the canonical queue. The latest PR #58/PR #59 comments are still the 30 December updates; no new MB-7 implementation report or commit has arrived. No duplicate worker PR was found. Continue the next pass from this exact state.
+
+### Apple IOUSBHost lifecycle research — new evidence, not yet a teardown green light
+
+Official Apple documentation was checked:
+
+- [IOUSBHostPipe.abortWithOption:error:](https://developer.apple.com/documentation/iousbhost/iousbhostpipe/abortwithoption:error:) says it aborts pending input/output requests; the synchronous option blocks new requests while aborting.
+- [IOUSBHostPipe.abortWithError:](https://developer.apple.com/documentation/iousbhost/iousbhostpipe/abortwitherror:) describes a synchronous abort of pending input/output requests and blocks new ones.
+- [IOUSBHostInterestHandler](https://developer.apple.com/documentation/iousbhost/iousbhostinteresthandler) is the callback for underlying service-state changes, including termination.
+- [IOUSBHostObject.destroy()](https://developer.apple.com/documentation/iousbhost/iousbhostobject/destroy()) destroys the connection to the kernel object and deregisters service interest.
+- [IOUSBHostObject.initWithIOService…](https://developer.apple.com/documentation/iousbhost/iousbhostobject/initwithioservice:options:queue:error:interesthandler:) establishes exclusive ownership of the service and accepts an interest handler.
+
+Important limit: the public descriptions found do **not** explicitly state that an isochronous abort synchronously invokes every outstanding completion handler before returning, nor do they define exactly how device termination races with pending isochronous callbacks. Therefore this does not yet justify freeing pending request buffers or entering `drained` after abort returns. It does establish that the wrapper's current no-abort design has not yet evaluated a documented API that may provide a safer stop path.
+
+Source review of the current integration branch confirms:
+- `Mbox2IOUSBHostInterfaceSession.init` passes `interestHandler: nil`, so the session currently does not receive the documented termination notifications.
+- `Mbox2IOUSBHostIsochronousTransport.stopAcceptingRequests()` only flips admission control; it does not invoke pipe abort.
+- The transport retains each transaction list and data buffer until its completion callback; the completion callback removes the pending entry, copies transaction metadata, then dispatches payload copying and the client callback to its completion queue.
+
+### MB-8 — verify documented abort and device-termination lifecycle (MacBook; source/SDK only)
+
+1. Inspect the installed macOS SDK Swift interface and Apple documentation for `IOUSBHostPipe.abortWithOption:error:` / `abortWithError:`, including availability, exact Swift signature, whether the method applies to isochronous requests, and the synchronous option semantics.
+2. Inspect the IOUSBHost isochronous completion contract and interest-handler termination message contract. Find explicit evidence for whether abort returns only after callbacks are delivered, whether callbacks can be omitted on device removal, and what object/buffer lifetime Apple requires.
+3. If public docs are silent, record the exact uncertainty. Do not infer callback delivery from the word “synchronous”. Do not run a hardware test or introduce abort into the transport.
+4. Propose a synthetic state-machine test for abort request → pending completions → drain, and a separate termination-notification race test. Identify how the owner can distinguish “abort accepted” from “all accepted requests terminalised”.
+5. Assess adding a non-nil interface interest handler to the session. It may signal termination to the worker, but it must not release buffers or mark requests drained by itself.
+6. Report exact SDK version, header/interface paths, source links, and findings in this PR. Keep implementation untouched pending project-owner review.
+
+**Acceptance:** a source-backed lifecycle decision matrix that distinguishes ordinary completion, explicit abort, device termination and destroy; no unsupported claim of safe release. No USB interface opened, no request sent, no hardware access.
+
+### ChatGPT review conclusion
+
+This is a productive follow-on to MB-7: abort and termination handling are the missing lifecycle evidence behind safe worker teardown. It does not replace the synthetic worker milestone, and it does not resolve the separate interface-2/4/5 ownership hurdle. No hardware accessed and no source implementation changed during this pass.
